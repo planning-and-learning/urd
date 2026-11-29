@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // A file generated from the code and committed: `<tool> --write <path>` writes it, `<tool> --check <path>` (a ctest)

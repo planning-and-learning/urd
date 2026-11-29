@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // A bitset_span (urd/repr/containers/bitset_span.hpp) converts to Python as a list of its bits, copied: a span borrows

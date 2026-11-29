@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // The memory of gtl's hash tables (urd/memory.hpp, memory_of): the single tables urd's unordered sets and maps are, and

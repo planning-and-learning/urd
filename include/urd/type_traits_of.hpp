@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // The type traits of elements and orders, each its words and what it means (holds), so that the registry only

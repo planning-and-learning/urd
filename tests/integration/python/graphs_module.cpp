@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // A module binding urd's graphs (urd/python/graphs.hpp), for tests/integration/python/graphs.py: one graph that grows, one frozen
 // with in-edges and data, one of rows of bits.
 

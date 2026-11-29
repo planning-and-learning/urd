@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // A module of round trips through urd's nanobind casters (urd/python/): a Store goes to Python and back, by
 // representation, and so do the flat forms of records (urd/python/flat.hpp) and views of them (urd/python/ranges.hpp),
 // for tests/integration/python/casters.py.

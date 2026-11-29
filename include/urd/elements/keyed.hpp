@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 // The record of a key in nested containers: a key<P..., T> addresses its record level by level, the first part
 // selecting a container (a map's value), the next looking up in that, and so on, the last part numbering the record in

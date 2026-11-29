@@ -91,4 +91,4 @@ complexity of each operation per representation.
 
    BENCHMARKS
 
-Header-only C++20, GPL-3.0. Build: see :ref:`building`.
+Header-only C++20, AGPL-3.0-only. Build: see :ref:`building`.

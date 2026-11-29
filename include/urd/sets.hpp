@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // Operations on any set, written once from its primitives, which a set that does better overrides (the brokkr coding

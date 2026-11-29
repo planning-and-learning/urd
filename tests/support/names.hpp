@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // Names of the containers a Store can resolve to, read from their synopses (urd::container_synopsis), and the

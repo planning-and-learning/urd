@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // A partition of indices and a family of Stores named by type.
 
 #include "urd/repr/maps/bidirectional_csr.hpp"

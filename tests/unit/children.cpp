@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // urd::for_each_child and urd::map_children: the child indices of a record, in every nested shape of its cista members,
 // as the views their context makes.
 

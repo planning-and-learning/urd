@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Dense keys: indices 0..n-1, stored by position instead of hashed. Facts, markings cleared every round, and costs
 // per state.
 

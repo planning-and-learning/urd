@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // A Store whose container's header is not included fails at the Store, with one error naming exactly the headers
 // missing: the container's own and, for a wrapper, its part's, the part first. The control build includes every
 // header and holds a Store of each; a case leaves headers out and holds the Store that needs them. (std::set and

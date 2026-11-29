@@ -106,4 +106,4 @@ one fails to compile with the headers to include in the error.
 - [What a request resolves to](docs/RESOLUTION.md), generated from the registry and checked by a test
 - [Benchmarks](docs/BENCHMARKS.md), [examples](examples/)
 
-Header-only C++20, GPL-3.0.
+Header-only C++20, AGPL-3.0-only.

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // Containers for keys that are indices 0..n-1 (dense keys), declared with what the registry reads of them: a bitset,

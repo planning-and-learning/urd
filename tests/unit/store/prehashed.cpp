@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Prehashed keys: hashed Stores find, count and (interners) insert by a key that carries its hash, the standard's way
 // to pass a precomputed hash (heterogeneous lookup); an element is hashed once, an insert included. Each family header
 // a Store here needs is included, and no other.

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // What every kind's check reads: the contents a range holds, element addresses, positions, and what an insert reports.

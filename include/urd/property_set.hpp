@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // What computes with the tags (urd/tags.hpp): each category's table (its answers, which is at least which), a tag as

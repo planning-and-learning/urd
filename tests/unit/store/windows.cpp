@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Dense sets over a window of keys (urd::key_range): their words begin at the window's first key. Against std::set
 // under random inserts, erases and set algebra between sets over different windows, and the same algebra with a
 // bitset given as words.

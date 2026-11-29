@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // What one group of the request grid contributes to benchmarks/suites/requests.json: its requests, with their shape, the

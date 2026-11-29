@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Multimaps: the values of a key in order, compressed sparse rows, graphs that answer by value too, and rebuilding. Each family header a Store here
 // needs is included, and no other.
 

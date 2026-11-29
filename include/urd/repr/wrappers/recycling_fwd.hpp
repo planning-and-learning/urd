@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // Node containers that keep their erased nodes for reuse, declared with what the registry reads of them. Defined in

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // nanobind bindings of urd's graphs (urd/graphs.hpp): a graph class answers its members in Python, as urd's graph

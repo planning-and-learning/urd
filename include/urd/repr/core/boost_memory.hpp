@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // The memory of Boost's sorted vectors (boost::container::flat_*), which urd resolves to (urd/memory.hpp, memory_of).

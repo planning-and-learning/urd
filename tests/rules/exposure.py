@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 """What urd exposes publicly, checked with clang's own parser (libclang, from PyPI).
 
 Two rules (AGENTS.md):

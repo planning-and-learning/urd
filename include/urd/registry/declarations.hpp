@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // Every container's declaration (urd/repr/*_fwd.hpp and the like), by kind (urd/kinds.hpp: declarations_of<Kind>,

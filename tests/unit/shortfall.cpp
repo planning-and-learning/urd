@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Why a container does not serve a request (urd/registry/scan.hpp, shortfall_of): what an agent is told. Checked at
 // compile time: the shortfall is none exactly where the container serves, and names what it lacks and what the
 // request must still state or promise.

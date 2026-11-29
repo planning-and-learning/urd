@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // What each operation costs each representation, as data: the complexity sections of docs/kinds/*.rst are written

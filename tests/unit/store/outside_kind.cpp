@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // A kind of Store defined outside urd, with a category, a facet and a container of its own: a tally, which counts
 // how often each value was added. Nothing in include/urd/ names any of it; a request names it (tally<T>), and its
 // container plugs in through urd::detail::declarations_of, urd::detail::representation_of, urd::include, urd::detail::facet_condition and

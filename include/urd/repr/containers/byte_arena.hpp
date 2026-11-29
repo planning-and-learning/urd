@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // A byte arena: segments that never move, so what was written stays where it is. Copied in shape from yggdrasil

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Pools of plain rows: a pool of frozen sequences of trivially copyable elements stores its rows flat (no vector per
 // row, no offsets while all have one width), hands them out as spans that stay where they are, and looks a row up by
 // the span of its elements.

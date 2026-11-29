@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Store requests and uses that must not compile, checked like compile_fail.cpp: without URD_CASE the file
 // compiles; with URD_CASE=<n>, case n alone must fail.
 

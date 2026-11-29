@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Writes benchmarks/suites/requests.json from the request grid, or checks the committed file against it:
 //
 //     requests_table --write benchmarks/suites/requests.json

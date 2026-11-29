@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // urd::index<T> and urd::index_view<T, C>: a strong index minted by the Store that numbers Ts, and a reference made of
 // an index and the context that resolves it, which resolves the record's members through the same context.
 

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Scopes, layers and memo tables: a symbol table whose inner bindings end with their scope, a map by index that
 // reuses a parent's entries, and a memo kept for two generations.
 

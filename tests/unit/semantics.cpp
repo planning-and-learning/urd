@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // urd::Hash, urd::EqualTo and urd::Less keep the laws the containers rely on, for every type they cover:
 // equal values hash equally, Less is a strict weak order, and two values are equivalent under Less exactly
 // when EqualTo calls them equal. One typed test per law, over random values from a small domain, so that

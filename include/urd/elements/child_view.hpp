@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // A child read through a context (urd::child resolved): the view of whichever form it holds, interned (index_view), built

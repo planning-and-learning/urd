@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // What a Store costs to compile beyond its container (tests/cost/overhead.py): URD_OVERHEAD_TYPES distinct element types,
 // each held in a set, a sequence and a map, by Store or, with URD_OVERHEAD_DIRECT, by the container each Store
 // chooses, named directly. The Store build checks that these are the containers it chose, so the two builds hold

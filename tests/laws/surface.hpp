@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // A Store's surface: for each facet (include/urd/store/), a probe, a call of one of its members. tests/laws/surface_group.cpp

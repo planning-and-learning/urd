@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // nanobind helpers for urd's elements: records and indices compare and hash as urd says, records are built from views,
@@ -677,12 +680,25 @@ void bind_record(nb::module_& m)
 }
 
 /// Binds the views of a record of T a builder's child is read as where it is not interned: its builder's
-/// (<Name>BuilderView) and its record's (<Name>RecordView), each borrowed. After bind_record<T, C>.
+/// (<Name>BuilderView) and its record's (<Name>RecordView), each borrowed; and the record's view(context), its record view
+/// through `context` (keeping the record and the context alive), as a builder's view(context) gives its builder view.
+/// After bind_record<T, C>: the record (<Name>Data) is bound there without a context, which only C names here, and the
+/// record view it returns is bound here first.
 template<typename T, typename C>
 void bind_record_views(nb::module_& m)
 {
     urd::python::bind_view<borrowed_view<T, C, builder<T, C>>>(m);
     urd::python::bind_view<borrowed_view<T, C>>(m);
+    const auto record_type = nb::type<data<T>>();
+    if (!record_type.is_valid())
+        throw std::logic_error("urd::python::bind_record_views: " + urd::name<T>() + "Data is not bound: bind the record first (bind_record<T, C>).");
+    nb::borrow<nb::class_<data<T>>>(record_type)
+        .def(
+            "view",
+            [](const data<T>& record, const C& context) { return borrowed_view<T, C>(&record, &context); },
+            nb::arg("context"),
+            nb::keep_alive<0, 1>(),
+            nb::keep_alive<0, 2>());
 }
 
 }  // namespace urd::python

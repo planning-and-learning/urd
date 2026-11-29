@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Writes docs/RESOLUTION.md from the request grid (tests/support/grid.hpp), or checks the committed file against it:
 //
 //     resolution_table --write docs/RESOLUTION.md

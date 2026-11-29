@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Rows of a fixed shape: bits and elements changed in place, nested and tracked. Each header a Store here needs is included.
 
 #include "urd/repr/maps/bidirectional_csr.hpp"

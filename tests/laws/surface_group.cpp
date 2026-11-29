@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // One group of the request grid (URD_GROUP, tests/support/grid.hpp) held to the facets' probes (tests/laws/surface.hpp): for every
 // request a container serves, each facet of its kind is on exactly where its probe holds. Checked at compile time; the
 // first group where compiled alone (by a linter, without CMake's definition).

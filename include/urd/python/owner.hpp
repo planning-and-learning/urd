@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // A view (urd::index_view, borrowed_view, owning_view, shared_view) handed to Python keeps its context alive:

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // The tests of BitsetSpan, SetBitIndices, for_each_bit and their urd::Hash (moved from yggdrasil's
 // tests/unit/containers/dynamic_bitset.cpp), and of urd::Hash for boost::dynamic_bitset where Boost has it.
 

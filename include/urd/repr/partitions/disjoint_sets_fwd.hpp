@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // A partition of indices into disjoint classes (union-find), declared with what the registry reads of it. Defined in

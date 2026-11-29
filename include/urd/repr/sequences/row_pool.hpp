@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // Rows that keep their storage for reuse: a vector of row Stores whose erased rows wait to be refilled.

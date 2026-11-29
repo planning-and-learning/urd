@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // What tests reach of a container beyond what its Store offers: how many nodes a tree pool keeps, a layer's parent, a

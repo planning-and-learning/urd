@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // A module of views returned to Python (urd/python/owner.hpp), for tests/integration/python/views.py: each keeps its context alive.
 
 #include "urd/elements/view.hpp"

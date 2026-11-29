@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // How a lookup reads, and an insert writes, a container that threads may share: tags a call passes (urd::frozen_read,

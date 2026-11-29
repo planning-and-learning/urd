@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // The vocabulary as code: each category is an enum of its own, none first (urd::order { none, sorted,

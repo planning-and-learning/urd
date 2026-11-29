@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // A multi-index pool: a pool of rows with hashed non-unique indexes on sets of columns (Boost.MultiIndex's

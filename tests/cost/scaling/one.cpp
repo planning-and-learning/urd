@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // One Store: it adds an instantiation of its own container and of no other registered one (tests/cost/scaling.py).
 
 #include "urd/repr/maps/ordered_map.hpp"

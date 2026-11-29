@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // A module of urd's binding helpers (urd/python/bindings.hpp), for tests/integration/python/bindings.py: an index bound
 // with bind_index, a record bound with bind_data, and its views bound with bind_view: a stored term's (index_view) and a
 // term builder's (borrowed_view of builder<Term>), read through a small context.
@@ -238,8 +241,8 @@ NB_MODULE(urd_bindings_test, m)
     [[maybe_unused]] const auto context_class = nb::class_<Context>(m, "Context");
     urd::python::bind_index<Atom>(m);
     urd::python::bind_data<Point>(m);
-    urd::python::bind_record<Term, Context>(m);  // its index, record, builder and interned view
-    urd::python::bind_view<TermBuilderView>(m);
+    urd::python::bind_record<Term, Context>(m);        // its index, record, builder and interned view
+    urd::python::bind_record_views<Term, Context>(m);  // its builder's and its record's borrowed views, and the record's view(context)
     urd::python::bind_view<TermOwnedView>(m);
     m.def("pair_name", [] { return urd::name<Pair<Term, Pair<Atom, Term>>>(); });
     m.def("term", [](std::size_t at) { return context().view(urd::index<Term>(static_cast<urd::index<Term>::value_type>(at))); });

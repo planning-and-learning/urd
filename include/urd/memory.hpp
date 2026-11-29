@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // The memory a value holds: urd::memory_usage(x), the heap bytes x owns beyond sizeof(x). Each container answers for

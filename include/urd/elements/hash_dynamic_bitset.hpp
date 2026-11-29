@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // urd::Hash for boost::dynamic_bitset, opt-in: urd does not depend on Boost.DynamicBitset; include this where a

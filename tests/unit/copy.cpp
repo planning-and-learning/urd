@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // urd::copy (urd/elements/copy.hpp): a record of one layer written into another. A layer sees itself and the layers
 // it lies over (their keys name the same records in it), so their records are its own already; a record of any other
 // layer (a sibling) is copied, its children first, into the target.

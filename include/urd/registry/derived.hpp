@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // What urd's traits say about a registered container, derived from its declaration (urd/registry/declaration.hpp)

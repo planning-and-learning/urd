@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 // urd::clone: a deep copy of a builder (or a record), its children with it. A built or held child is owned by its
 // handle (a std::unique_ptr), so a builder that holds one is move-only; clone copies it into a slot of its own of the

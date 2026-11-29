@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // Counts allocations, for tests: a test program opts in by linking urd::count_allocations, whose allocations.cpp

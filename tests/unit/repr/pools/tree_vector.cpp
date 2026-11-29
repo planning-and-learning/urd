@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #include "urd/repr/pools/tree_vector.hpp"
 
 #include "urd/testing/inspect.hpp"

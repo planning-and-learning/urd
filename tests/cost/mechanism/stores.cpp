@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // What urd's mechanism costs to compile on the mix of Stores a downstream library instantiates (tests/cost/mechanism.py):
 // per record type, the families tyr's planning code holds (interning pools of records, slots, relations of rows, maps and
 // sets keyed by indices and by index_views, sequences, nested Stores), with tyr's tags. URD_MECHANISM_RECORDS record types,

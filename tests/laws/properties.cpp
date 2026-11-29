@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // The property suite (tests/laws/properties.hpp) for what is no registered container: a container from elsewhere through
 // an adapter, and two false claims the suite must catch. Every registered container is checked by its own test
 // objects (tests/laws/container.cpp).

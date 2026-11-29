@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only AND BSD-3-Clause
+
 /*
     Adapted from nanobind/stl (detail/nb_list.h).
 

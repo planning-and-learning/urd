@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Pools of states, as a search stores them: each state its parent with a few positions changed. The tree pools
 // (structural_sharing) against the flat row interner: time per state inserted and read, and bytes per state. The
 // numbers back docs/BENCHMARKS.md.

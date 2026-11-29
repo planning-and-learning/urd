@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Queues: elements reached by the order they leave in. Each container declaring an order of leaving (fifo, lifo,
 // by_priority) is checked against a model through random pushes and pops, as tests/laws/properties.cpp checks sets and
 // sequences.

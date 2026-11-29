@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // The caster headers of urd/python/ that no round trip of casters_module.cpp uses: included here, so that each is
 // compiled, and linted, in a translation unit of the caster module.
 

@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 import os
 import platform
@@ -52,7 +52,7 @@ def _check_distribution_compliance() -> None:
     ).read_text(encoding="utf-8")
 
     distribution = importlib_metadata.distribution("pyurd-native")
-    assert distribution.metadata["License-Expression"] == "GPL-3.0-or-later"
+    assert distribution.metadata["License-Expression"] == "AGPL-3.0-only"
     assert distribution.metadata.get_all("License-File") == ["native/LICENSE"]
     assert any(
         str(path).endswith(".dist-info/licenses/native/LICENSE")

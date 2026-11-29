@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Insertion order and positions: interners, which give each distinct element the next index, and lists without
 // repeats, in the order first seen.
 

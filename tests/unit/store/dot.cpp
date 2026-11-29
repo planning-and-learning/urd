@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // A graph in DOT (urd::to_dot): labels by data or by function, escaped; a directed graph's edges as `->`, an undirected
 // graph's as `--`, each once.
 

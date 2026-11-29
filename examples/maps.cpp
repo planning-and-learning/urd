@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Maps: values by key. The same properties as for sets choose the container; values change by key or through the
 // iterators, keys never.
 

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Sequences: values identified by position. The properties choose the container, and decide what may change.
 
 #include "show.hpp"

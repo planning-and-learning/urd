@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Maps whose values merge, nested dense maps, and maps that recycle their nodes. Each header a Store here needs is included.
 
 #include "urd/repr/maps/bidirectional_csr.hpp"

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // One container's property tests: the suite of tests/laws/properties.hpp for the container and for the Store over it for
 // each request it is tested for. CMake compiles this file once per container listed in benchmarks/suites/requests.json
 // (`tested`), in objects of a few requests each, through a generated source that includes the container's

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Nested Stores, whose rows are Stores: each behaves like the same std::vector of std::vectors under random
 // inserts and erases of rows, sorted rows answer lookups by position, and a Store that retains at every level
 // allocates nothing when refilled. One typed test per behavior, for every nested Store in the list.

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // The registry's tables: each kind's declarations (urd/registry/declarations.hpp, declarations_of) as values, one

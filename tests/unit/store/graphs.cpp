@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Graphs: what a request resolves to, the interface its properties give, and each container against a model (a list of
 // edges with their numbers), including the derived row operations against their defaults.
 

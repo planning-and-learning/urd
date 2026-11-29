@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Views that must not compile, checked like compile_fail_store.cpp: without URD_CASE the file compiles; with
 // URD_CASE=<n>, case n alone must fail. Without a case, data<Bare> is a record (Serializable) that urd::resolve views
 // through its context, the one owning it (Bares::view(record)); each case changes one thing, so it fails for its own

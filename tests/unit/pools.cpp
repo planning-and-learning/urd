@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Pools: rows identified by the handles insert gives. Each pool is checked against the rows it was given through
 // random inserts and clears: equal rows get equal handles, and every handle gives its row back.
 

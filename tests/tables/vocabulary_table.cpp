@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Writes share/urd/vocabulary.json from the tags and their words (beside each tag, urd/tags.hpp),
 // or checks the committed file against them:
 //

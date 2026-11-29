@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 // urd::copy: a record of one context written into another of its kinds (a repository layer into a sibling, say), as
 // urd::clone copies a builder: where the target sees the record's context (to.sees(source): a key there names the same

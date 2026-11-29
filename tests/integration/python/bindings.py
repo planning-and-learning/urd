@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 """An index bound with urd::python::bind_index (urd/python/bindings.hpp): its value, none, comparison, hash and repr."""
 
 import importlib.util
@@ -91,6 +91,11 @@ assert type(read) is m.TermBuilderView
 assert read.arity() == 2
 assert read.objects() == [7, 8]
 assert read.weight() == 3
+# bind_record_views: a record read through view(context), its borrowed record view, as a builder's is.
+record_view = m.TermData(2, [4, 5], None).view(context)
+assert type(record_view) is m.TermRecordView
+assert record_view.arity() == 2
+assert record_view.objects() == [4, 5]
 made = m.TermBuilder(arity=4, objects=[1, 2])
 assert made.view(context).arity() == 4
 assert made.view(context).objects() == [1, 2]

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // One container's benchmarks: its experiments (benchmarks/support/cells.hpp), each the container's lifecycle on one shape of
 // element at each size (benchmarks/support/lifecycle.hpp). CMake compiles this file once per container listed in
 // benchmarks/suites/requests.json, through a generated source that includes the container's headers first (only

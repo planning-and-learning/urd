@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // The tests of the packed integer access in repr/containers/bit.hpp (moved from yggdrasil's tests/unit/core/core.cpp).
 
 #include "urd/repr/containers/bit.hpp"

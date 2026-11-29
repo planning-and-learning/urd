@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Interners, partitions and pools of records. Each header a Store here needs is included.
 
 #include "urd/elements/concepts.hpp"

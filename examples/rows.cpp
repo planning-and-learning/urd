@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Rows: Stores of Stores, instead of std::vector<std::vector<…>>. The rows' properties choose the layout.
 
 #include "show.hpp"

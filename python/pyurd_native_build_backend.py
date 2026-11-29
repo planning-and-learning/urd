@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Dominik Drexler
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """PEP 517 build backend of pyurd-native: builds the native dependencies (native/) into the prefix the wheel bundles,
 then the wheel through pybrokkr's backend."""

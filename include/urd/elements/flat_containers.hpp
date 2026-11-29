@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #ifndef URD_ELEMENTS_FLAT_CONTAINERS_HPP_
 #define URD_ELEMENTS_FLAT_CONTAINERS_HPP_
 

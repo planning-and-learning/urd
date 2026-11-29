@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // A slots Store's elements owned by the standard smart pointers: std::unique_ptr and std::shared_ptr give the slot
 // back when the (last) owner goes, the element kept with its storage for the next acquire, and none of it allocates
 // once as many owners have lived at once as will.

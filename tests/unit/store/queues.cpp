@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Queues: handles, iteration, and reading by handle. Each header a Store here needs is included.
 
 #include "urd/repr/maps/index_map.hpp"

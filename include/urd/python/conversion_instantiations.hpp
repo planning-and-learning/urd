@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // Explicit instantiations of the conversions from Python of a context's children (urd::python::detail::conversions,

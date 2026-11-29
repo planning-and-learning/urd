@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // A sequence held of an incomplete type, as std::vector allows: a recursive type holds a Store of itself (rule I5).
 // Each header a Store here needs is included.
 

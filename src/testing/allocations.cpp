@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // The global operator new and delete, counting through urd/testing/allocations.hpp: the source of the opt-in target
 // urd::count_allocations. Under ThreadSanitizer, which replaces them itself, they are left out.
 

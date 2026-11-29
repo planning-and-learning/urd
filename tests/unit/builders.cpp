@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // A builder: its record's members in another memory organization (urd/elements/builder.hpp). A node has a
 // leaf and a list of leaves; its builder holds each as a child, interned (its index), built (a builder of its own) or
 // a record not interned yet (both held by their handles), and reads as the node does.

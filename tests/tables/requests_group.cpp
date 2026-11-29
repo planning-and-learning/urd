@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // One group of the request grid (URD_GROUP, tests/support/grid.hpp) for benchmarks/suites/requests.json (tests/support/requests.hpp): which
 // containers serve each request, from their declarations alone, so no container header is included. Compiled alone (by a
 // linter, without CMake's definition), the first group.

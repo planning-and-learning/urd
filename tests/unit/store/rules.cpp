@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // What a Store is, checked at compile time: the order of a request's properties does not matter, what a request
 // implies, the interface its properties give (in the standard's names), which Stores hash, compare and order, and
 // that a Store adds no space to its representation. What each request resolves to is docs/RESOLUTION.md, checked by

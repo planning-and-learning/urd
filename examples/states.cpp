@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // States of a search, as pools of rows: each state's facts and values stored once, a successor as its parent with a
 // few changes, and a handle standing for a state in comparisons and as a key. With structural_sharing, states share
 // everything they have in common.

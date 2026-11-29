@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // Requests as types, for the tests and benchmarks that walk many of them (a table of what each resolves to, a benchmark

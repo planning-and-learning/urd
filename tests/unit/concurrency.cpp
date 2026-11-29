@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // What concurrent promises, per kind, as pairs of operations that may overlap (include/urd/tags.hpp): threads
 // insert at once and agree; they read published elements while others insert; maps take updates of the same keys
 // at once and reads beside them; pools hand equal rows equal handles across threads; a layered pool reads a parent

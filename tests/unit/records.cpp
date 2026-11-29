@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // What a record and its builder need not say: a record or a builder that names no identifying members is identified by
 // all its fields; its cista members are its index and its fields (urd::cista_members_of); a field says what the record
 // promises of it; a key of several parts is built as a child like an index. And a child that holds its builder

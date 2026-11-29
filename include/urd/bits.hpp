@@ -1,3 +1,6 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
 #pragma once
 
 // urd's bit vocabulary, for code outside urd: a span over the words of a bitset, its set bits as a range, and the
