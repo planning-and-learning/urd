@@ -15,6 +15,9 @@ A record is a value a Store keeps once and never changes: the stored form of a t
    - ``fields()``: each field once, under its member's name (:cpp:struct:`Fields`, below);
    - ``identifying_members()``: the members that make it what it is (:cpp:struct:`Members`; ``members_of(fields())``
      for all fields), by which it is hashed, compared and ordered (:doc:`identity`);
+   - ``key_members()``, for a record whose key is read from members that do not identify it (a row's relation, the
+     known part of its key, which selects its slot): those members (:cpp:struct:`Members`), which a lookup by identity
+     writes beside the identifying ones (:cpp:func:`key_members_of`, :cpp:func:`map_lookup_children`); none by default;
    - ``cista_members()``: its index, where it has one, and its fields in order, which cista serializes;
    - ``copyable()``, for a record that is trivially copyable (indices and numbers, no memory of its own): it declares
      that it is copied, and the compiler checks it; any other record is move-only.

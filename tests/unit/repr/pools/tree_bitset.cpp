@@ -128,6 +128,35 @@ TEST(CommonTreeBitsetSetTest, DeltaInsertMatchesFullInsert)
               set.insert_blocks(std::array<Block, 4> { 0, 0, 0, 8 }).first);
 }
 
+TEST(CommonTreeBitsetSetTest, DeltaFindLooksUpTheChangedPathsOnly)
+{
+    using Flip = BlockFlip;
+    auto set = TreeBitsetSet<Row, 2> {};
+
+    const auto base = set.insert_blocks(std::array<Block, 5> { 1, 2, 3, 4, 5 }).first;
+    const auto nodes = urd::testing::inspect::num_nodes(set);
+
+    // A changed block whose path is not stored: not found, nothing stored.
+    EXPECT_TRUE(urd::repr::is_none(set.find_flips(base, std::array<Flip, 1> { Flip { 2, 0b11 } })));
+    EXPECT_EQ(urd::testing::inspect::num_nodes(set), nodes);
+    const auto changed = set.insert_blocks(std::array<Block, 5> { 1, 2, 0, 4, 5 }).first;
+    EXPECT_EQ(set.find_flips(base, std::array<Flip, 1> { Flip { 2, 0b11 } }), changed);
+
+    // No flips: the base; clearing every block: the empty row.
+    EXPECT_EQ(set.find_flips(base, std::span<const Flip> {}), base);
+    EXPECT_EQ(set.find_flips(base, std::array<Flip, 5> { Flip { 0, 1 }, Flip { 1, 2 }, Flip { 2, 3 }, Flip { 3, 4 }, Flip { 4, 5 } }),
+              urd::repr::tree::empty_handle());
+
+    // A cleared last block shortens the row: found as the shorter row stored whole, which inserting the flips does not
+    // store again.
+    const auto shorter = set.insert_blocks(std::array<Block, 3> { 1, 2, 3 }).first;
+    const auto before = urd::testing::inspect::num_nodes(set);
+    const auto clear_tail = std::array<Flip, 2> { Flip { 3, 4 }, Flip { 4, 5 } };
+    EXPECT_EQ(set.find_flips(base, clear_tail), shorter);
+    EXPECT_EQ(set.insert_flips(base, clear_tail), std::pair(shorter, false));
+    EXPECT_EQ(urd::testing::inspect::num_nodes(set), before);
+}
+
 TEST(CommonTreeBitsetSetTest, DeltaInsertAcrossPowerOfTwoSizes)
 {
     using Flip = BlockFlip;
@@ -203,7 +232,17 @@ TEST(CommonTreeBitsetSetTest, RandomDeltaChainsMatchFullInsert)
                 const auto blocks = to_blocks(words);
                 const auto nodes_before = urd::testing::inspect::num_nodes(set);
                 const auto height = blocks.empty() ? std::size_t { 0 } : static_cast<std::size_t>(std::bit_width(blocks.size()));
-                index = set.insert_flips(index, flip_list).first;
+                // A lookup by the same flips stores nothing, and finds the row exactly where inserting stores nothing.
+                const auto found = set.find_flips(index, flip_list);
+                EXPECT_EQ(urd::testing::inspect::num_nodes(set), nodes_before);
+                const auto [inserted, stored] = set.insert_flips(index, flip_list);
+                EXPECT_EQ(urd::repr::is_none(found), stored);
+                if (!urd::repr::is_none(found))
+                {
+                    EXPECT_EQ(found, inserted);
+                }
+                EXPECT_EQ(set.find_flips(index, flip_list), inserted);
+                index = inserted;
 
                 // Changing a block and growing or shrinking each rebuild at most one path.
                 EXPECT_LE(urd::testing::inspect::num_nodes(set) - nodes_before, (flip_list.size() + 2) * (height + 1));

@@ -30,14 +30,31 @@ walked into.
 A builder's children are its :cpp:type:`child` members, found in the same shapes as std's containers and builders
 held in place hold them.
 
-.. cpp:function:: template<typename T, typename C, typename F> data<T>& map_children(const builder<T, C>& source, data<T>& scratch, F f)
+.. cpp:function:: template<typename T, BuilderOf<T> B, typename F> data<T>& map_children(B& source, data<T>& scratch, F f)
 
    The record of a builder, written into ``scratch`` (a reused record: its buffers kept, its own handle as it is):
    each field in step with the builder's, each child replaced by the index ``f`` gives it (``f`` returns an index, an
    ``index_view``, or the ``(view or index, created)`` pair a repository's insert returns), a builder held in place
-   as its record, std's containers as the flat ones, a value as it is.
+   as its record, std's containers as the flat ones, a value as it is. One template over the source's constness:
+   ``source`` is a builder read (``const``) or written into, and ``f`` takes each child's form as the source holds it,
+   so that an insert or a lookup of a builder written into gives each of its built children (at any depth) its key
+   and what a lookup does not write of it back.
 
-.. cpp:function:: template<typename T, typename C, typename Insert> decltype(auto) intern(const builder<T, C>& built, data<T>& scratch, Insert&& insert)
+.. cpp:function:: template<LookedUpByFields T, BuilderOf<T> B, typename F> data<T>& map_lookup_children(B& source, data<T>& scratch, F f)
+
+   ``map_children`` of the fields a lookup by identity writes, the other fields of ``scratch`` emptied (their buffers
+   kept): those that identify the record (``data<T>``'s identifying members) and those the known parts of its key are
+   read from (:cpp:func:`key_members_of`: a row's relation, which selects its slot). A child of another field (a
+   state's derived atoms) is not looked up.
+
+.. cpp:concept:: template<typename T> LookedUpByFields
+
+   A record of ``T`` is looked up by fields: its identifying members and its key members are each a field's member,
+   and together they hold every known part of its key (a member of type ``key<P>`` for each part ``P`` but the last).
+   A record whose key reads a member neither identifying nor declared (a row without its relation declared) is not:
+   the known parts are checked by type, as which member ``key()`` reads is its body's.
+
+.. cpp:function:: template<typename T, BuilderOf<T> B, typename Insert> decltype(auto) insert(B& built, data<T>& scratch, Insert&& insert)
 
    Interns a builder: its record written into ``scratch`` (``map_children``), each child as the key ``insert`` gives
    it (so built children first), then ``insert(scratch)``, whose result it returns. ``insert`` is the caller's: it

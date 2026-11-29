@@ -212,6 +212,28 @@ void expect_arity_vectors()
     }
 }
 
+TEST(CommonTreeVectorSetTest, FindByWritesLooksUpTheWrittenPathsOnly)
+{
+    auto set = TreeVectorSet<std::vector<double>, 2> {};
+    const auto base = set.insert(std::vector<double> { 1.5, 2.5, 3.5, 4.5, 5.5 }).first;
+    const auto writes = std::vector<urd::Write<double>> { { 1, -2.0 }, { 4, 8.25 } };
+    const auto nodes = urd::testing::inspect::num_nodes(set);
+    const auto leaves = urd::testing::inspect::num_leaves(set);
+
+    // Not stored yet: not found, and the lookup stores nothing.
+    EXPECT_TRUE(is_none(set.find(base, std::span(writes))));
+    EXPECT_EQ(urd::testing::inspect::num_nodes(set), nodes);
+    EXPECT_EQ(urd::testing::inspect::num_leaves(set), leaves);
+
+    const auto written = set.insert(base, std::span(writes)).first;
+    EXPECT_EQ(set.find(base, std::span(writes)), written);
+    EXPECT_EQ(set.find(written, std::span<const urd::Write<double>> {}), written);
+    // The same row stored whole is found by its writes too.
+    const auto rewritten = set.insert(std::vector<double> { 1.5, 2.5, 3.5, 4.5, 0.5 }).first;
+    const auto last = std::vector<urd::Write<double>> { { 4, 0.5 } };
+    EXPECT_EQ(set.find(base, std::span(last)), rewritten);
+}
+
 TEST(CommonTreeVectorSetTest, SupportsArities)
 {
     expect_arity_vectors<std::uint32_t, 2>();

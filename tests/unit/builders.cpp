@@ -16,6 +16,7 @@
 #include "urd/repr/slots/slots.hpp"
 #include "urd/store.hpp"
 
+#include <concepts>
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <list>
@@ -33,6 +34,10 @@ namespace
 struct Leaf;
 struct Node;
 struct Nodes;
+struct Tagged;
+struct Bin;
+struct Placed;
+struct Unplaced;
 
 /// A key of its own for a leaf (as a row's is its pool and its id): its slot in Nodes.
 struct LeafKey
@@ -96,6 +101,74 @@ struct urd::data<Node>
     [[nodiscard]] urd::key<Node> key() const noexcept { return urd::key<Node>(index); }
 };
 
+/// A record identified by its weight alone: its note is not what it is, as a state's derived atoms are not.
+template<>
+struct urd::data<Tagged>
+{
+    urd::key<Tagged> index;
+    int weight = 0;
+    int note = 0;
+
+    static constexpr bool copyable() noexcept
+    {
+        static_assert(std::is_trivially_copyable_v<data>, "a copyable record is trivially copyable");
+        return true;
+    }
+
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &data::weight>, urd::field<"note", &data::note>> {}; }
+
+    static constexpr auto identifying_members() noexcept { return urd::Members<&data::weight> {}; }
+
+    static constexpr auto cista_members() noexcept { return urd::Members<&data::index, &data::weight, &data::note> {}; }
+
+    [[nodiscard]] urd::key<Tagged> key() const noexcept { return index; }
+};
+
+/// A record numbered within its bin (as a row within its relation: key<Bin, Placed>), identified by its weight alone: its
+/// bin, which its key reads, is declared as its key member, so a lookup writes it.
+template<>
+struct urd::key_of<Placed>
+{
+    using type = urd::key<Bin, Placed>;
+};
+
+template<>
+struct urd::data<Placed>
+{
+    urd::key<Placed> index;
+    urd::index<Bin> bin;
+    int weight = 0;
+
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bin", &data::bin>, urd::field<"weight", &data::weight>> {}; }
+
+    static constexpr auto identifying_members() noexcept { return urd::Members<&data::weight> {}; }
+
+    static constexpr auto key_members() noexcept { return urd::Members<&data::bin> {}; }
+
+    [[nodiscard]] urd::key<Bin, Placed> key() const noexcept { return urd::key<Bin, Placed>(bin, index); }
+};
+
+/// Placed without its key member: its key reads its bin, which a lookup by identity would not write.
+template<>
+struct urd::key_of<Unplaced>
+{
+    using type = urd::key<Bin, Unplaced>;
+};
+
+template<>
+struct urd::data<Unplaced>
+{
+    urd::key<Unplaced> index;
+    urd::index<Bin> bin;
+    int weight = 0;
+
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bin", &data::bin>, urd::field<"weight", &data::weight>> {}; }
+
+    static constexpr auto identifying_members() noexcept { return urd::Members<&data::weight> {}; }
+
+    [[nodiscard]] urd::key<Bin, Unplaced> key() const noexcept { return urd::key<Bin, Unplaced>(bin, index); }
+};
+
 template<typename V>
 struct urd::view_mixin<Leaf, V>
 {
@@ -145,6 +218,28 @@ struct urd::builder<Node, Nodes>
     static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 };
 
+template<>
+struct urd::builder<Tagged, Nodes>
+{
+    urd::key<Tagged> index;
+    urd::built_t<int, Nodes> weight = 0;
+    urd::built_t<int, Nodes> note = 0;
+
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>, urd::field<"note", &builder::note>> {}; }
+
+    static constexpr auto identifying_members() noexcept { return urd::Members<&builder::weight> {}; }
+};
+
+template<>
+struct urd::builder<Placed, Nodes>
+{
+    urd::key<Placed> index;
+    urd::built_t<urd::index<Bin>, Nodes> bin;
+    urd::built_t<int, Nodes> weight = 0;
+
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bin", &builder::bin>, urd::field<"weight", &builder::weight>> {}; }
+};
+
 namespace
 {
 /// A leaf record stored at `at`.
@@ -160,6 +255,12 @@ struct Nodes
     std::vector<urd::data<Leaf>> leaves;
 
     const urd::data<Leaf>& operator[](urd::index<Leaf> at) const { return leaves[at.value]; }
+
+    std::vector<urd::data<Tagged>> tagged;
+
+    const urd::data<Tagged>& operator[](urd::index<Tagged> at) const { return tagged[at.value]; }
+
+    [[nodiscard]] urd::index_view<Tagged, Nodes> view(urd::index<Tagged> at) const { return { at, this }; }
 
     [[nodiscard]] urd::index_view<Leaf, Nodes> view(urd::index<Leaf> at) const { return { at, this }; }
 
@@ -611,7 +712,7 @@ TEST(Builder, InternsItsChildrenFirst)
 
     auto stored = std::vector<urd::data<Node>> {};
     auto record = urd::data<Node> {};
-    const auto at = urd::intern(node, record, InsertIntoNodes { &nodes, &stored });
+    const auto at = urd::insert(node, record, InsertIntoNodes { &nodes, &stored });
     ASSERT_EQ(at, urd::index<Node>(0));
     const auto& interned = stored[0];
     EXPECT_EQ(interned.first, urd::index<Leaf>(0));
@@ -620,6 +721,95 @@ TEST(Builder, InternsItsChildrenFirst)
     EXPECT_EQ(nodes.leaves[interned.rest[1].value].weight, 11);
     EXPECT_EQ(interned.rest[2], urd::index<Leaf>(0));
     EXPECT_EQ(interned.depth, 2);
+}
+
+namespace
+{
+/// An insert that gives each built leaf it interns its record's key back, as a repository's insert does: it takes the
+/// built leaf writable.
+struct InsertGivingBack
+{
+    Nodes* nodes;
+
+    urd::index<Leaf> operator()(urd::index<Leaf> leaf) const { return leaf; }
+
+    urd::index<Leaf> operator()(LeafBuilder& leaf) const
+    {
+        const auto at = urd::index<Leaf>(static_cast<std::uint32_t>(nodes->leaves.size()));
+        nodes->leaves.push_back(stored_leaf(at, leaf.weight));
+        leaf.index = at;
+        return at;
+    }
+
+    urd::index<Leaf> operator()(const urd::data<Leaf>& leaf) const
+    {
+        const auto at = urd::index<Leaf>(static_cast<std::uint32_t>(nodes->leaves.size()));
+        nodes->leaves.push_back(stored_leaf(at, leaf.weight));
+        return at;
+    }
+
+    urd::index<Node> operator()(const urd::data<Node>& /*node*/) const { return urd::index<Node>(0); }
+};
+}  // namespace
+
+TEST(Builder, AWrittenSourceHandsItsBuiltChildrenOutWritable)
+{
+    auto nodes = Nodes {};
+    auto pool = LeafPool {};
+    auto node = NodeBuilder {};
+    node.first = urd::index<Leaf>(0);
+    nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
+    urd::builder_of(node.rest.emplace_back(), pool).weight = 7;
+    auto record = urd::data<Node> {};
+    static_cast<void>(urd::insert(node, record, InsertGivingBack { &nodes }));
+    // The built child was given its key, through the source written into.
+    EXPECT_EQ(urd::built(node.rest[0]).index, urd::index<Leaf>(1));
+    EXPECT_EQ(record.rest[0], urd::index<Leaf>(1));
+}
+
+static_assert(urd::LookedUpByFields<Tagged>);
+static_assert(urd::LookedUpByFields<Node>);
+static_assert(urd::LookedUpByFields<Placed>);
+// Its key reads its bin, which neither identifies it nor is declared as a key member: no lookup by identity.
+static_assert(!urd::LookedUpByFields<Unplaced>);
+static_assert(std::same_as<decltype(urd::key_members_of<urd::data<Tagged>>()), urd::Members<>>);
+
+TEST(Builder, ALookupByIdentityWritesOnlyTheFieldsThatIdentifyTheRecord)
+{
+    auto built = urd::builder<Tagged, Nodes> {};
+    built.weight = 3;
+    built.note = 9;
+    auto scratch = urd::data<Tagged> {};
+    scratch.note = 1;
+    urd::map_lookup_children(built, scratch, [](const auto& form) { return form; });
+    EXPECT_EQ(scratch.weight, 3);
+    EXPECT_EQ(scratch.note, 0);  // emptied: nothing of an earlier record
+}
+
+TEST(Builder, ALookupWritesTheMembersItsKeyIsReadFrom)
+{
+    auto built = urd::builder<Placed, Nodes> {};
+    built.bin = urd::index<Bin>(2);
+    built.weight = 3;
+    auto scratch = urd::data<Placed> {};
+    urd::map_lookup_children(built, scratch, [](const auto& form) { return form; });
+    EXPECT_EQ(scratch.weight, 3);
+    EXPECT_EQ(urd::get<Bin>(scratch.key()), urd::index<Bin>(2));  // the slot its key's known part selects
+}
+
+TEST(Builder, AFoundRecordGivesItsBuilderWhatDoesNotIdentifyItAndItsKey)
+{
+    auto nodes = Nodes {};
+    auto& stored = nodes.tagged.emplace_back();
+    stored.index = urd::index<Tagged>(0);
+    stored.weight = 3;
+    stored.note = 7;
+    auto built = urd::builder<Tagged, Nodes> {};
+    built.weight = 4;  // an identifying field: left as it is
+    urd::build_non_lookup_from(nodes.view(urd::index<Tagged>(0)), built);
+    EXPECT_EQ(built.note, 7);
+    EXPECT_EQ(built.weight, 4);
+    EXPECT_EQ(built.index, urd::index<Tagged>(0));
 }
 
 TEST(Builder, AChildsKeyIsTheOneItsViewNames)

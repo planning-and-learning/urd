@@ -37,7 +37,7 @@
 ///
 /// A builder's children are its urd::child members (an index, a built builder, or a record not interned yet), found in
 /// the same shapes as std's containers and builders held in place: urd::map_children of a builder writes its record with
-/// each child replaced by an index, and urd::intern interns a builder so (its built children first).
+/// each child replaced by an index, and urd::insert interns a builder so (its built children first).
 namespace urd
 {
 
@@ -273,6 +273,11 @@ template<typename U, typename C>
 const builder<U, C>& form_of(const handle<builder<U, C>>& built) noexcept
 { return *built; }
 
+/// A built child of a source written into (insert and find write a child's key and its other fields back into it).
+template<typename U, typename C>
+builder<U, C>& form_of(handle<builder<U, C>>& built) noexcept
+{ return *built; }
+
 template<typename U>
 data<U>& form_of(const handle<data<U>>& held) noexcept
 { return *held; }
@@ -282,37 +287,50 @@ data<U>& form_of(const handle<data<U>>& held) noexcept
 template<typename M, typename B>
 concept AssignsBuilt = !std::same_as<M, B> && requires(M& target, const B& source) { target = source; };
 
-template<typename U, typename C, typename F>
-void assign_built(data<U>& target, const builder<U, C>& source, F& f);
+}  // namespace detail
+
+/// A builder B of a record of U, read (const) or written into (its children given back their keys): the source of
+/// map_children. One template over the source's constness: a child's form is handed to f as the source holds it.
+template<typename B, typename U>
+concept BuilderOf = Builder<std::remove_const_t<B>> && std::same_as<kind_of_t<std::remove_const_t<B>>, U>;
+
+namespace detail
+{
+
+template<typename U, typename B, typename F>
+void assign_built(data<U>& target, B& source, F& f);
 
 /// A variant member: the alternative it holds, at the same position.
-template<std::size_t I, typename... Ms, typename... Bs, typename F>
-void assign_alternative(flat_variant<Ms...>& target, const std::variant<Bs...>& source, F& f);
+template<std::size_t I, typename... Ms, typename B, typename F>
+void assign_alternative(flat_variant<Ms...>& target, B& source, F& f);
 
 /// A builder's member written into its record's member of the same position, converted: a child (urd::child) as the key
 /// f gives for the form it holds, a builder held in place as its record (or, where its record holds the key of a record
 /// stored in a pool of its own, as the key f gives for it), std's containers (and a Store of children, in its order) as
-/// the flat ones, a built value its record's member takes by assignment (AssignsBuilt) so, a value as it is.
+/// the flat ones, a built value its record's member takes by assignment (AssignsBuilt) so, a value as it is. The source
+/// B is read (const) or written into: its children's forms go to f as the source holds them (a built child writable
+/// where the source is), so that an insert or a lookup gives each built child its key back.
 template<typename M, typename B, typename F>
-void assign_member(M& target, const B& source, F& f)
+void assign_member(M& target, B& source, F& f)
 {
-    if constexpr (std::same_as<M, B>)
-        detail::assign_value(source, target);
-    else if constexpr (Child<B>)
-        std::visit([&](const auto& form) { target = detail::as_key<M>(f(detail::form_of(form))); }, source);
-    else if constexpr (Record<M> && Builder<B>)
+    using Source = std::remove_const_t<B>;
+    if constexpr (std::same_as<M, Source>)
+        detail::assign_value(std::as_const(source), target);
+    else if constexpr (Child<Source>)
+        std::visit([&](auto& form) { target = detail::as_key<M>(f(detail::form_of(form))); }, source);
+    else if constexpr (Record<M> && Builder<Source>)
         detail::assign_built(target, source, f);
-    else if constexpr (Key<M> && Builder<B>)
+    else if constexpr (Key<M> && Builder<Source>)
         target = detail::as_key<M>(f(source));
-    else if constexpr (FlatVector<M> && (StdVector<B> || is_store<B>) )
+    else if constexpr (FlatVector<M> && (StdVector<Source> || is_store<Source>) )
     {
         using size_type = typename M::size_type;
         target.resize(static_cast<size_type>(source.size()));
         auto at = size_type { 0 };
-        for (const auto& element : source)
+        for (auto& element : source)
             detail::assign_member(target[at++], element, f);
     }
-    else if constexpr (FlatOptional<M> && StdOptional<B>)
+    else if constexpr (FlatOptional<M> && StdOptional<Source>)
     {
         if (!source.has_value())
             target.reset();
@@ -323,24 +341,25 @@ void assign_member(M& target, const B& source, F& f)
             target = std::move(value);
         }
     }
-    else if constexpr (FlatPair<M> && pair_value<B>)
+    else if constexpr (FlatPair<M> && pair_value<Source>)
     {
         detail::assign_member(target.first, source.first, f);
         detail::assign_member(target.second, source.second, f);
     }
-    else if constexpr (FlatVariant<M> && StdVariant<B>)
+    else if constexpr (FlatVariant<M> && StdVariant<Source>)
         detail::assign_alternative<0>(target, source, f);
-    else if constexpr (AssignsBuilt<M, B>)
-        target = source;
+    else if constexpr (AssignsBuilt<M, Source>)
+        target = std::as_const(source);
     else
         static_assert(false, "urd::map_children: a builder's member is written into its record's member");
 }
 
-template<std::size_t I, typename... Ms, typename... Bs, typename F>
-void assign_alternative(flat_variant<Ms...>& target, const std::variant<Bs...>& source, F& f)
+template<std::size_t I, typename... Ms, typename B, typename F>
+void assign_alternative(flat_variant<Ms...>& target, B& source, F& f)
 {
-    static_assert(sizeof...(Ms) == sizeof...(Bs), "urd::map_children: a builder's variant member has its record's alternatives");
-    if constexpr (I < sizeof...(Bs))
+    constexpr auto alternatives = std::variant_size_v<std::remove_const_t<B>>;
+    static_assert(sizeof...(Ms) == alternatives, "urd::map_children: a builder's variant member has its record's alternatives");
+    if constexpr (I < alternatives)
     {
         if (source.index() != I)
             return detail::assign_alternative<I + 1>(target, source, f);
@@ -352,17 +371,87 @@ void assign_alternative(flat_variant<Ms...>& target, const std::variant<Bs...>& 
 
 /// A builder's fields written into its record's, in step (the same names, in the same order).
 template<typename... Ds, typename... Bs, typename D, typename B, typename F>
-void assign_fields(Fields<Ds...> /*record*/, Fields<Bs...> /*built*/, D& target, const B& source, F& f)
+void assign_fields(Fields<Ds...> /*record*/, Fields<Bs...> /*built*/, D& target, B& source, F& f)
 {
     static_assert(sizeof...(Ds) == sizeof...(Bs), "urd::map_children: a builder has its record's fields");
     static_assert(((Ds::name == Bs::name) && ...), "urd::map_children: a builder's fields are its record's, in order");
     (detail::assign_member(target.*Ds::member, source.*Bs::member, f), ...);
 }
 
-template<typename U, typename C, typename F>
-void assign_built(data<U>& target, const builder<U, C>& source, F& f)
-{ detail::assign_fields(data<U>::fields(), builder<U, C>::fields(), target, source, f); }
+template<typename U, typename B, typename F>
+void assign_built(data<U>& target, B& source, F& f)
+{ detail::assign_fields(data<U>::fields(), std::remove_const_t<B>::fields(), target, source, f); }
+
+/// Whether members M and N are the same member (of the same type, the same pointer).
+template<auto M, auto N>
+consteval bool same_member() noexcept
+{
+    if constexpr (std::same_as<decltype(M), decltype(N)>)
+        return M == N;
+    else
+        return false;
+}
+
+/// Whether member M is one of the members Ms.
+template<auto M, auto... Ms>
+consteval bool is_member_of(Members<Ms...> /*members*/) noexcept
+{ return (detail::same_member<M, Ms>() || ...); }
+
+/// Whether every member Ms is the member of one of the fields Fs.
+template<auto... Ms, typename... Fs>
+consteval bool members_are_fields(Members<Ms...> /*members*/, Fields<Fs...> /*fields*/) noexcept
+{ return (detail::is_member_of<Ms>(Members<Fs::member...> {}) && ...); }
+
+/// Whether member M is one a lookup of a record D writes: one that identifies it (identifying_members_of) or one the
+/// known parts of its key are read from (key_members_of).
+template<typename D, auto M>
+consteval bool is_lookup_member() noexcept
+{ return detail::is_member_of<M>(urd::identifying_members_of<D>()) || detail::is_member_of<M>(urd::key_members_of<D>()); }
+
+/// Whether one of the members Ms is of type K.
+template<typename K, auto... Ms>
+consteval bool has_member_of_type(Members<Ms...> /*members*/) noexcept
+{ return (std::same_as<std::remove_cv_t<member_type_t<Ms>>, K> || ...); }
+
+/// Whether the known parts Ps of a key (all but its last, which the store writes: none for a key of one part) are each
+/// held by a member a lookup of D writes: one of type key<P> among its identifying or key members.
+template<typename D, typename... Ps>
+consteval bool holds_known_parts(boost::mp11::mp_list<Ps...> /*known*/) noexcept
+{ return ((detail::has_member_of_type<key<Ps>>(urd::identifying_members_of<D>()) || detail::has_member_of_type<key<Ps>>(urd::key_members_of<D>())) && ...); }
+
+/// The known parts of T's key: all but the last.
+template<typename T>
+using known_parts_of = boost::mp11::mp_pop_back<boost::mp11::mp_rename<key_t<T>, boost::mp11::mp_list>>;
+
+/// A builder's fields that a lookup writes (is_lookup_member) written into its record's, in step (assign_fields); the
+/// others emptied (empty_member: their buffers kept), so that the scratch record holds nothing of an earlier one.
+template<typename... Ds, typename... Bs, typename D, typename B, typename F>
+void assign_lookup_fields(Fields<Ds...> /*record*/, Fields<Bs...> /*built*/, D& target, B& source, F& f)
+{
+    static_assert(sizeof...(Ds) == sizeof...(Bs), "urd::map_lookup_children: a builder has its record's fields");
+    static_assert(((Ds::name == Bs::name) && ...), "urd::map_lookup_children: a builder's fields are its record's, in order");
+    (
+        [&]
+        {
+            if constexpr (detail::is_lookup_member<D, Ds::member>())
+                detail::assign_member(target.*Ds::member, source.*Bs::member, f);
+            else
+                detail::empty_member(target.*Ds::member);
+        }(),
+        ...);
+}
 }  // namespace detail
+
+/// Whether a record of T is looked up by some of its fields: those that identify it and those the known parts of its
+/// key are read from (key_members_of), each a field's member; together they hold every known part of its key (a member
+/// of type key<P> for each part P but the last). What a lookup writes of a builder (map_lookup_children) and leaves to
+/// read back into it (build_non_lookup_from). The key's known parts are checked by their types: which member key()
+/// reads is its body's, so a key read from a member of another kind, or a part read from a member that is not declared
+/// while another of its type is, is not caught.
+template<typename T>
+concept LookedUpByFields =
+    HasFields<data<T>> && Identifiable<data<T>> && detail::members_are_fields(urd::identifying_members_of<data<T>>(), data<T>::fields())
+    && detail::members_are_fields(urd::key_members_of<data<T>>(), data<T>::fields()) && detail::holds_known_parts<data<T>>(detail::known_parts_of<T> {});
 
 namespace detail
 {
@@ -498,10 +587,20 @@ R& map_children(const S& source, R& scratch, const C& context, F f)
 /// gives for it in its form: f(key) for an interned one, f(const builder&) for a built one, f(data&) for a
 /// record not interned yet; f returns a key, a view of one, the pair a repository's insert returns, or missing_key.
 /// Builders held in place are written as their records, std's containers as the flat ones.
-template<typename T, typename C, typename F>
-data<T>& map_children(const builder<T, C>& source, data<T>& scratch, F f)
+template<typename T, BuilderOf<T> B, typename F>
+data<T>& map_children(B& source, data<T>& scratch, F f)
 {
     detail::assign_built(scratch, source, f);
+    return scratch;
+}
+
+/// map_children of the fields a lookup writes (LookedUpByFields: those that identify the record and those the known
+/// parts of its key are read from), each child replaced by the key f gives for it, the other fields of scratch emptied:
+/// what a lookup by identity writes (a child of a field that does not identify the record is not looked up).
+template<LookedUpByFields T, BuilderOf<T> B, typename F>
+data<T>& map_lookup_children(B& source, data<T>& scratch, F f)
+{
+    detail::assign_lookup_fields(data<T>::fields(), std::remove_const_t<B>::fields(), scratch, source, f);
     return scratch;
 }
 
@@ -524,8 +623,8 @@ key<Ps...> built_key(const data<T>& record)
 /// record of its own) and a record not interned yet, of every kind the builder holds, and inserts it into the repository that holds its kind; so built children
 /// first. A child of a kind another context holds must be interned there: insert takes only its key (a built one or a record of that kind does not compile).
 /// Returns what insert(scratch) returns.
-template<typename T, typename C, typename Insert>
-decltype(auto) intern(const builder<T, C>& built, data<T>& scratch, Insert insert)
+template<typename T, BuilderOf<T> B, typename Insert>
+decltype(auto) insert(B& built, data<T>& scratch, Insert insert)
 {
     urd::map_children(built, scratch, [&](auto& form) -> decltype(auto) { return insert(form); });
     return insert(scratch);
@@ -693,6 +792,28 @@ void build_fields_of(builder<U, C>& target, const D& source, const Cx& context, 
 template<typename U, typename C, typename D, typename Cx, typename F>
 void build_fields_of(builder<U, C>& target, const builder<U, D>& source, const Cx& context, F& f)
 { detail::build_fields(builder<U, C>::fields(), data<U>::fields(), builder<U, D>::fields(), target, source, context, f); }
+
+/// A builder's fields that a lookup does not write (is_lookup_member) built from the record's (build_fields), the others
+/// left as they are.
+template<typename... Bs, typename... Ds, typename B, typename D, typename Cx, typename F>
+void build_non_lookup_fields(Fields<Bs...> /*built*/, Fields<Ds...> /*record*/, B& target, const D& source, const Cx& context, F& f)
+{
+    static_assert(sizeof...(Bs) == sizeof...(Ds), "urd::build_non_lookup_from: a builder has its record's fields");
+    static_assert(((Bs::name == Ds::name) && ...), "urd::build_non_lookup_from: a builder's fields are its record's, in order");
+    using T = kind_of_t<B>;
+    (
+        [&]
+        {
+            if constexpr (!detail::is_lookup_member<data<T>, Ds::member>())
+                detail::build_field<Ds::member, Ds::member>(target.*Bs::member, source, context, f);
+        }(),
+        ...);
+}
+
+/// Whether a builder B holds its own key in its member `index`: the last part of its record's key (a row's within its
+/// relation, a numbered kind's whole key).
+template<typename B>
+concept HoldsOwnKey = HoldsIndex<B> && std::same_as<std::remove_cvref_t<decltype(std::declval<const B&>().index)>, key<kind_of_t<B>>>;
 }  // namespace detail
 
 /// A builder's member from its record's, read through `context`: each child as the view the context gives for it, a
@@ -770,6 +891,29 @@ template<typename V, typename T, typename C>
 builder<T, C>& build_from(const V& source, builder<T, C>& target)
 {
     return urd::build_from(source, target, [](const auto& view) { return view; });
+}
+
+/// A builder given the key of the record an interned view reads (the record it was stored as), where it holds its own
+/// (detail::HoldsOwnKey: the last part of the view's key); else left as it is.
+template<Indexed V, typename T, typename C>
+builder<T, C>& build_key_from(const V& source, builder<T, C>& target)
+{
+    if constexpr (detail::HoldsOwnKey<builder<T, C>>)
+        target.index = source.index().template get<T>();
+    return target;
+}
+
+/// A builder made the stored record that an interned view reads, which it is identified with (a lookup by identity
+/// found it, or an insert found it stored already): its fields a lookup does not write (LookedUpByFields: those that
+/// neither identify the record nor hold its key's known parts) built from the record's through the view's context (as
+/// build_from builds them: a builder held in place read from its record's key, UnpacksBuilt), the fields a lookup
+/// writes left as they are (they equal the record's), and its own key the view's (build_key_from).
+template<Indexed V, LookedUpByFields T, typename C>
+builder<T, C>& build_non_lookup_from(const V& source, builder<T, C>& target)
+{
+    const auto as_it_is = [](const auto& view) { return view; };
+    detail::build_non_lookup_fields(builder<T, C>::fields(), data<T>::fields(), target, detail::view_access::stored(source), source.context(), as_it_is);
+    return urd::build_key_from(source, target);
 }
 
 /// map_children of the record a view reads, through its own context: the way to rebuild a record from a view without

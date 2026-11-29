@@ -166,21 +166,7 @@ public:
         if (!index_of<K>::is_index(element))
             return false;
         const auto bit = index_of<K>::to_index(element);
-        auto position = static_cast<std::uint32_t>(Bits::block_index(bit));
-        if (position >= handle.size)
-            return false;
-        auto block = handle.root;
-        auto size = handle.size;
-        while (size > 1)
-        {
-            if (block == zero_subtree)
-                return false;
-            const auto step = tree::chunk<Arity>(size);
-            const auto k = position / step;
-            block = urd::detail::indexed_access::element(m_nodes, block)[k];
-            position -= k * step;
-            size = child_size(size, k);
-        }
+        const auto block = block_at(handle, static_cast<std::uint32_t>(Bits::block_index(bit)));
         return ConstBits(&block, Bits::Digits).test(Bits::block_pos(bit));
     }
 
@@ -237,6 +223,17 @@ public:
 
     /// The row `base` with `flips` applied, sorted by unique position; trimmed to its last nonzero block.
     std::pair<handle_type, bool> insert_flips(handle_type base, std::span<const BlockFlip> flips) { return store_flips(base, flips); }
+
+    /// The handle insert_flips would give, where it would store nothing: the same paths walked, each node looked up
+    /// instead of stored (the base's untouched subtrees kept as they are). Else none.
+    [[nodiscard]] handle_type find_flips(handle_type base, std::span<const BlockFlip> flips) const
+    {
+        auto finding = Finding { this };
+        const auto [size, root] = delta_root(base, flips, finding);
+        if (size == 0)
+            return tree::empty_handle();
+        return root ? handle_type { *root, size } : tree::none_handle();
+    }
 
     /// The row's blocks into `blocks`, which must hold handle.size of them.
     void read_blocks(handle_type handle, std::span<Block> blocks) const
@@ -392,31 +389,93 @@ private:
 
     std::pair<handle_type, bool> store_flips(handle_type base, std::span<const BlockFlip> flips)
     {
+        auto storing = Storing { this, false };
+        const auto [size, root] = delta_root(base, flips, storing);
+        if (size == 0)
+            return { tree::empty_handle(), false };
+        assert(root.has_value());  // storing stores every node it reaches
+        return { handle_type { *root, size }, storing.stored };
+    }
+
+    /// What delta_recursive does at a node on a changed path: insert_flips stores it (and notes whether it stored one),
+    /// find_flips looks it up (none where it is missing).
+    struct Storing
+    {
+        TreeBitsetSet* set;
+        bool stored;
+
+        [[nodiscard]] std::optional<std::uint32_t> node(const Children& children, std::uint32_t size) { return set->insert_node(children, size, stored); }
+    };
+
+    struct Finding
+    {
+        const TreeBitsetSet* set;
+
+        [[nodiscard]] std::optional<std::uint32_t> node(const Children& children, std::uint32_t size) const { return set->find_node(children, size); }
+    };
+
+    /// The row `base` with `flips` applied (sorted by unique position), by `step` (Storing or Finding): its size up to
+    /// its last nonzero block (delta_size), and its root (none where `step` gives none on its way; unset for the empty
+    /// row). Flips past that size clear trailing blocks: the row is built at its own size, its subtrees the base's
+    /// where they cover the same blocks.
+    template<typename Step>
+    std::pair<std::uint32_t, std::optional<std::uint32_t>> delta_root(handle_type base, std::span<const BlockFlip> flips, Step& step) const
+    {
         assert(std::ranges::is_sorted(flips, {}, &BlockFlip::position));
         assert(std::ranges::adjacent_find(flips, {}, &BlockFlip::position) == flips.end());
 
-        const auto upper = flips.empty() ? base.size : std::max(base.size, flips.back().position + 1);
-        if (upper == 0)
-            return { tree::empty_handle(), false };
-
-        auto stored = false;
-        auto spine = FreshSpine();
-        auto cursor = BaseCursor(m_nodes, base);
-        const auto root = insert_delta_recursive(cursor, false, zero(upper), 0, upper, flips, stored, &spine);
-        const auto size = trimmed_size(root, upper);
-        if (size == upper)
-            return { handle_type { root, size }, stored };
+        const auto size = delta_size(base, flips);
         if (size == 0)
-            return { tree::empty_handle(), false };
+            return { 0, std::nullopt };
+        const auto kept = std::ranges::lower_bound(flips, size, {}, &BlockFlip::position) - flips.begin();
+        auto cursor = BaseCursor(m_nodes, base);
+        return { size, delta_recursive(cursor, false, zero(size), 0, size, flips.first(static_cast<std::size_t>(kept)), step) };
+    }
 
-        // Cleared trailing blocks: rebuild the right spine for the shorter size, reusing all other subtrees. The first
-        // pass stored the untrimmed row's spine, which the row does not keep: what this one stores says whether the row
-        // is new, or else whether its root is a node the first pass stored (a fresh node of the row has fresh
-        // ancestors up to the root, and the root covers offset 0).
-        auto trimmed = BaseCursor(m_nodes, handle_type { root, upper });
-        auto rebuilt = false;
-        const auto shorter = insert_delta_recursive(trimmed, false, zero(size), 0, size, {}, rebuilt, nullptr);
-        return { handle_type { shorter, size }, rebuilt || (size > 1 && spine.holds(shorter)) };
+    /// The number of blocks of the row `base` with `flips` applied, up to its last nonzero block. A flip past the base
+    /// sets a block (a normalized flip is not zero); else the base's last block, which is not zero, keeps the size,
+    /// unless a flip clears it: then the blocks before it are read, from the back, along their paths.
+    [[nodiscard]] std::uint32_t delta_size(handle_type base, std::span<const BlockFlip> flips) const
+    {
+        if (flips.empty())
+            return base.size;
+        if (flips.back().position >= base.size)
+            return flips.back().position + 1;
+        if (flips.back().position + 1 < base.size)
+            return base.size;
+        auto next = flips.size();
+        for (auto position = base.size; position > 0; --position)
+        {
+            auto block = block_at(base, position - 1);
+            if (next > 0 && flips[next - 1].position == position - 1)
+            {
+                block ^= flips[next - 1].mask;
+                --next;
+            }
+            if (block != Block { 0 })
+                return position;
+        }
+        return 0;
+    }
+
+    /// The block at `position` of the row of `handle` (0 past it), read along one path.
+    [[nodiscard]] Block block_at(handle_type handle, std::uint32_t position) const
+    {
+        if (position >= handle.size)
+            return Block { 0 };
+        auto block = handle.root;
+        auto size = handle.size;
+        while (size > 1)
+        {
+            if (block == zero_subtree)
+                return Block { 0 };
+            const auto step = tree::chunk<Arity>(size);
+            const auto k = position / step;
+            block = urd::detail::indexed_access::element(m_nodes, block)[k];
+            position -= k * step;
+            size = child_size(size, k);
+        }
+        return block;
     }
 
     /// Stores the node of a subtree covering `size` blocks, unless all its children are zero.
@@ -449,6 +508,13 @@ private:
                 return std::nullopt;
             children[k] = *child;
         }
+        return find_node(children, size);
+    }
+
+    /// The node of a subtree covering `size` blocks, looked up instead of stored (insert_node): zero_subtree where all
+    /// its children are zero, none where it is not held.
+    [[nodiscard]] std::optional<std::uint32_t> find_node(const Children& children, std::uint32_t size) const
+    {
         const auto count = tree::num_children<Arity>(size);
         for (std::uint32_t k = 0; k < count; ++k)
             if (children[k] != zero(child_size(size, k)))
@@ -472,7 +538,7 @@ private:
         return insert_node(children, size, stored);
     }
 
-    /// Finds subtrees of a base row for the ranges that insert_delta_recursive visits. These arrive in depth-first
+    /// Finds subtrees of a base row for the ranges that delta_recursive visits. These arrive in depth-first
     /// order, so the cursor keeps its last descent path and only climbs as far as the next range requires.
     class BaseCursor
     {
@@ -523,35 +589,17 @@ private:
         std::size_t m_depth = 0;
     };
 
-    /// The nodes a delta stored at offset 0, one per level at most: the only ones a trimmed row's root can be.
-    struct FreshSpine
-    {
-        std::array<std::uint32_t, std::numeric_limits<std::uint32_t>::digits + 2> nodes {};
-        std::size_t count = 0;
-
-        void add(std::uint32_t node)
-        {
-            assert(count < nodes.size());
-            nodes[count++] = node;
-        }
-
-        [[nodiscard]] bool holds(std::uint32_t node) const
-        {
-            const auto used = std::span(nodes).first(count);
-            return std::ranges::find(used, node) != used.end();
-        }
-    };
-
-    /// Builds the subtree for [offset, offset + size) of the new row. `base_root` covers the same range in the base
-    /// where `base_known`; otherwise it is looked up through `base`.
-    std::uint32_t insert_delta_recursive(BaseCursor& base,
-                                         bool base_known,
-                                         std::uint32_t base_root,
-                                         std::uint32_t offset,
-                                         std::uint32_t size,
-                                         std::span<const BlockFlip> flips,
-                                         bool& stored,
-                                         FreshSpine* spine)
+    /// The subtree for [offset, offset + size) of the new row, its nodes on changed paths given by `step` (Storing or
+    /// Finding): none where `step` gives none for one. `base_root` covers the same range in the base where
+    /// `base_known`; otherwise it is looked up through `base`.
+    template<typename Step>
+    std::optional<std::uint32_t> delta_recursive(BaseCursor& base,
+                                                 bool base_known,
+                                                 std::uint32_t base_root,
+                                                 std::uint32_t offset,
+                                                 std::uint32_t size,
+                                                 std::span<const BlockFlip> flips,
+                                                 Step& step) const
     {
         assert(size > 0);
         if (!base_known)
@@ -580,36 +628,13 @@ private:
         {
             const auto child_blocks = child_size(size, k);
             const auto split = std::ranges::lower_bound(flips, child_offset + child_blocks, {}, &BlockFlip::position) - flips.begin();
-            children[k] =
-                insert_delta_recursive(base, base_known, children[k], child_offset, child_blocks, flips.first(static_cast<std::size_t>(split)), stored, spine);
+            const auto child = delta_recursive(base, base_known, children[k], child_offset, child_blocks, flips.first(static_cast<std::size_t>(split)), step);
+            if (!child)
+                return std::nullopt;
+            children[k] = *child;
             flips = flips.subspan(static_cast<std::size_t>(split));
         }
-        auto fresh = false;
-        const auto node = insert_node(children, size, fresh);
-        stored = stored || fresh;
-        if (fresh && spine != nullptr && offset == 0)
-            spine->add(node);
-        return node;
-    }
-
-    /// The number of blocks up to and including the last nonzero block of the subtree.
-    [[nodiscard]] std::uint32_t trimmed_size(std::uint32_t root, std::uint32_t size) const
-    {
-        auto offset = std::uint32_t { 0 };
-        while (root != zero(size))
-        {
-            if (size == 1)
-                return offset + 1;
-            // The last nonzero child, which exists since insert_node never stores all-zero children.
-            const auto& node = urd::detail::indexed_access::element(m_nodes, root);
-            auto k = tree::num_children<Arity>(size) - 1;
-            while (node[k] == zero(child_size(size, k)))
-                --k;
-            root = node[k];
-            offset += k * tree::chunk<Arity>(size);
-            size = child_size(size, k);
-        }
-        return offset;
+        return step.node(children, size);
     }
 
     void read_recursive(std::uint32_t root, std::span<Block> blocks) const

@@ -42,6 +42,7 @@
 #include "verify.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <concepts>
 #include <cstdint>
@@ -256,6 +257,46 @@ TEST(Pools, FindWithSharing)
     EXPECT_EQ(urd::memory_usage(rows), memory);
     EXPECT_EQ(rows.insert({ 1, 2, 3, 4 }), std::pair(rows.find({ 1, 2, 3, 4 }), false));
     EXPECT_EQ(urd::memory_usage(rows), memory);  // inserting a found row stores nothing, and says so
+}
+
+namespace
+{
+/// A row looked up as another row with some of its elements written: what inserting it would give, nothing stored.
+template<typename Rows>
+void expect_find_by_writes()
+{
+    auto rows = Rows();
+    const auto base = rows.insert({ 1, 2, 3, 4, 5, 6, 7, 8 }).first;
+    const auto writes = std::vector<urd::Write<int>> { { 2, 9 }, { 7, 0 } };
+    const auto memory = urd::memory_usage(rows);
+    EXPECT_TRUE(is_none(rows.find(base, std::span<const urd::Write<int>>(writes))));
+    EXPECT_EQ(urd::memory_usage(rows), memory);
+    const auto written = rows.insert({ 1, 2, 9, 4, 5, 6, 7, 0 }).first;
+    EXPECT_EQ(rows.find(base, std::span<const urd::Write<int>>(writes)), written);
+    EXPECT_EQ(rows.find(base, std::span<const urd::Write<int>> {}), base);
+}
+}  // namespace
+
+TEST(Pools, FindByWrites)
+{
+    expect_find_by_writes<Store<pool<Store<sequence<int>, urd::frozen>>>>();
+    expect_find_by_writes<Store<pool<Store<sequence<int>, urd::frozen>>, urd::concurrent>>();
+    expect_find_by_writes<Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing>>();
+    expect_find_by_writes<Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing, urd::concurrent>>();
+}
+
+TEST(Pools, FindByFlips)
+{
+    using Flip = urd::block_flip;
+    auto rows = Store<pool<Store<set<std::uint32_t>, urd::dense, urd::sorted>>, urd::structural_sharing, urd::concurrent>();
+    const auto base = rows.insert_blocks(std::vector<std::uint32_t> { 1, 2, 3 }).first;
+    const auto flips = std::array<Flip, 1> { Flip { 1, 6 } };
+    const auto memory = urd::memory_usage(rows);
+    EXPECT_TRUE(is_none(rows.find_flips(base, flips)));
+    EXPECT_EQ(urd::memory_usage(rows), memory);
+    const auto flipped = rows.insert_flips(base, flips).first;
+    EXPECT_EQ(rows.find_flips(base, flips), flipped);
+    EXPECT_EQ(rows.find_blocks(std::vector<std::uint32_t> { 1, 4, 3 }), flipped);
 }
 
 TYPED_TEST(Pools, GivesEqualRowsEqualHandlesThroughRandomOperations)

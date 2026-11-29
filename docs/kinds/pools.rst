@@ -114,6 +114,19 @@ Member functions: interning pools (``handles, unique``)
    Sequence rows: the row ``base`` with ``writes`` applied (sorted by position, each once and within the row). A
    pool that shares structure stores only what changed.
 
+.. cpp:function:: handle_type find(handle_type base, std::span<const write_type> writes) const
+
+   Sequence rows: the handle ``insert(base, writes)`` would give, where it would store nothing; else none. A pool that
+   shares structure looks up only the written paths, the base's other subtrees kept; one that keeps rows in full looks
+   up the written copy of the base.
+
+.. cpp:function:: std::pair<handle_type, bool> insert_flips(handle_type base, std::span<const flip_type> flips)
+.. cpp:function:: handle_type find_flips(handle_type base, std::span<const flip_type> flips) const
+
+   A tree pool of dense sets, by blocks: the row ``base`` with ``flips`` applied (sorted by unique position; a cleared
+   last block shortens the row), its handle and whether a node was stored; ``find_flips`` walks the same paths, each
+   node looked up instead of stored, and gives the handle where inserting would store nothing, else none.
+
 .. cpp:function:: std::pair<handle_type, bool> insert(handle_type base, std::span<const element> added, std::span<const element> removed)
 
    Rows that are sets: ``base`` with ``added`` put in and then ``removed`` taken out.

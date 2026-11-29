@@ -133,6 +133,17 @@ public:
         return representation().insert(base, writes);
     }
 
+    /// The handle insert(base, writes) would give, where it would store nothing; else none. A pool that shares
+    /// structure looks up only the changed paths.
+    [[nodiscard]] handle_type find(handle_type base, std::span<const Write<row_element>> writes) const
+        requires sequence_rows
+    {
+        assert(std::ranges::is_sorted(writes, {}, &Write<row_element>::position));
+        assert(std::ranges::adjacent_find(writes, {}, &Write<row_element>::position) == writes.end());
+        assert(writes.empty() || writes.back().position < row_size(base));
+        return representation().find(base, writes);
+    }
+
     /// The row `base` with `added` put in and then `removed` taken out (rows that are sets). A pool that shares
     /// structure stores only what changed.
     std::pair<handle_type, bool> insert(handle_type base, std::span<const row_element> added, std::span<const row_element> removed)
@@ -233,6 +244,11 @@ public:
     std::pair<handle_type, bool> insert_flips(handle_type base, std::span<const flip_type> flips)
         requires(!std::is_void_v<flip_type>)
     { return representation().insert_flips(base, flips); }
+
+    /// The handle insert_flips would give, where it would store nothing; else none.
+    [[nodiscard]] handle_type find_flips(handle_type base, std::span<const flip_type> flips) const
+        requires(!std::is_void_v<flip_type>)
+    { return representation().find_flips(base, flips); }
 
     /// The row's blocks into `blocks`, which must hold as many as the handle counts.
     void read_blocks(handle_type handle, std::span<block_type> blocks) const

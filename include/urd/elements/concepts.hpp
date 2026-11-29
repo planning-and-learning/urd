@@ -393,6 +393,23 @@ constexpr auto identifying_members_of() noexcept
         return members_of(T::fields());
 }
 
+/// @brief T names the members the known parts of its key are read from, beside what identifies it, as a Members list
+/// (its key_members()): a row's relation, which its key() reads and which selects its slot, but does not identify it.
+template<typename T>
+concept DeclaresKeyMembers = requires { T::key_members(); } && detail::is_members_v<decltype(T::key_members())>;
+
+/// The members the known parts of T's key are read from that do not identify it, as a Members list: those it names
+/// (DeclaresKeyMembers), else none (a key of one part reads nothing from its record; a key read from identifying
+/// members alone needs none either). A lookup writes them beside the identifying members (urd::map_lookup_children).
+template<typename T>
+constexpr auto key_members_of() noexcept
+{
+    if constexpr (DeclaresKeyMembers<T>)
+        return T::key_members();
+    else
+        return Members<> {};
+}
+
 namespace detail
 {
 

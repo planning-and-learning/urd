@@ -31,3 +31,10 @@ A type names its identity once and is then hashable, comparable and ordered, in 
 
    ``T`` is :cpp:concept:`MemberIdentified`, or its ``identifying_members()`` gives its identity as a value (a
    view gives a tuple). Hash, EqualTo and Less of ``T`` are those of that identity.
+
+.. cpp:function:: template<typename T> constexpr auto key_members_of() noexcept
+
+   The members the known parts of ``T``'s key are read from that do not identify it: ``T::key_members()`` where it
+   declares them (:cpp:concept:`DeclaresKeyMembers`), else an empty :cpp:struct:`Members` (a key of one part reads
+   nothing from its record; a key read from identifying members alone needs none). A lookup by identity writes them
+   beside the identifying members (:cpp:func:`map_lookup_children`).

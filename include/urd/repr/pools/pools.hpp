@@ -390,12 +390,12 @@ public:
     /// The row `base` with `writes` applied (sorted, unique positions within it), stored in full.
     std::pair<handle_type, bool> insert(handle_type base, std::span<const write_type> writes)
         requires(!words)
-    {
-        auto row = Form::copy(stored(base));
-        for (const auto& write : writes)
-            row.at(write.position) = write.value;
-        return insert(row);
-    }
+    { return insert(written(base, writes)); }
+
+    /// The handle insert(base, writes) would give, where an equal row is held; else none.
+    [[nodiscard]] handle_type find(handle_type base, std::span<const write_type> writes) const
+        requires(!words)
+    { return find(written(base, writes)); }
 
     /// The row `base` with `added` put in and then `removed` taken out (rows that are sets), stored in full.
     std::pair<handle_type, bool> insert(handle_type base, std::span<const element> added, std::span<const element> removed)
@@ -435,6 +435,16 @@ public:
     }
 
 private:
+    /// A copy of the row `base` with `writes` applied: what insert(base, writes) and find(base, writes) store and look up.
+    [[nodiscard]] stored_row written(handle_type base, std::span<const write_type> writes) const
+        requires(!words)
+    {
+        auto row = Form::copy(stored(base));
+        for (const auto& write : writes)
+            row.at(write.position) = write.value;
+        return row;
+    }
+
     /// The elements as a stored row (Form::canonical).
     template<std::ranges::input_range Elements>
     [[nodiscard]] static stored_row canonical(const Elements& elements)

@@ -188,9 +188,24 @@ public:
         assert(writes.empty() || writes.back().position < base.size);
         if (base.size == 0)
             return { base, false };
-        auto stored = false;
-        const auto root = insert_writes_recursive(base.root, 0, base.size, writes, stored);
-        return { handle_type { root, base.size }, stored };
+        auto storing = Storing { this, false };
+        const auto root = writes_recursive(base.root, 0, base.size, writes, storing);
+        assert(root.has_value());  // storing stores every node it reaches
+        return { handle_type { *root, base.size }, storing.stored };
+    }
+
+    /// The handle insert(base, writes) would give, where it would store nothing: the same paths walked, each leaf and
+    /// node looked up instead of stored (the base's untouched subtrees kept as they are). Else none.
+    [[nodiscard]] handle_type find(handle_type base, std::span<const write_type> writes) const
+    {
+        assert(std::ranges::is_sorted(writes, {}, &write_type::position));
+        assert(std::ranges::adjacent_find(writes, {}, &write_type::position) == writes.end());
+        assert(writes.empty() || writes.back().position < base.size);
+        if (base.size == 0)
+            return base;
+        auto finding = Finding { this };
+        const auto root = writes_recursive(base.root, 0, base.size, writes, finding);
+        return root ? handle_type { *root, base.size } : tree::none_handle();
     }
 
     [[nodiscard]] Row get(handle_type handle) const
@@ -297,25 +312,54 @@ private:
         return narrow(urd::detail::indexed_access::position(m_nodes, children));
     }
 
-    /// Rebuilds the subtree `base_root` covering [offset, offset + size) with `writes` applied.
-    std::uint32_t insert_writes_recursive(std::uint32_t base_root, std::uint32_t offset, std::uint32_t size, std::span<const write_type> writes, bool& stored)
+    /// What writes_recursive does at a written leaf and at a node on a written path: insert(base, writes) stores them
+    /// (and notes whether it stored one), find(base, writes) looks them up (none where one is missing).
+    struct Storing
+    {
+        TreeVectorSet* set;
+        bool stored;
+
+        [[nodiscard]] std::optional<std::uint32_t> leaf(const T& value) { return set->insert_leaf(value, stored); }
+
+        [[nodiscard]] std::optional<std::uint32_t> node(const Children& children) { return set->insert_node(children, stored); }
+    };
+
+    struct Finding
+    {
+        const TreeVectorSet* set;
+
+        [[nodiscard]] std::optional<std::uint32_t> leaf(const T& value) const { return set->find_leaf(value); }
+
+        [[nodiscard]] std::optional<std::uint32_t> node(const Children& children) const
+        { return narrow(urd::detail::indexed_access::position(set->m_nodes, children)); }
+    };
+
+    /// The subtree `base_root` covering [offset, offset + size) with `writes` applied: the paths from the written
+    /// positions to its root rebuilt by `step` (Storing or Finding), the other subtrees the base's. None where `step`
+    /// gives none for one of them.
+    template<typename Step>
+    std::optional<std::uint32_t>
+    writes_recursive(std::uint32_t base_root, std::uint32_t offset, std::uint32_t size, std::span<const write_type> writes, Step& step) const
     {
         assert(size > 0);
         if (writes.empty())
             return base_root;
         if (size == 1)
-            return insert_leaf(writes.front().value, stored);
+            return step.leaf(writes.front().value);
 
         auto children = urd::detail::indexed_access::element(m_nodes, base_root);
-        const auto step = tree::chunk<Arity>(size);
-        for (std::uint32_t k = 0, child_offset = offset; child_offset < offset + size; ++k, child_offset += step)
+        const auto step_size = tree::chunk<Arity>(size);
+        for (std::uint32_t k = 0, child_offset = offset; child_offset < offset + size; ++k, child_offset += step_size)
         {
-            const auto child_size = std::min(step, offset + size - child_offset);
+            const auto child_size = std::min(step_size, offset + size - child_offset);
             const auto split = std::ranges::lower_bound(writes, std::size_t { child_offset } + child_size, {}, &write_type::position) - writes.begin();
-            children[k] = insert_writes_recursive(children[k], child_offset, child_size, writes.first(static_cast<std::size_t>(split)), stored);
+            const auto child = writes_recursive(children[k], child_offset, child_size, writes.first(static_cast<std::size_t>(split)), step);
+            if (!child)
+                return std::nullopt;
+            children[k] = *child;
             writes = writes.subspan(static_cast<std::size_t>(split));
         }
-        return insert_node(children, stored);
+        return step.node(children);
     }
 
     void read_recursive(std::uint32_t root, std::span<T> values) const

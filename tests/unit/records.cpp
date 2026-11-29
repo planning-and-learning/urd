@@ -242,7 +242,7 @@ TEST(ChildBuiltForm, IsInternedAsItsBuilder)
     bough.depth = 2;
 
     auto record = urd::data<Bough> {};
-    urd::intern(bough, record, InternTwigs { &trees });
+    urd::insert(bough, record, InternTwigs { &trees });
 
     EXPECT_EQ(trees.twigs[record.tip.value].weight, 5);
     ASSERT_EQ(record.twigs.size(), 1U);

@@ -36,7 +36,7 @@ denotation while it is computed, a row before it is looked up) is a *builder* (`
    variant member (:cpp:struct:`resolution`): a key as the :cpp:class:`index_view` its context makes, a handle as its
    record's ``borrowed_view`` (``borrowed_view<T, C, builder<T, C>>``, ``borrowed_view<T, C, data<T>>``). The resolved
    child is a ``child_view``: read with ``T``'s getters whatever its form, compared and hashed as the view of its form.
-   A built or held child becomes interned only when its parent is (:cpp:func:`intern`); its handle gives it back to its
+   A built or held child becomes interned only when its parent is (:cpp:func:`insert`); its handle gives it back to its
    pool when the child drops it.
 
 .. cpp:type:: template<typename R> handle = std::unique_ptr<R, release>
@@ -88,6 +88,18 @@ denotation while it is computed, a row before it is looked up) is a *builder* (`
    (``context.unpack_built(key, built)``), its buffers kept. ``build_from`` builds a builder held in place from its
    record's key so (a record whose stored form lies in a pool of its own, built as its builder:
    ``built_form<key<S>, C>::type`` is ``builder<S, C>``).
+
+.. cpp:function:: template<Indexed V, typename T, typename C> builder<T, C>& build_key_from(const V& source, builder<T, C>& target)
+
+   A builder given the key of the record an interned view reads (the record it was stored as), where it holds its own
+   (an ``index`` of its kind's last tag: the last part of the view's key); else left as it is.
+
+.. cpp:function:: template<Indexed V, LookedUpByFields T, typename C> builder<T, C>& build_non_lookup_from(const V& source, builder<T, C>& target)
+
+   A builder made the stored record an interned view reads, which a lookup by identity found for it (or an insert
+   found stored already): its fields a lookup does not write (:cpp:concept:`LookedUpByFields`) built from the record's
+   through the view's context (as ``build_from`` builds them), the fields a lookup writes left as they are (they equal
+   the record's), and its own key the view's (``build_key_from``).
 
 .. cpp:function:: template<typename V> shared_view<T, C, builder<T, C>> unpacked(const V& view)
 
