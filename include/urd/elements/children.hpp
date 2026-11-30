@@ -9,6 +9,7 @@
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/flat.hpp"
 #include "urd/elements/index.hpp"
+#include "urd/elements/keyed.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/elements/walk.hpp"
 #include "urd/traits.hpp"
@@ -258,12 +259,51 @@ struct resolution<variant_child<C, Ms...>> : detail::variant_resolution<std::var
 {
 };
 
-/// A stored record's key (its index, or a key of its own several parts: urd::key_of) is built as a child of the record.
+/// The context a child of key K is built in, held by a builder read through C: the context of the view C makes of K (its
+/// record's owner: C itself, or a repository C nests, as the key's view is read), C where C makes no view of K. So a
+/// child's builder is read through the context its record is, as its view is.
+template<typename K, typename C>
+struct child_context
+{
+    using type = C;
+};
+
+template<typename K, typename C>
+    requires ViewsKeys<C, K>
+struct child_context<K, C>
+{
+    using type = view_context_t<decltype(std::declval<const C&>().view(std::declval<K>()))>;
+};
+
+template<typename K, typename C>
+using child_context_t = typename child_context<K, C>::type;
+
+/// The context a builder of record T is read through, reached from context C: the context a child of T's key is built
+/// in (child_context: its owner, C itself or a repository C nests); C for a record of no key of its own (one held in
+/// place).
+template<typename T, typename C>
+struct record_context
+{
+    using type = C;
+};
+
+template<typename T, typename C>
+    requires stored_record<T>
+struct record_context<T, C>
+{
+    using type = child_context_t<key_t<T>, C>;
+};
+
+template<typename T, typename C>
+using record_context_t = typename record_context<T, C>::type;
+
+/// A stored record's key (its index, or a key of its own several parts: urd::key_of) is built as a child of the record,
+/// in the context the record is read through (child_context).
 template<typename... Ks, typename C>
     requires stored_record<typename key<Ks...>::element_type> && std::same_as<key_t<typename key<Ks...>::element_type>, key<Ks...>>
 struct built_form<key<Ks...>, C>
 {
-    using type = child<typename key<Ks...>::element_type, C, key<Ks...>>;
+    using type = child<typename key<Ks...>::element_type, child_context_t<key<Ks...>, C>, key<Ks...>>;
 
     static void assign(key<Ks...> value, type& into) { into.template emplace<key<Ks...>>(value); }
 };
@@ -858,6 +898,13 @@ void build_member(T& target, const R& source, const Cx& context, F& f)
     }
     else if constexpr (Builder<T> && Key<R> && UnpacksBuilt<Cx, R, T>)
         context.unpack_built(source, target);
+    else if constexpr (Builder<T> && Key<R> && ViewsKeys<Cx, R>)
+    {
+        // A builder held in place for the key of an interned record: built from that record, read through the context
+        // that holds it (the key's view's), as the view reads it.
+        const auto view = context.view(source);
+        detail::build_fields_of(target, urd::record_at(view.context(), view.index()), view.context(), f);
+    }
     else if constexpr (Builder<T>)
         detail::build_fields_of(target, source, context, f);
     else if constexpr (StdVector<T> && (FlatVector<R> || StdVector<R>) )

@@ -15,6 +15,7 @@
 // The flat forms of records (urd/elements/flat.hpp: cista's offset containers) convert to and from Python like their
 // std counterparts.
 
+#include "urd/elements/children.hpp"
 #include "urd/elements/flat.hpp"
 
 #include <cstddef>
@@ -33,6 +34,14 @@ NAMESPACE_BEGIN(detail)
 template<typename Type, template<typename> typename Ptr, bool IndexPointers, typename TemplateSizeType, class Allocator>
 struct type_caster<::cista::basic_vector<Type, Ptr, IndexPointers, TemplateSizeType, Allocator>> :
     list_caster<::cista::basic_vector<Type, Ptr, IndexPointers, TemplateSizeType, Allocator>, Type>
+{
+};
+
+/// A builder's list of plain values (urd::children of elements built as themselves: numbers, value structs), the built
+/// form of a flat_vector of them: a list.
+template<typename M, typename C>
+    requires std::same_as<urd::built_t<M, C>, M>
+struct type_caster<urd::children<M, C>> : list_caster<urd::children<M, C>, M>
 {
 };
 
