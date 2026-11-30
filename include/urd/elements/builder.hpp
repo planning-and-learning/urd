@@ -40,8 +40,46 @@ using built_child = handle<builder<T, C>>;  ///< A child's built form.
 template<typename T, typename C>
 using held_child = handle<data<T>>;  ///< A child's form of a record of its own, not interned yet.
 
+/// A child of a builder in one of its three forms, a std::variant of them (std::get, std::visit read it), assigned by
+/// what it is given (no conversion otherwise): a key its interned form; the view of an interned record of T, or what a
+/// repository's insert returns (the pair of that view or key and whether it was created), its key; a built or held
+/// child (a handle, moved in) that form.
 template<typename T, typename C, typename K = key_t<T>>
-using child = std::variant<interned_child<T, C, K>, built_child<T, C>, held_child<T, C>>;
+class child : public std::variant<interned_child<T, C, K>, built_child<T, C>, held_child<T, C>>
+{
+public:
+    using variant_type = std::variant<interned_child<T, C, K>, built_child<T, C>, held_child<T, C>>;
+
+    using variant_type::variant_type;
+
+    child() = default;
+
+    child& operator=(K key)
+    {
+        this->template emplace<0>(key);
+        return *this;
+    }
+
+    template<typename V>
+    child& operator=(const index_view<T, V, K>& view)
+    { return *this = view.index(); }
+
+    template<typename I>
+    child& operator=(const std::pair<I, bool>& inserted)
+    { return *this = inserted.first; }
+
+    child& operator=(built_child<T, C>&& built)
+    {
+        this->template emplace<1>(std::move(built));
+        return *this;
+    }
+
+    child& operator=(held_child<T, C>&& held)
+    {
+        this->template emplace<2>(std::move(held));
+        return *this;
+    }
+};
 
 namespace detail
 {
@@ -112,3 +150,14 @@ template<Builder B>
 }
 
 }  // namespace urd
+
+/// A child reads as the variant of its forms (std::variant_size, std::variant_alternative).
+template<typename T, typename C, typename K>
+struct std::variant_size<urd::child<T, C, K>> : std::variant_size<typename urd::child<T, C, K>::variant_type>
+{
+};
+
+template<std::size_t I, typename T, typename C, typename K>
+struct std::variant_alternative<I, urd::child<T, C, K>> : std::variant_alternative<I, typename urd::child<T, C, K>::variant_type>
+{
+};

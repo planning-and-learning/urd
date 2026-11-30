@@ -14,6 +14,7 @@
 #include "urd/traits.hpp"
 
 #include <boost/mp11/algorithm.hpp>
+#include <boost/mp11/bind.hpp>
 #include <concepts>
 #include <cstddef>
 #include <optional>
@@ -97,6 +98,121 @@ consteval bool fields_made_from_record()
 }
 }  // namespace detail
 
+/// Whether an element of built form E is assigned from S (its operator=: a key, a view, an insert's result, a handle,
+/// a value of its type, a container of such, as the element's form takes it).
+template<typename E, typename S>
+concept AssignableFrom = requires(E& element, const S& source) { element = source; };
+
+/// The built form of a flat_vector: a std::vector of its elements' built forms, assigned from any range of what an
+/// element takes (a record's flat container, a list of keys or views), element by element in place (its elements kept:
+/// their buffers and handles reused), and extended by push_back from anything an element takes.
+template<typename M, typename C>
+class children : public std::vector<built_t<M, C>>
+{
+public:
+    using vector_type = std::vector<built_t<M, C>>;
+
+    using vector_type::vector_type;
+    using vector_type::push_back;
+
+    children() = default;
+
+    template<std::ranges::input_range R>
+        requires(!std::same_as<std::remove_cvref_t<R>, children> && !std::same_as<std::remove_cvref_t<R>, vector_type>
+                 && AssignableFrom<built_t<M, C>, std::ranges::range_value_t<R>>)
+    children& operator=(const R& source)
+    {
+        auto size = std::size_t { 0 };
+        for (const auto& element : source)
+        {
+            if (size == this->size())
+                this->emplace_back();
+            (*this)[size++] = element;
+        }
+        this->resize(size);
+        return *this;
+    }
+
+    template<typename S>
+        requires(!std::same_as<std::remove_cvref_t<S>, built_t<M, C>> && AssignableFrom<built_t<M, C>, S>)
+    void push_back(const S& source)
+    { this->emplace_back() = source; }
+};
+
+/// The built form of a flat_optional: a std::optional of its element's built form, assigned from an optional of what
+/// the element takes (none: none), or from what the element takes (then it holds one).
+template<typename M, typename C>
+class optional_child : public std::optional<built_t<M, C>>
+{
+public:
+    using optional_type = std::optional<built_t<M, C>>;
+
+    using optional_type::optional_type;
+
+    optional_child() = default;
+
+    template<typename S>
+        requires(!std::same_as<std::remove_cvref_t<S>, optional_child> && AssignableFrom<built_t<M, C>, S>)
+    optional_child& operator=(const S& source)
+    {
+        if (!this->has_value())
+            this->emplace();
+        **this = source;
+        return *this;
+    }
+
+    template<typename O>
+        requires(!std::same_as<std::remove_cvref_t<O>, optional_child> && optional_value<O> && AssignableFrom<built_t<M, C>, typename O::value_type>)
+    optional_child& operator=(const O& source)
+    {
+        if (!source.has_value())
+            this->reset();
+        else
+            *this = *source;
+        return *this;
+    }
+};
+
+/// The built form of a flat_variant: a std::variant of its alternatives' built forms (std::get, std::visit read it),
+/// assigned from a flat_variant of the same alternatives (each alternative into its position, kept where it holds that
+/// one already), or from what one alternative takes (the first alternative that takes it).
+template<typename C, typename... Ms>
+class variant_child : public std::variant<built_t<Ms, C>...>
+{
+public:
+    using variant_type = std::variant<built_t<Ms, C>...>;
+
+    using variant_type::variant_type;
+
+    variant_child() = default;
+
+    variant_child& operator=(const flat_variant<Ms...>& source)
+    {
+        source.apply(
+            [&]<typename A>(const A& alternative)
+            {
+                constexpr auto at = boost::mp11::mp_find<boost::mp11::mp_list<Ms...>, A>::value;
+                if (this->index() != at)
+                    this->template emplace<at>();
+                std::get<at>(*this) = alternative;
+            });
+        return *this;
+    }
+
+    template<typename S>
+        requires(!std::same_as<std::remove_cvref_t<S>, variant_child> && !std::same_as<std::remove_cvref_t<S>, flat_variant<Ms...>>
+                 && (AssignableFrom<built_t<Ms, C>, S> || ...))
+    variant_child& operator=(const S& source)
+    {
+        constexpr auto at = boost::mp11::mp_find_if_q<boost::mp11::mp_list<built_t<Ms, C>...>,
+                                                      boost::mp11::mp_bind_back<std::is_assignable, const S&>>::value;
+        if (this->index() != at)
+            this->template emplace<at>();
+        std::get<at>(*this) = source;
+        return *this;
+    }
+};
+
 /// A stored record's key (its index, or a key of its own several parts: urd::key_of) is built as a child of the record.
 template<typename... Ks, typename C>
     requires stored_record<typename key<Ks...>::element_type> && std::same_as<key_t<typename key<Ks...>::element_type>, key<Ks...>>
@@ -127,7 +243,7 @@ struct built_form<data<T>, C>
 template<typename M, typename C>
 struct built_form<flat_vector<M>, C>
 {
-    using type = std::vector<built_t<M, C>>;
+    using type = children<M, C>;
 
     static void assign(const flat_vector<M>& value, type& into)
         requires made_from_record<M, C>
@@ -141,7 +257,7 @@ struct built_form<flat_vector<M>, C>
 template<typename M, typename C>
 struct built_form<flat_optional<M>, C>
 {
-    using type = std::optional<built_t<M, C>>;
+    using type = optional_child<M, C>;
 
     static void assign(const flat_optional<M>& value, type& into)
         requires made_from_record<M, C>
@@ -173,7 +289,7 @@ struct built_form<flat_pair<M, N>, C>
 template<typename... Ms, typename C>
 struct built_form<flat_variant<Ms...>, C>
 {
-    using type = std::variant<built_t<Ms, C>...>;
+    using type = variant_child<C, Ms...>;
 
     /// Its alternative's form, at the alternative's position (kept where it holds that alternative already).
     static void assign(const flat_variant<Ms...>& value, type& into)
@@ -1040,3 +1156,14 @@ template<typename V>
 concept Packable = requires(const V& view) { urd::pack(view); };
 
 }  // namespace urd
+
+/// A variant_child reads as the variant of its alternatives' built forms (std::variant_size, std::variant_alternative).
+template<typename C, typename... Ms>
+struct std::variant_size<urd::variant_child<C, Ms...>> : std::variant_size<typename urd::variant_child<C, Ms...>::variant_type>
+{
+};
+
+template<std::size_t I, typename C, typename... Ms>
+struct std::variant_alternative<I, urd::variant_child<C, Ms...>> : std::variant_alternative<I, typename urd::variant_child<C, Ms...>::variant_type>
+{
+};

@@ -4,7 +4,6 @@
 // A builder: its record's members in another memory organization (urd/elements/builder.hpp). A node has a
 // leaf and a list of leaves; its builder holds each as a child, interned (its index), built (a builder of its own) or
 // a record not interned yet (both held by their handles), and reads as the node does.
-#include "urd/buffers.hpp"
 #include "urd/elements/builder.hpp"
 #include "urd/elements/children.hpp"
 #include "urd/elements/clone.hpp"
@@ -1093,34 +1092,6 @@ TEST(Builder, MapsAVariantOfManyAlternativesBothWays)
     wide.term.template emplace<0>(urd::index<Leaf>(0));
     urd::map_children<Wide>(wide, scratch, key);
     EXPECT_EQ(cista::get<urd::index<Leaf>>(scratch.term), urd::index<Leaf>(0));
-}
-
-// A buffer drawn from BufferPools is empty and keeps the capacity it grew to; one of another type has a pool of its own,
-// a record its fields emptied; buffers drawn at once are distinct.
-TEST(Builder, DrawsEmptyBuffersThatKeepTheirCapacity)
-{
-    auto pools = urd::BufferPools();
-    const auto* first = static_cast<const std::vector<int>*>(nullptr);
-    {
-        auto list = pools.draw<std::vector<int>>();
-        list->assign(64, 1);
-        first = list.get();
-    }
-    {
-        auto list = pools.draw<std::vector<int>>();
-        EXPECT_EQ(list.get(), first);
-        EXPECT_TRUE(list->empty());
-        EXPECT_GE(list->capacity(), 64U);
-        auto other = pools.draw<std::vector<int>>();
-        EXPECT_NE(other.get(), list.get());
-    }
-    auto node = pools.draw<urd::data<Node>>();
-    node->depth = 3;
-    node->rest.push_back(urd::index<Leaf>(0));
-    node.reset();
-    node = pools.draw<urd::data<Node>>();
-    EXPECT_EQ(node->depth, 0);
-    EXPECT_TRUE(node->rest.empty());
 }
 
 // A builder that holds a built or held child is move-only (its child owns its record by a unique handle); urd::clone

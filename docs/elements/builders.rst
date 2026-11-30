@@ -23,7 +23,36 @@ denotation while it is computed, a row before it is looked up) is a *builder* (`
 
    A child's three forms, by name: code that takes one form apart (``std::get_if<built_child<T, C>>``) says which.
 
-.. cpp:type:: template<typename T, typename C, typename K = key_t<T>> child = std::variant<interned_child<T, C, K>, built_child<T, C>, held_child<T, C>>
+.. cpp:class:: template<typename T, typename C, typename K = key_t<T>> child : public std::variant<interned_child<T, C, K>, built_child<T, C>, held_child<T, C>>
+
+   A child in one of its three forms, read as the variant (``std::get``, ``std::visit``). It is assigned by what it is
+   given, with no other conversion: a key (``child = key``) its interned form; the view of an interned record
+   (``child = repository.view(index)``) or a repository's insert result (``child = repository.insert(*b, storage)``)
+   its key; a built or held child (a handle, moved in) that form.
+
+The other built forms of a builder's fields are std containers with the same assignments, element by element:
+
+.. cpp:class:: template<typename M, typename C> children : public std::vector<built_t<M, C>>
+
+   A ``flat_vector``'s built form: ``field = range`` (any range of what an element takes: a record's flat container, a
+   list of keys or views) writes the elements in place, ``field.push_back(source)`` appends one.
+
+.. cpp:class:: template<typename M, typename C> optional_child : public std::optional<built_t<M, C>>
+
+   A ``flat_optional``'s: ``field = optional`` (none: none) or ``field = source`` (then it holds one).
+
+.. cpp:class:: template<typename C, typename... Ms> variant_child : public std::variant<built_t<Ms, C>...>
+
+   A ``flat_variant``'s: ``field = flat_variant`` (its alternative into its position) or ``field = source`` (the first
+   alternative that takes it).
+
+So a builder is filled by assignment::
+
+   auto binary = checkout<BinaryOperator<LiftedTag, ArithmeticOperatorKind>>(builder);
+   binary->operation = operation;
+   binary->left_operand = translate(element.left());    // a flat_variant of keys
+   binary->right_operand = translate(element.right());
+   return context.insert(*binary, builder).first;
 
    A child record ``T`` of a builder, in one of three forms:
 

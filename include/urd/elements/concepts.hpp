@@ -449,6 +449,10 @@ template<typename T, std::size_t N>
 inline constexpr bool value_range<std::array<T, N>> = true;
 template<typename T, typename Allocator>
 inline constexpr bool value_range<std::vector<T, Allocator>> = true;
+/// A builder's built form of a flat_vector (urd::children) is the std::vector it derives from.
+template<typename R>
+    requires requires { typename R::vector_type; }
+inline constexpr bool value_range<R> = value_range<typename R::vector_type>;
 template<typename Key, typename Compare, typename Allocator>
 inline constexpr bool value_range<std::set<Key, Compare, Allocator>> = true;
 template<typename Key, typename T, typename Compare, typename Allocator>
@@ -523,13 +527,29 @@ inline constexpr bool std_variant_type = false;
 template<typename... Es>
 inline constexpr bool std_variant_type<std::variant<Es...>> = true;
 
-/// Whether T is a std::vector, a std::optional, a std::variant: the containers a builder holds.
+/// The std container a value derives from, found by deduction (a derived class binds to its base): what a builder's built
+/// forms (urd::children, urd::optional_child, urd::variant_child, urd::child) are read as.
+template<typename E, typename A>
+void as_std_vector(const std::vector<E, A>&);
+template<typename E>
+void as_std_optional(const std::optional<E>&);
+template<typename... Es>
+void as_std_variant(const std::variant<Es...>&);
+
 template<typename T>
-concept StdVector = std_vector_type<T>;
+concept DerivedFromStdVector = requires(const T& held) { detail::as_std_vector(held); };
 template<typename T>
-concept StdOptional = std_optional_type<T>;
+concept DerivedFromStdOptional = requires(const T& held) { detail::as_std_optional(held); };
 template<typename T>
-concept StdVariant = std_variant_type<T>;
+concept DerivedFromStdVariant = requires(const T& held) { detail::as_std_variant(held); };
+
+/// Whether T is a std::vector, a std::optional, a std::variant, or derived from one: the containers a builder holds.
+template<typename T>
+concept StdVector = std_vector_type<T> || DerivedFromStdVector<T>;
+template<typename T>
+concept StdOptional = std_optional_type<T> || DerivedFromStdOptional<T>;
+template<typename T>
+concept StdVariant = std_variant_type<T> || DerivedFromStdVariant<T>;
 }  // namespace detail
 
 /// Whether M is an optional value: std::optional, or cista's.

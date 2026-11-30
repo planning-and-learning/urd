@@ -43,6 +43,29 @@ template<typename T>
 [[nodiscard]] std::size_t memory_usage(const T& held)
 { return memory_of<std::remove_cv_t<T>>::bytes(held); }
 
+/// A builder's built forms (urd::children, urd::optional_child, urd::variant_child, urd::child) own what the std
+/// container they derive from owns.
+template<typename T>
+    requires requires { typename T::vector_type; }
+struct memory_of<T>
+{
+    static std::size_t bytes(const T& held) { return memory_of<typename T::vector_type>::bytes(held); }
+};
+
+template<typename T>
+    requires requires { typename T::optional_type; }
+struct memory_of<T>
+{
+    static std::size_t bytes(const T& held) { return memory_of<typename T::optional_type>::bytes(held); }
+};
+
+template<typename T>
+    requires requires { typename T::variant_type; }
+struct memory_of<T>
+{
+    static std::size_t bytes(const T& held) { return memory_of<typename T::variant_type>::bytes(held); }
+};
+
 /// A variant owns what the alternative it holds owns.
 template<typename... Ts>
 struct memory_of<std::variant<Ts...>>

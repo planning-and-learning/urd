@@ -78,22 +78,44 @@ template<typename M, typename R>
 [[nodiscard]] M as_member(const R& readout)
 { return resolution<M>::stored(readout); }
 
-/// Writes a readout into a member, as the member's type stores it (urd::as_member).
+/// Whether M is a builder's built form (urd::child, urd::children, urd::optional_child, urd::variant_child): a std
+/// container it derives from, named by its alias.
+template<typename M>
+concept BuiltForm = requires { typename M::variant_type; } || requires { typename M::vector_type; } || requires { typename M::optional_type; };
+
+/// Whether built form M assigns R itself (its operator=).
 template<typename M, typename R>
-    requires stores<M, R>
+concept AssignsItself = BuiltForm<M> && std::assignable_from<M&, const R&>;
+
+/// Whether the list of built form List appends R itself (its push_back).
+template<typename List, typename R>
+concept AppendsItself = BuiltForm<List> && requires(List& list, const R& readout) { list.push_back(readout); };
+
+/// Writes a readout into a member: a built form by its own assignment, anything else as the member's type stores it
+/// (urd::as_member).
+template<typename M, typename R>
+    requires(stores<M, R> || AssignsItself<M, R>)
 void store(M& member, const R& readout)
 {
-    if constexpr (std::same_as<M, R>)
+    if constexpr (AssignsItself<M, R>)
+        member = readout;
+    else if constexpr (std::same_as<M, R>)
         detail::assign_value(readout, member);  // a value of its own type, written in place (no copy of it)
     else
         member = resolution<M>::stored(readout);
 }
 
-/// Appends a readout to a list member, as its element type stores it (urd::as_member).
+/// Appends a readout to a list member: a built form's list by its own push_back, anything else as its element type
+/// stores it (urd::as_member).
 template<typename List, typename R>
-    requires stores<std::ranges::range_value_t<List>, R>
+    requires(stores<std::ranges::range_value_t<List>, R> || AppendsItself<List, R>)
 void append(List& list, const R& readout)
-{ list.push_back(resolution<std::ranges::range_value_t<List>>::stored(readout)); }
+{
+    if constexpr (AppendsItself<List, R>)
+        list.push_back(readout);
+    else
+        list.push_back(resolution<std::ranges::range_value_t<List>>::stored(readout));
+}
 
 /// The record data<T> from one readout per field, in field order (fields()), each written as its field's type
 /// (urd::store); its index, if it has one, is none.
