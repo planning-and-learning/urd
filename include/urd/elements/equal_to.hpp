@@ -94,7 +94,7 @@ struct EqualTo<P<T1, T2>>
 
 /// Variants (std's or cista's) are equal holding the same alternative, equal, or both nothing.
 template<template<typename...> typename V, typename... Ts>
-    requires variant_value<V<Ts...>>
+    requires variant_value<V<Ts...>> && (detail::std_variant_type<V<Ts...>> || !detail::DerivedFromStdVariant<V<Ts...>>)
 struct EqualTo<V<Ts...>>
 {
     constexpr bool operator()(const V<Ts...>& lhs, const V<Ts...>& rhs) const

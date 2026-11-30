@@ -149,7 +149,7 @@ struct Hash<P<T1, T2>>
 
 /// A variant (std's or cista's) hashes the index it holds and the alternative.
 template<template<typename...> typename V, typename... Ts>
-    requires variant_value<V<Ts...>>
+    requires variant_value<V<Ts...>> && (detail::std_variant_type<V<Ts...>> || !detail::DerivedFromStdVariant<V<Ts...>>)
 struct Hash<V<Ts...>>
 {
     hash_t operator()(const V<Ts...>& variant) const

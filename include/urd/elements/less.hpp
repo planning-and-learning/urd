@@ -130,7 +130,7 @@ struct Less<M>
 
 /// Variants (std's or cista's) order by the index they hold, then by the alternative.
 template<template<typename...> typename V, typename... Ts>
-    requires variant_value<V<Ts...>>
+    requires variant_value<V<Ts...>> && (detail::std_variant_type<V<Ts...>> || !detail::DerivedFromStdVariant<V<Ts...>>)
 struct Less<V<Ts...>>
 {
     constexpr bool operator()(const V<Ts...>& lhs, const V<Ts...>& rhs) const
