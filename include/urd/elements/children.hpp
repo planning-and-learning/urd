@@ -175,7 +175,8 @@ public:
 
 /// The built form of a flat_variant: a std::variant of its alternatives' built forms (std::get, std::visit read it),
 /// assigned from a flat_variant of the same alternatives (each alternative into its position, kept where it holds that
-/// one already), or from what one alternative takes (the first alternative that takes it).
+/// one already), from what one alternative takes (the first alternative that takes it), or from another variant of such
+/// sources (the one it holds).
 template<typename C, typename... Ms>
 class variant_child : public std::variant<built_t<Ms, C>...>
 {
@@ -209,6 +210,17 @@ public:
         if (this->index() != at)
             this->template emplace<at>();
         std::get<at>(*this) = source;
+        return *this;
+    }
+
+    /// From a variant of what its alternatives take (a std::variant of views or keys, another flat_variant): the
+    /// alternative it holds, as one source.
+    template<typename S>
+        requires(!std::same_as<std::remove_cvref_t<S>, variant_child> && !std::same_as<std::remove_cvref_t<S>, flat_variant<Ms...>> && variant_value<S>
+                 && !(AssignableFrom<built_t<Ms, C>, S> || ...))
+    variant_child& operator=(const S& source)
+    {
+        visit([&](const auto& alternative) { *this = alternative; }, source);
         return *this;
     }
 };

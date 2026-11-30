@@ -484,6 +484,16 @@ template<typename... Bs>
 inline constexpr bool holds_children<std::variant<Bs...>> = (holds_children<Bs> || ...);
 template<typename F, typename S>
 inline constexpr bool holds_children<std::pair<F, S>> = holds_children<F> || holds_children<S>;
+/// A builder's built forms (urd::child, urd::children, urd::optional_child, urd::variant_child) hold children as their
+/// std bases do.
+template<typename U, typename C, typename K>
+inline constexpr bool holds_children<child<U, C, K>> = holds_children<typename child<U, C, K>::variant_type>;
+template<typename M, typename C>
+inline constexpr bool holds_children<children<M, C>> = holds_children<typename children<M, C>::vector_type>;
+template<typename M, typename C>
+inline constexpr bool holds_children<optional_child<M, C>> = holds_children<typename optional_child<M, C>::optional_type>;
+template<typename C, typename... Ms>
+inline constexpr bool holds_children<variant_child<C, Ms...>> = holds_children<typename variant_child<C, Ms...>::variant_type>;
 
 template<typename B>
 inline constexpr bool is_std_pair = false;
@@ -495,6 +505,8 @@ template<typename B>
 inline constexpr bool is_vector_of_children = false;
 template<typename E, typename A>
 inline constexpr bool is_vector_of_children<std::vector<E, A>> = holds_children<E>;
+template<typename M, typename C>
+inline constexpr bool is_vector_of_children<children<M, C>> = holds_children<built_t<M, C>>;
 
 /// Whether the alternative at I of a variant takes the value (then held).
 template<std::size_t I, typename... Bs>
