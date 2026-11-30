@@ -116,6 +116,14 @@ struct EqualTo<V<Ts...>>
     }
 };
 
+/// A class derived from a std::variant (a builder's urd::child, urd::variant_child: `variant_type` its base) as that
+/// variant.
+template<detail::DerivedFromStdVariant V>
+    requires(!detail::std_variant_type<V>)
+struct EqualTo<V> : EqualTo<typename V::variant_type>
+{
+};
+
 /// Optionals (std's or cista's) are equal both empty, or holding equal values.
 template<optional_value M>
 struct EqualTo<M>

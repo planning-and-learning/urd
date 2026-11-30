@@ -162,6 +162,14 @@ struct Hash<V<Ts...>>
     }
 };
 
+/// A class derived from a std::variant (a builder's urd::child, urd::variant_child: `variant_type` its base) as that
+/// variant.
+template<detail::DerivedFromStdVariant V>
+    requires(!detail::std_variant_type<V>)
+struct Hash<V> : Hash<typename V::variant_type>
+{
+};
+
 /// An optional (std's or cista's) hashes whether it holds a value, and the value.
 template<optional_value M>
 struct Hash<M>

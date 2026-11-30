@@ -152,6 +152,14 @@ struct Less<V<Ts...>>
     }
 };
 
+/// A class derived from a std::variant (a builder's urd::child, urd::variant_child: `variant_type` its base) as that
+/// variant.
+template<detail::DerivedFromStdVariant V>
+    requires(!detail::std_variant_type<V>)
+struct Less<V> : Less<typename V::variant_type>
+{
+};
+
 /// An identified type orders as what identifies it (detail::identity); it also orders with what identifies it given
 /// alone (detail::identity_t, or its parts by value), so that a lookup may take it in place of the element.
 namespace detail

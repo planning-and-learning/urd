@@ -370,10 +370,10 @@ struct urd::resolution<LeafKey>
 
 // A record member's built form: keys children, flat containers their std counterparts, values as they are.
 static_assert(std::same_as<urd::built_t<urd::index<Leaf>, Nodes>, urd::child<Leaf, Nodes>>);
-static_assert(std::same_as<urd::built_t<urd::flat_vector<urd::index<Leaf>>, Nodes>, std::vector<urd::child<Leaf, Nodes>>>);
+static_assert(std::same_as<urd::built_t<urd::flat_vector<urd::index<Leaf>>, Nodes>, urd::children<urd::index<Leaf>, Nodes>>);
 static_assert(
-    std::same_as<urd::built_t<urd::flat_optional<urd::flat_pair<urd::index<Leaf>, int>>, Nodes>, std::optional<std::pair<urd::child<Leaf, Nodes>, int>>>);
-static_assert(std::same_as<urd::built_t<urd::flat_variant<urd::index<Leaf>, int>, Nodes>, std::variant<urd::child<Leaf, Nodes>, int>>);
+    std::same_as<urd::built_t<urd::flat_optional<urd::flat_pair<urd::index<Leaf>, int>>, Nodes>, urd::optional_child<urd::flat_pair<urd::index<Leaf>, int>, Nodes>>);
+static_assert(std::same_as<urd::built_t<urd::flat_variant<urd::index<Leaf>, int>, Nodes>, urd::variant_child<Nodes, urd::index<Leaf>, int>>);
 static_assert(std::same_as<urd::built_t<urd::flat_string, Nodes>, urd::flat_string>);
 
 // A record's list of values is written from a builder's (urd::store): the same values, in another container.
@@ -394,7 +394,7 @@ struct Label  // a key of no record: a value
 
 static_assert(std::same_as<urd::built_t<urd::index<Label>, Nodes>, urd::index<Label>>);
 static_assert(std::same_as<urd::built_t<urd::data<Leaf>, Nodes>, urd::builder<Leaf, Nodes>>);
-static_assert(std::same_as<urd::built_t<urd::index_variant<boost::mp11::mp_list<Leaf>>, Nodes>, std::variant<urd::child<Leaf, Nodes>>>);
+static_assert(std::same_as<urd::built_t<urd::index_variant<boost::mp11::mp_list<Leaf>>, Nodes>, urd::variant_child<Nodes, urd::index<Leaf>>>);
 
 TEST(Builder, ReadsItsChildrenInEachForm)
 {

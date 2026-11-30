@@ -54,6 +54,13 @@ public:
 
     child() = default;
 
+    /// One of its forms as a std::variant holds it (what a resolution stores).
+    child& operator=(variant_type&& other)
+    {
+        variant_type::operator=(std::move(other));
+        return *this;
+    }
+
     child& operator=(K key)
     {
         this->template emplace<0>(key);
