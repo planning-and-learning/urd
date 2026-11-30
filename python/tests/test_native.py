@@ -38,6 +38,7 @@ def _check_distribution_compliance() -> None:
         "oneTBB/LICENSE.txt",
         "oneTBB/third-party-programs.txt",
         "tomlplusplus/LICENSE",
+        "z3/LICENSE.txt",
     }
     actual_license_files = {
         path.relative_to(license_dir).as_posix()

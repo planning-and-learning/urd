@@ -301,7 +301,7 @@ template<typename U, typename B, typename F>
 void assign_built(data<U>& target, B& source, F& f);
 
 /// A variant member: the alternative it holds, at the same position.
-template<std::size_t I, typename... Ms, typename B, typename F>
+template<typename... Ms, typename B, typename F>
 void assign_alternative(flat_variant<Ms...>& target, B& source, F& f);
 
 /// A builder's member written into its record's member of the same position, converted: a child (urd::child) as the key
@@ -347,26 +347,33 @@ void assign_member(M& target, B& source, F& f)
         detail::assign_member(target.second, source.second, f);
     }
     else if constexpr (FlatVariant<M> && StdVariant<Source>)
-        detail::assign_alternative<0>(target, source, f);
+        detail::assign_alternative(target, source, f);
     else if constexpr (AssignsBuilt<M, Source>)
         target = std::as_const(source);
     else
         static_assert(false, "urd::map_children: a builder's member is written into its record's member");
 }
 
+/// The alternative at I of a variant member, which the source holds.
 template<std::size_t I, typename... Ms, typename B, typename F>
+void assign_alternative_at(flat_variant<Ms...>& target, B& source, F& f)
+{
+    auto value = std::variant_alternative_t<I, std::variant<Ms...>>();
+    detail::assign_member(value, std::get<I>(source), f);
+    target = std::move(value);
+}
+
+template<typename... Ms, typename B, typename F>
 void assign_alternative(flat_variant<Ms...>& target, B& source, F& f)
 {
     constexpr auto alternatives = std::variant_size_v<std::remove_const_t<B>>;
     static_assert(sizeof...(Ms) == alternatives, "urd::map_children: a builder's variant member has its record's alternatives");
-    if constexpr (I < alternatives)
+    // One fold over the alternatives (not a recursion through them): the instantiation depth does not grow with their
+    // number.
+    [&]<std::size_t... I>(std::index_sequence<I...> /*alternatives*/)
     {
-        if (source.index() != I)
-            return detail::assign_alternative<I + 1>(target, source, f);
-        auto value = std::variant_alternative_t<I, std::variant<Ms...>>();
-        detail::assign_member(value, std::get<I>(source), f);
-        target = std::move(value);
-    }
+        static_cast<void>(((source.index() == I && (detail::assign_alternative_at<I>(target, source, f), true)) || ...));
+    }(std::make_index_sequence<alternatives> {});
 }
 
 /// A builder's fields written into its record's, in step (the same names, in the same order).
@@ -646,7 +653,7 @@ template<typename U, typename C, typename D, typename Cx, typename F>
 void build_fields_of(builder<U, C>& target, const builder<U, D>& source, const Cx& context, F& f);
 
 /// A variant member: the alternative its record's holds, at the same position.
-template<std::size_t I, typename... Bs, typename... Ms, typename Cx, typename F>
+template<typename... Bs, typename... Ms, typename Cx, typename F>
 void build_alternative(std::variant<Bs...>& target, const flat_variant<Ms...>& source, const Cx& context, F& f);
 
 /// A builder's member from its record's (or another builder's of the same record), read through `context`
@@ -707,7 +714,7 @@ void build_member(T& target, const R& source, const Cx& context, F& f)
         detail::build_member(target.second, source.second, context, f);
     }
     else if constexpr (StdVariant<T> && FlatVariant<R>)
-        detail::build_alternative<0>(target, source, context, f);
+        detail::build_alternative(target, source, context, f);
     else if constexpr (std::same_as<T, R>)
     {
         if constexpr (held_key<T, Cx>)
@@ -726,17 +733,24 @@ void build_member(T& target, const R& source, const Cx& context, F& f)
         static_assert(false, "urd::build_from: a builder's member is built from its record's member");
 }
 
+/// The alternative at I of a builder's variant member, built from the record's, which holds it.
 template<std::size_t I, typename... Bs, typename... Ms, typename Cx, typename F>
+void build_alternative_at(std::variant<Bs...>& target, const flat_variant<Ms...>& source, const Cx& context, F& f)
+{
+    auto& alternative = target.template emplace<I>();
+    detail::build_member(alternative, cista::get<I>(source), context, f);
+}
+
+template<typename... Bs, typename... Ms, typename Cx, typename F>
 void build_alternative(std::variant<Bs...>& target, const flat_variant<Ms...>& source, const Cx& context, F& f)
 {
     static_assert(sizeof...(Bs) == sizeof...(Ms), "urd::build_from: a builder's variant member has its record's alternatives");
-    if constexpr (I < sizeof...(Ms))
+    // One fold over the alternatives (not a recursion through them): the instantiation depth does not grow with their
+    // number.
+    [&]<std::size_t... I>(std::index_sequence<I...> /*alternatives*/)
     {
-        if (source.index() != I)
-            return detail::build_alternative<I + 1>(target, source, context, f);
-        auto& alternative = target.template emplace<I>();
-        detail::build_member(alternative, cista::get<I>(source), context, f);
-    }
+        static_cast<void>(((source.index() == I && (detail::build_alternative_at<I>(target, source, context, f), true)) || ...));
+    }(std::make_index_sequence<sizeof...(Ms)> {});
 }
 
 /// A builder's member from a record's member Member, read through the source's member SourceMember of its form D

@@ -157,14 +157,15 @@ public:
     template<std::ranges::input_range Elements>
     std::pair<handle_type, bool> insert(const Elements& elements)
     {
-        // A sequence row is its elements as given: nothing to put in order first.
-        const auto values = std::vector<T>(std::ranges::begin(elements), std::ranges::end(elements));
-        const auto size = static_cast<std::uint32_t>(values.size());
-        if (values.empty())
-            return { tree::empty_handle(), false };
-        auto stored = false;
-        const auto root = insert_recursive(values, stored);
-        return { handle_type { root, size }, stored };
+        // A sequence row is its elements as given: nothing to put in order first. Elements held side by side are read
+        // in place; others are copied side by side first.
+        if constexpr (contiguous_values<Elements>)
+            return insert_values(std::span<const T>(std::ranges::data(elements), std::ranges::size(elements)));
+        else
+        {
+            const auto values = std::vector<T>(std::ranges::begin(elements), std::ranges::end(elements));
+            return insert_values(values);
+        }
     }
 
     /// The handle insert(elements) would give, where inserting would store nothing: every node of the row is held
@@ -172,11 +173,13 @@ public:
     template<std::ranges::input_range Elements>
     [[nodiscard]] handle_type find(const Elements& elements) const
     {
-        const auto values = std::vector<T>(std::ranges::begin(elements), std::ranges::end(elements));
-        if (values.empty())
-            return tree::empty_handle();
-        const auto root = find_recursive(values);
-        return root ? handle_type { *root, static_cast<std::uint32_t>(values.size()) } : tree::none_handle();
+        if constexpr (contiguous_values<Elements>)
+            return find_values(std::span<const T>(std::ranges::data(elements), std::ranges::size(elements)));
+        else
+        {
+            const auto values = std::vector<T>(std::ranges::begin(elements), std::ranges::end(elements));
+            return find_values(values);
+        }
     }
 
     /// The row `base` with `writes` applied, which are sorted by unique position within it. Only the paths from
@@ -275,6 +278,28 @@ private:
     template<typename Set>
     [[nodiscard]] static std::uint32_t position_of(const Set& set, typename Set::const_iterator it)
     { return static_cast<std::uint32_t>(it - set.begin()); }
+
+    /// Whether a row's elements are values of T held side by side (read in place by insert and find).
+    template<typename Elements>
+    static constexpr bool contiguous_values = std::ranges::contiguous_range<Elements> && std::ranges::sized_range<Elements>
+                                              && std::same_as<std::remove_cv_t<std::ranges::range_value_t<Elements>>, T>;
+
+    std::pair<handle_type, bool> insert_values(std::span<const T> values)
+    {
+        if (values.empty())
+            return { tree::empty_handle(), false };
+        auto stored = false;
+        const auto root = insert_recursive(values, stored);
+        return { handle_type { root, static_cast<std::uint32_t>(values.size()) }, stored };
+    }
+
+    [[nodiscard]] handle_type find_values(std::span<const T> values) const
+    {
+        if (values.empty())
+            return tree::empty_handle();
+        const auto root = find_recursive(values);
+        return root ? handle_type { *root, static_cast<std::uint32_t>(values.size()) } : tree::none_handle();
+    }
 
     std::uint32_t insert_recursive(std::span<const T> values, bool& stored)
     {

@@ -87,6 +87,12 @@
       "version": "3.4.0",
       "repository": "https://github.com/marzer/tomlplusplus.git",
       "revision": "30172438cee64926dc41fdd9c11fb3ba5b2ba9de"
+    },
+    "z3": {
+      "kind": "git",
+      "version": "4.15.8",
+      "repository": "https://github.com/Z3Prover/z3.git",
+      "revision": "f80414f4bbd6e367f759655469fb384751fa2d20"
     }
   }
 }

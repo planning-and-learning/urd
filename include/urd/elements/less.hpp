@@ -62,23 +62,26 @@ struct Less<std::tuple<Ts...>>
 {
     constexpr bool operator()(const std::tuple<Ts...>& lhs, const std::tuple<Ts...>& rhs) const
         requires(OrderedByLess<Ts> && ...)
-    { return less_from<0>(lhs, rhs); }
+    {
+        // One fold over the members (not a recursion through them): the first that differs decides.
+        auto less = false;
+        [&]<std::size_t... I>(std::index_sequence<I...> /*members*/)
+        { static_cast<void>((decides<I>(lhs, rhs, less) || ...)); }(std::index_sequence_for<Ts...> {});
+        return less;
+    }
 
 private:
+    /// Whether the members at I differ, `less` then whether lhs's is less.
     template<std::size_t I>
-    static constexpr bool less_from(const std::tuple<Ts...>& lhs, const std::tuple<Ts...>& rhs)
+    static constexpr bool decides(const std::tuple<Ts...>& lhs, const std::tuple<Ts...>& rhs, bool& less)
     {
-        if constexpr (I == sizeof...(Ts))
-            return false;
-        else
+        using Element = std::remove_cvref_t<std::tuple_element_t<I, std::tuple<Ts...>>>;
+        if (Less<Element> {}(std::get<I>(lhs), std::get<I>(rhs)))
         {
-            using Element = std::remove_cvref_t<std::tuple_element_t<I, std::tuple<Ts...>>>;
-            if (Less<Element> {}(std::get<I>(lhs), std::get<I>(rhs)))
-                return true;
-            if (Less<Element> {}(std::get<I>(rhs), std::get<I>(lhs)))
-                return false;
-            return less_from<I + 1>(lhs, rhs);
+            less = true;
+            return true;
         }
+        return Less<Element> {}(std::get<I>(rhs), std::get<I>(lhs));
     }
 };
 

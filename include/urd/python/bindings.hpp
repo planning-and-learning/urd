@@ -496,22 +496,23 @@ inline constexpr bool is_vector_of_children = false;
 template<typename E, typename A>
 inline constexpr bool is_vector_of_children<std::vector<E, A>> = holds_children<E>;
 
-/// The first alternative of a variant that takes the value.
+/// Whether the alternative at I of a variant takes the value (then held).
 template<std::size_t I, typename... Bs>
+bool alternative_at_from_python(nb::handle value, std::variant<Bs...>& target)
+{
+    auto alternative = std::variant_alternative_t<I, std::variant<Bs...>>();
+    if (!detail::from_python(value, alternative))
+        return false;
+    target.template emplace<I>(std::move(alternative));
+    return true;
+}
+
+/// The first alternative of a variant that takes the value: one fold over them (not a recursion through them).
+template<typename... Bs>
 bool alternative_from_python(nb::handle value, std::variant<Bs...>& target)
 {
-    if constexpr (I == sizeof...(Bs))
-        return false;
-    else
-    {
-        auto alternative = std::variant_alternative_t<I, std::variant<Bs...>>();
-        if (detail::from_python(value, alternative))
-        {
-            target.template emplace<I>(std::move(alternative));
-            return true;
-        }
-        return detail::alternative_from_python<I + 1>(value, target);
-    }
+    return [&]<std::size_t... I>(std::index_sequence<I...> /*alternatives*/)
+    { return (detail::alternative_at_from_python<I>(value, target) || ...); }(std::index_sequence_for<Bs...> {});
 }
 
 /// A builder's member from Python, as its built form takes it (urd::built_form): a child (child_from_python), a list
@@ -523,7 +524,7 @@ bool from_python(nb::handle value, B& target)
     if constexpr (Child<B>)
         return detail::child_from_python(value, target);
     else if constexpr (urd::detail::StdVariant<B>)
-        return detail::alternative_from_python<0>(value, target);
+        return detail::alternative_from_python(value, target);
     else if constexpr (urd::detail::StdOptional<B>)
     {
         if (value.is_none())

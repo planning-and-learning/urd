@@ -4,6 +4,7 @@
 // A builder: its record's members in another memory organization (urd/elements/builder.hpp). A node has a
 // leaf and a list of leaves; its builder holds each as a child, interned (its index), built (a builder of its own) or
 // a record not interned yet (both held by their handles), and reads as the node does.
+#include "urd/buffers.hpp"
 #include "urd/elements/builder.hpp"
 #include "urd/elements/children.hpp"
 #include "urd/elements/clone.hpp"
@@ -1003,6 +1004,123 @@ TEST(Builder, MapsVariantsInsideVectorsBothWays)
     ASSERT_EQ(built.size(), 2U);
     EXPECT_EQ(weight_of(urd::resolve(std::get<0>(built[0]), nodes)), 3);
     EXPECT_EQ(std::get<1>(built[1]), 7);
+}
+
+namespace
+{
+struct Wide;
+
+/// A plain value of its own type at each position N.
+template<std::size_t N>
+struct Alternative
+{
+    int value = 0;
+
+    friend bool operator==(const Alternative&, const Alternative&) = default;
+};
+
+template<typename Positions>
+struct WideTermOf;
+
+template<std::size_t... N>
+struct WideTermOf<std::index_sequence<N...>>
+{
+    using type = urd::flat_variant<urd::index<Leaf>, Alternative<N>...>;
+};
+
+/// A variant of 40 alternatives: a leaf, then 39 plain values.
+using WideTerm = WideTermOf<std::make_index_sequence<39>>::type;
+}  // namespace
+
+template<>
+struct urd::data<Wide>
+{
+    urd::key<Wide> index;
+    WideTerm term;
+
+    data() = default;
+
+    data(const data& other) = delete;
+    data& operator=(const data& other) = delete;
+    data(data&& other) = default;
+    data& operator=(data&& other) = default;
+    ~data() = default;
+
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"term", &data::term>> {}; }
+
+    static constexpr auto cista_members() noexcept { return urd::Members<&data::index, &data::term> {}; }
+
+    [[nodiscard]] urd::key<Wide> key() const noexcept { return urd::key<Wide>(index); }
+};
+
+template<>
+struct urd::builder<Wide, Nodes>
+{
+    urd::key<Wide> index;
+    urd::built_t<WideTerm, Nodes> term;
+
+    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"term", &builder::term>> {}; }
+};
+
+// A variant of many alternatives is built from a record and written back through a builder at any position: its
+// alternatives are folded over, not recursed through, so the instantiation depth does not grow with their number.
+TEST(Builder, MapsAVariantOfManyAlternativesBothWays)
+{
+    auto nodes = Nodes {};
+    nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
+
+    auto built = urd::built_t<WideTerm, Nodes> {};
+    urd::build_member(built, WideTerm { Alternative<38> { 5 } }, nodes);
+    ASSERT_EQ(built.index(), 39U);
+    EXPECT_EQ(std::get<39>(built).value, 5);
+    urd::build_member(built, WideTerm { urd::index<Leaf>(0) }, nodes);
+    ASSERT_EQ(built.index(), 0U);
+    EXPECT_EQ(weight_of(urd::resolve(std::get<0>(built), nodes)), 3);
+
+    auto wide = urd::builder<Wide, Nodes> {};
+    auto scratch = urd::data<Wide> {};
+    // An interned leaf keeps its key; a leaf built or held in place would be interned (here: at 1).
+    const auto key = []<typename C>(const C& child) -> urd::index<Leaf>
+    {
+        if constexpr (std::same_as<C, urd::index<Leaf>>)
+            return child;
+        else
+            return urd::index<Leaf>(1);
+    };
+    wide.term.template emplace<20>(Alternative<19> { 7 });
+    urd::map_children<Wide>(wide, scratch, key);
+    EXPECT_EQ(cista::get<Alternative<19>>(scratch.term).value, 7);
+    wide.term.template emplace<0>(urd::index<Leaf>(0));
+    urd::map_children<Wide>(wide, scratch, key);
+    EXPECT_EQ(cista::get<urd::index<Leaf>>(scratch.term), urd::index<Leaf>(0));
+}
+
+// A buffer drawn from BufferPools is empty and keeps the capacity it grew to; one of another type has a pool of its own,
+// a record its fields emptied; buffers drawn at once are distinct.
+TEST(Builder, DrawsEmptyBuffersThatKeepTheirCapacity)
+{
+    auto pools = urd::BufferPools();
+    const auto* first = static_cast<const std::vector<int>*>(nullptr);
+    {
+        auto list = pools.draw<std::vector<int>>();
+        list->assign(64, 1);
+        first = list.get();
+    }
+    {
+        auto list = pools.draw<std::vector<int>>();
+        EXPECT_EQ(list.get(), first);
+        EXPECT_TRUE(list->empty());
+        EXPECT_GE(list->capacity(), 64U);
+        auto other = pools.draw<std::vector<int>>();
+        EXPECT_NE(other.get(), list.get());
+    }
+    auto node = pools.draw<urd::data<Node>>();
+    node->depth = 3;
+    node->rest.push_back(urd::index<Leaf>(0));
+    node.reset();
+    node = pools.draw<urd::data<Node>>();
+    EXPECT_EQ(node->depth, 0);
+    EXPECT_TRUE(node->rest.empty());
 }
 
 // A builder that holds a built or held child is move-only (its child owns its record by a unique handle); urd::clone
