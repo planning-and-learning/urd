@@ -117,6 +117,13 @@ public:
 
     children() = default;
 
+    /// Its elements as a std::vector holds them (moved in).
+    children& operator=(vector_type&& other)
+    {
+        vector_type::operator=(std::move(other));
+        return *this;
+    }
+
     template<std::ranges::input_range R>
         requires(!std::same_as<std::remove_cvref_t<R>, children> && !std::same_as<std::remove_cvref_t<R>, vector_type>
                  && AssignableFrom<built_t<M, C>, std::ranges::range_value_t<R>>)
@@ -269,6 +276,13 @@ struct built_form<data<T>, C>
         { (built_form<member_type_t<Ds::member>, C>::assign(value.*Ds::member, into.*Bs::member), ...); }(data<T>::fields(), type::fields());
     }
 };
+
+/// Fills the builder `into` from the record `value` (each field from the record's of the same position): a builder
+/// takes no assignment of its own (its type is a record's), so a nested builder is filled through this.
+template<typename T, typename C>
+    requires(!PlainValue<T> && detail::fields_made_from_record<T, C>())
+void fill(builder<T, C>& into, const data<T>& value)
+{ built_form<data<T>, C>::assign(value, into); }
 
 template<typename M, typename C>
 struct built_form<flat_vector<M>, C>
