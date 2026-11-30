@@ -20,6 +20,7 @@
 #include <ranges>
 #include <stdexcept>
 #include <tuple>
+#include <initializer_list>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -121,6 +122,13 @@ public:
     children& operator=(vector_type&& other)
     {
         vector_type::operator=(std::move(other));
+        return *this;
+    }
+
+    /// Its elements listed in place.
+    children& operator=(std::initializer_list<built_t<M, C>> elements)
+    {
+        vector_type::operator=(elements);
         return *this;
     }
 
