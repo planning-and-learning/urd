@@ -14,7 +14,6 @@
 #include "urd/traits.hpp"
 
 #include <boost/mp11/algorithm.hpp>
-#include <boost/mp11/bind.hpp>
 #include <concepts>
 #include <cstddef>
 #include <optional>
@@ -105,7 +104,8 @@ concept AssignableFrom = requires(E& element, const S& source) { element = sourc
 
 /// The built form of a flat_vector: a std::vector of its elements' built forms, assigned from any range of what an
 /// element takes (a record's flat container, a list of keys or views), element by element in place (its elements kept:
-/// their buffers and handles reused), and extended by push_back from anything an element takes.
+/// their buffers and handles reused), and extended by push_back from anything an element takes or a record's member of
+/// its type.
 template<typename M, typename C>
 class children : public std::vector<built_t<M, C>>
 {
@@ -137,6 +137,11 @@ public:
         requires(!std::same_as<std::remove_cvref_t<S>, built_t<M, C>> && AssignableFrom<built_t<M, C>, S>)
     void push_back(const S& source)
     { this->emplace_back() = source; }
+
+    /// An element made from a record's member of its type (a record's own data: its builder filled from it).
+    void push_back(const M& source)
+        requires(!std::same_as<M, built_t<M, C>> && !AssignableFrom<built_t<M, C>, M> && made_from_record<M, C>)
+    { built_form<M, C>::assign(source, this->emplace_back()); }
 };
 
 /// The built form of a flat_optional: a std::optional of its element's built form, assigned from an optional of what
@@ -187,6 +192,14 @@ public:
 
     variant_child() = default;
 
+    /// Whether an alternative's built form E is assigned from S (as an lvalue: AssignableFrom).
+    template<typename S>
+    struct takes
+    {
+        template<typename E>
+        using fn = std::bool_constant<AssignableFrom<E, S>>;
+    };
+
     variant_child& operator=(const flat_variant<Ms...>& source)
     {
         source.apply(
@@ -205,8 +218,7 @@ public:
                  && (AssignableFrom<built_t<Ms, C>, S> || ...))
     variant_child& operator=(const S& source)
     {
-        constexpr auto at = boost::mp11::mp_find_if_q<boost::mp11::mp_list<built_t<Ms, C>...>,
-                                                      boost::mp11::mp_bind_back<std::is_assignable, const S&>>::value;
+        constexpr auto at = boost::mp11::mp_find_if_q<boost::mp11::mp_list<built_t<Ms, C>...>, takes<S>>::value;
         if (this->index() != at)
             this->template emplace<at>();
         std::get<at>(*this) = source;
@@ -223,6 +235,12 @@ public:
         visit([&](const auto& alternative) { *this = alternative; }, source);
         return *this;
     }
+};
+
+/// A variant_child resolved through a context (a builder's member) as the std::variant of its alternatives' built forms.
+template<typename C, typename... Ms>
+struct resolution<variant_child<C, Ms...>> : detail::variant_resolution<std::variant, built_t<Ms, C>...>
+{
 };
 
 /// A stored record's key (its index, or a key of its own several parts: urd::key_of) is built as a child of the record.

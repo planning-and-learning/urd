@@ -268,7 +268,7 @@ private:
 }  // namespace detail
 
 template<template<typename...> typename V, typename... Ts>
-    requires variant_value<V<Ts...>>
+    requires variant_value<V<Ts...>> && (detail::std_variant_type<V<Ts...>> || !detail::DerivedFromStdVariant<V<Ts...>>)
 struct resolution<V<Ts...>> : detail::variant_resolution<V, Ts...>
 {
 };
