@@ -2,15 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #pragma once
-// urd::clone: a deep copy of a builder (or a record), its children with it. A built or held child is owned by its
-// handle (a std::unique_ptr), so a builder that holds one is move-only; clone copies it into a slot of its own of the
-// same pool, and the builder's other members as they are. Copies are explicit: a builder is never copied implicitly.
+// urd::clone: a deep copy of a builder (or a record), its children with it; urd::clone_into: the same copy into an
+// existing one, reusing what it holds. A built or held child is owned by its handle (a std::unique_ptr); clone copies it
+// into a slot of its own of the same pool, and the builder's other members as they are. A child's copy constructor and
+// copy assignment are these (urd/elements/builder.hpp), so a builder is copied as its members are: assigned, it copies
+// into what it holds, allocating nothing once it has grown and its pools have slots.
 #include "urd/elements/builder.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/flat.hpp"
 #include "urd/elements/handle.hpp"
 #include "urd/elements/view.hpp"
 
+#include <algorithm>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
@@ -108,6 +111,78 @@ V clone(const V& value)
         static_assert(false, "urd::clone: a value is copied as it is, or cloned member by member (a record, a builder, a container, a handle)");
 }
 
+/// A held record copied into the record `into` holds (in place: urd::clone_into), or, where `into` holds none, a clone of
+/// it drawn from the source's Store (urd::clone); none where `from` holds none (`into`'s record back to its Store).
+template<typename R>
+void clone_into(const handle<R>& from, handle<R>& into);
+
+/// A deep copy of `from` into `into`, reusing what `into` holds: as clone copies (CopiedAsIs: assigned, a container's
+/// capacity kept), a record or a builder field by field (its index as it is), a container element by element (those
+/// `into` has copied into in place, the rest cloned, its surplus erased: a held record back to its Store), an optional or
+/// a variant into the value it holds where it is of the same alternative (cloned otherwise). Where `into` has grown to
+/// `from`'s shape and its held records come from Stores of slots, copying allocates nothing.
+template<typename V>
+void clone_into(const V& from, V& into)
+{
+    if constexpr (CopiedAsIs<V>)
+        into = from;
+    else if constexpr (Record<V> || Builder<V>)
+    {
+        if constexpr (HoldsIndex<V>)
+            into.index = from.index;
+        for_each_field<V>([&]<typename F>() { urd::clone_into(from.*F::member, into.*F::member); });
+    }
+    else if constexpr (detail::StdVector<V> || FlatVector<V>)
+    {
+        const auto kept = std::min(from.size(), into.size());
+        for (std::size_t i = 0; i < kept; ++i)
+            urd::clone_into(from[i], into[i]);
+        if (into.size() > from.size())
+            into.erase(into.begin() + static_cast<std::ptrdiff_t>(from.size()), into.end());
+        for (std::size_t i = kept; i < from.size(); ++i)
+            into.emplace_back(urd::clone(from[i]));
+    }
+    else if constexpr (detail::StdOptional<V> || FlatOptional<V>)
+    {
+        if (!from.has_value())
+            into = V();
+        else if (into.has_value())
+            urd::clone_into(*from, *into);
+        else
+            into = V(urd::clone(*from));
+    }
+    else if constexpr (pair_value<V>)
+    {
+        urd::clone_into(from.first, into.first);
+        urd::clone_into(from.second, into.second);
+    }
+    else if constexpr (detail::StdVariant<V>)
+        std::visit(
+            [&]<typename A>(const A& alternative)
+            {
+                if (auto* same = std::get_if<A>(&into); same != nullptr)
+                    urd::clone_into(alternative, *same);
+                else
+                    into = V(std::in_place_type<A>, urd::clone(alternative));
+            },
+            from);
+    else if constexpr (FlatVariant<V>)
+        into = urd::clone(from);
+    else
+        static_assert(false, "urd::clone_into: a value is copied as it is, or copied member by member (a record, a builder, a container, a handle)");
+}
+
+template<typename R>
+void clone_into(const handle<R>& from, handle<R>& into)
+{
+    if (from == nullptr)
+        into.reset();
+    else if (into != nullptr)
+        urd::clone_into(*from, *into);
+    else
+        into = urd::clone(from);
+}
+
 /// A record held by its handle: a clone of it in a slot of its own of the same Store (or on the heap, where it is
 /// owned: urd::make_owned). Declared beside the handle (urd/elements/handle.hpp).
 template<typename R>
@@ -119,7 +194,7 @@ handle<R> clone(const handle<R>& held)
     auto slot = std::uint64_t { 0 };
     auto* record = static_cast<R*>(release.acquire(release.store, slot));
     auto result = handle<R>(record, urd::release { release.store, slot, release.give_back, release.acquire });
-    *result = urd::clone(*held);
+    urd::clone_into(*held, *result);  // into the slot's record: its buffers kept
     return result;
 }
 

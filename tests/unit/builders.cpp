@@ -15,6 +15,7 @@
 #include "urd/repr/maps/unordered_flat_map.hpp"
 #include "urd/repr/slots/slots.hpp"
 #include "urd/store.hpp"
+#include "urd/testing/allocations.hpp"
 
 #include <concepts>
 #include <cstdint>
@@ -1094,12 +1095,12 @@ TEST(Builder, MapsAVariantOfManyAlternativesBothWays)
     EXPECT_EQ(cista::get<urd::index<Leaf>>(scratch.term), urd::index<Leaf>(0));
 }
 
-// A builder that holds a built or held child is move-only (its child owns its record by a unique handle); urd::clone
-// copies it deeply: each built or held child into a slot of its own of the same pool, interned children and values as
-// they are.
+// A builder that holds a built or held child (its child owns its record by a unique handle) is copied deeply, by
+// urd::clone as by its copy constructor: each built or held child into a slot of its own of the same pool, interned
+// children and values as they are.
 TEST(Builder, IsClonedWithItsChildren)
 {
-    static_assert(!std::copy_constructible<NodeBuilder> && !urd::CopiedAsIs<NodeBuilder>);
+    static_assert(std::copy_constructible<NodeBuilder> && std::is_copy_assignable_v<NodeBuilder> && !urd::CopiedAsIs<NodeBuilder>);
     static_assert(urd::CopiedAsIs<LeafBuilder>);  // no child: copied as it is
 
     auto nodes = Nodes {};
@@ -1136,6 +1137,50 @@ TEST(Builder, IsClonedWithItsChildren)
     auto sized = urd::Store<urd::slots<Sized>, urd::keyed<int>>();
     const auto two = sized.make_handle(2);
     EXPECT_THROW((void) urd::clone(two), std::logic_error);
+}
+
+// Assigned (urd::clone_into), a builder is copied into what it holds: its built and held children's records copied in
+// place, a child it lacks drawn from the source's pool, one it has beyond the source's given back; once it has grown,
+// copying allocates nothing.
+TEST(Builder, IsAssignedIntoWhatItHolds)
+{
+    if (!urd::testing::counts_allocations)
+        GTEST_SKIP() << "allocations are not counted under ThreadSanitizer";
+    auto nodes = Nodes {};
+    nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
+    auto records = LeafRecords {};
+    auto pool = LeafPool {};
+    auto node = NodeBuilder {};
+    node.first = urd::index<Leaf>(0);
+    urd::builder_of(node.rest.emplace_back(), pool).weight = 7;
+    node.rest.emplace_back(urd::index<Leaf>(0));
+    auto held = records.make_handle();
+    held->weight = 11;
+    node.rest.emplace_back(std::in_place_index<2>, std::move(held));
+    node.depth = 2;
+
+    auto copy = NodeBuilder {};
+    copy = node;
+    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 7, 3, 11 }));
+    const auto* built = std::get<1>(copy.rest[0]).get();
+    EXPECT_NE(built, std::get<1>(node.rest[0]).get());
+
+    // Again, warm: its records reused, nothing allocated.
+    std::get<1>(node.rest[0])->weight = 8;
+    node.depth = 3;
+    {
+        const auto counted = urd::testing::Counted();
+        copy = node;
+    }
+    EXPECT_EQ(urd::testing::counts().allocations, 0);
+    EXPECT_EQ(std::get<1>(copy.rest[0]).get(), built);
+    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 8, 3, 11 }));
+    EXPECT_EQ(copy.depth, 3);
+
+    // A shorter source: the child beyond it goes back to its pool.
+    node.rest.pop_back();
+    copy = node;
+    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 8, 3 }));
 }
 
 namespace

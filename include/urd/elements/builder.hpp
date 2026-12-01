@@ -40,6 +40,13 @@ using built_child = handle<builder<T, C>>;  ///< A child's built form.
 template<typename T, typename C>
 using held_child = handle<data<T>>;  ///< A child's form of a record of its own, not interned yet.
 
+/// A deep copy, and a deep copy into an existing value: a child's copy constructor and copy assignment, defined in
+/// urd/elements/clone.hpp (which urd/elements/children.hpp includes), where a child is copied.
+template<typename V>
+V clone(const V& value);
+template<typename V>
+void clone_into(const V& from, V& into);
+
 /// A child of a builder in one of its three forms, a std::variant of them (std::get, std::visit read it), assigned by
 /// what it is given (no conversion otherwise): a key its interned form; the view of an interned record of T, or what a
 /// repository's insert returns (the pair of that view or key and whether it was created), its key; a built or held
@@ -53,6 +60,21 @@ public:
     using variant_type::variant_type;
 
     child() = default;
+
+    /// A copy: a built or held child copied into a slot of its own of the same pool (urd::clone), an interned one as it is.
+    child(const child& other) : variant_type(static_cast<variant_type&&>(urd::clone(other))) {}
+
+    /// A copy into this child: into the record it holds where it holds one of the same form, its buffers kept
+    /// (urd::clone_into), a copy of its own otherwise.
+    child& operator=(const child& other)
+    {
+        urd::clone_into(other, *this);
+        return *this;
+    }
+
+    child(child&&) noexcept = default;
+    child& operator=(child&&) noexcept = default;
+    ~child() = default;
 
     /// One of its forms as a std::variant holds it (what a resolution stores).
     child& operator=(variant_type&& other)

@@ -61,6 +61,7 @@ endforeach()
 target_compile_options(test_concurrency PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wno-free-nonheap-object>)
 target_link_libraries(test_rows PRIVATE urd::count_allocations)
 target_link_libraries(test_queues PRIVATE urd::count_allocations)
+target_link_libraries(test_builders PRIVATE urd::count_allocations)
 # A Store's behavior, by topic (every tests/unit/store/*.cpp): each file includes the headers of the containers its Stores
 # resolve to.
 file(GLOB store_topics CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/tests/unit/store/*.cpp)

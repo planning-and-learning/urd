@@ -232,7 +232,7 @@ void bind_fields(nb::class_<Data>& cls)
                 cls.def_prop_rw(
                     F::c_name,
                     get,
-                    [](Data& data, const member_type_t<F::member>& value) { data.*F::member = urd::clone(value); },
+                    [](Data& data, const member_type_t<F::member>& value) { data.*F::member = value; },
                     nb::rv_policy::reference_internal);
             else
                 cls.def_prop_ro(F::c_name, get, nb::rv_policy::reference_internal);
@@ -402,7 +402,7 @@ bool builder_from_view(nb::handle value, builder<U, C>& target)
 {
     if (!nb::type<View>().is_valid() || !nb::isinstance<View>(value))
         return false;
-    target = urd::clone(urd::record(nb::cast<const View&>(value)));
+    target = urd::record(nb::cast<const View&>(value));
     return true;
 }
 
@@ -413,7 +413,7 @@ bool copy_builder(nb::handle value, builder<U, C>& target)
 {
     if (nb::isinstance<builder<U, C>>(value))
     {
-        target = urd::clone(nb::cast<const builder<U, C>&>(value));
+        target = nb::cast<const builder<U, C>&>(value);
         return true;
     }
     return detail::builder_from_view<borrowed_view<U, C, builder<U, C>>>(value, target)
