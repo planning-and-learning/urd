@@ -15,7 +15,6 @@
 
 #include <cstdint>
 #include <gtest/gtest.h>
-#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -194,9 +193,8 @@ namespace
 class Layer
 {
 public:
-    explicit Layer(const Layer* parent = nullptr, int realm = 0) :
+    explicit Layer(const Layer* parent = nullptr) :
         m_parent(parent),
-        m_realm(realm),
         m_leaf_base(parent == nullptr ? 0 : parent->m_leaf_base + parent->m_leaves.size()),
         m_node_base(parent == nullptr ? 0 : parent->m_node_base + parent->m_nodes.size())
     {
@@ -221,14 +219,6 @@ public:
                 return false;
         }
         return true;
-    }
-
-    /// Whether this layer may hold copies of `source`'s records: of its realm (as a repository's nested ones must see
-    /// the source's), else std::invalid_argument.
-    void check_compatible(const Layer& source) const
-    {
-        if (source.m_realm != m_realm)
-            throw std::invalid_argument("Layer: another realm");
     }
 
     const urd::data<Leaf>& operator[](urd::index<Leaf> at) const
@@ -293,7 +283,6 @@ private:
     { return at.value >= m_node_base || m_parent == nullptr ? *this : m_parent->node_owner(at); }
 
     const Layer* m_parent;
-    int m_realm;
     std::size_t m_leaf_base;
     std::size_t m_node_base;
     std::vector<urd::data<Leaf>> m_leaves;
@@ -316,7 +305,7 @@ struct Storage
     }
 };
 
-static_assert(urd::Sees<Layer> && urd::ChecksCompatibility<Layer>);
+static_assert(urd::Sees<Layer>);
 static_assert(!urd::Sees<Storage>);
 static_assert(urd::SeesAll<Layer, Leaf> && !urd::SeesAll<Storage, Leaf>);
 static_assert(std::same_as<urd::view_context_t<urd::index_view<Leaf, Layer>>, Layer>);  // the context a view reads through
@@ -374,18 +363,6 @@ TEST(Copy, ARecordOfASiblingIsCopiedChildrenFirst)
     EXPECT_EQ(target[copied].rest[0], shared);
     EXPECT_EQ(target.view(target[copied].first).weight(), 7);
     EXPECT_EQ(target[copied].depth, 2);
-}
-
-// A record of an incompatible context is not copied: the target's check throws (urd::ChecksCompatibility).
-TEST(Copy, ARecordOfAnIncompatibleContextThrows)
-{
-    auto storage = Storage {};
-    auto source = Layer(nullptr, 1);
-    auto target = Layer(nullptr, 2);
-    const auto leaf = leaf_in(source, storage, 3);
-    EXPECT_FALSE(target.sees(source));
-    EXPECT_THROW((void) urd::copy(source.view(leaf), target, storage), std::invalid_argument);
-    EXPECT_EQ(target.num_leaves(), 0U);
 }
 
 // A key a builder holds as it is (urd::detail::held_key) is built as a child: from the view f gives for what it names.

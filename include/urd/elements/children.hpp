@@ -259,6 +259,35 @@ struct resolution<variant_child<C, Ms...>> : detail::variant_resolution<std::var
 {
 };
 
+namespace detail
+{
+template<typename B, typename T>
+inline constexpr bool child_of_kind = false;
+template<typename U, typename C, typename K, typename T>
+inline constexpr bool child_of_kind<child<U, C, K>, T> = std::same_as<U, T>;
+
+/// Whether a variant member's alternative M is built as a child of kind T.
+template<typename T, typename C>
+struct builds_child_of
+{
+    template<typename M>
+    using fn = std::bool_constant<child_of_kind<built_t<M, C>, T>>;
+};
+}  // namespace detail
+
+/// The builder of the alternative of kind T a variant member holds, to fill: the one it holds where it holds T built,
+/// else, the member switched to that alternative, one from `source` (as builder_of a child takes it: a maker, a pool,
+/// or a storage that checks out builders of T).
+template<typename T, typename C, typename... Ms, typename Source>
+builder<T, C>& builder_of(variant_child<C, Ms...>& held, Source&& source)
+{
+    constexpr auto at = boost::mp11::mp_find_if_q<boost::mp11::mp_list<Ms...>, detail::builds_child_of<T, C>>::value;
+    static_assert(at < sizeof...(Ms), "urd::builder_of: no alternative of the variant member is a child of kind T.");
+    if (held.index() != at)
+        held.template emplace<at>();
+    return urd::builder_of(std::get<at>(held), std::forward<Source>(source));
+}
+
 /// The context a child of key K is built in, held by a builder read through C: the context of the view C makes of K (its
 /// record's owner: C itself, or a repository C nests, as the key's view is read), C where C makes no view of K. So a
 /// child's builder is read through the context its record is, as its view is.

@@ -696,6 +696,20 @@ TEST(Builder, AChildIsBuiltFromAStorageOfItsKind)
     EXPECT_EQ(&urd::builder_of(node.first, storage), std::get<1>(node.first).get());
 }
 
+// The alternative of a kind a variant member holds is built like a child: switched to where it holds another, its builder
+// kept where it holds that one built already.
+TEST(Builder, AVariantMembersAlternativeIsBuiltFromAStorageOfItsKind)
+{
+    auto storage = LeafStorage {};
+    auto term = urd::built_t<urd::flat_variant<int, urd::index<Leaf>>, Nodes> {};
+    ASSERT_EQ(term.index(), 0U);
+    urd::builder_of<Leaf>(term, storage).weight = 5;
+    ASSERT_EQ(term.index(), 1U);
+    auto& leaf = urd::builder_of<Leaf>(term, storage);
+    EXPECT_EQ(leaf.weight, 5);
+    EXPECT_EQ(&leaf, std::get<1>(std::get<1>(term)).get());
+}
+
 TEST(Builder, InternsItsChildrenFirst)
 {
     auto nodes = Nodes {};

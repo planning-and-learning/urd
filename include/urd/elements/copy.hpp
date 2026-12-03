@@ -39,24 +39,19 @@ concept ResolvesThrough = requires(const To& to) {
     { to.template resolving<K>() } -> std::same_as<const C&>;
 };
 
-/// Whether a context checks that it may hold copies of another's records (`to.check_compatible(source)`, throwing
-/// std::invalid_argument where it may not): one whose records name records further down by plain values too (a nesting
-/// repository: each repository it nests must see the one `source` nests). A context without such values declares none.
-template<typename To>
-concept ChecksCompatibility = requires(const To& to, const To& source) { to.check_compatible(source); };
-
 template<typename T>
 struct copying;
 
-/// The key in `to` of the record a stored view reads: its own where `to` sees its context, else its copy's (once `to` has
-/// checked the context: ChecksCompatibility, where `to` declares the check), its children copied first and its builder drawn from `storage` (checkout<T>()) and
-/// interned into `to` (insert(builder, storage)). A record whose key `to` resolves through a context it nests (ResolvesThrough) is not copied: its key where
+/// The key in `to` of the record a stored view reads: its own where `to` sees its context, else its copy's, its children
+/// copied first and its builder drawn from `storage` (checkout<T>()) and interned into `to` (insert(builder, storage)). The
+/// caller answers for `to` fitting the record (a value that names a record further down, a row's objects say, is copied
+/// as it is). A record whose key `to` resolves through a context it nests (ResolvesThrough) is not copied: its key where
 /// that context sees the record's, else std::invalid_argument.
 template<typename T, typename C, typename K, Sees To, typename Storage>
 K copy(const index_view<T, C, K>& view, To& to, Storage& storage);
 
 /// The key in `to` of a copy of a record held outside a repository (a builder's, a record not interned yet): never seen,
-/// so always copied, once `to` has checked its context (ChecksCompatibility, where `to` declares the check).
+/// so always copied.
 template<typename T, typename C, typename R, Sees To, typename Storage>
 typename copying<T>::key_type copy(const borrowed_view<T, C, R>& view, To& to, Storage& storage);
 
@@ -84,8 +79,6 @@ K copy(const index_view<T, C, K>& view, To& to, Storage& storage)
     {
         if (to.sees(view.context()))
             return view.index();
-        if constexpr (ChecksCompatibility<To>)
-            to.check_compatible(view.context());
         return copying<T>::into(view, to, storage);
     }
     else if constexpr (ResolvesThrough<To, K, C>)
@@ -100,10 +93,6 @@ K copy(const index_view<T, C, K>& view, To& to, Storage& storage)
 
 template<typename T, typename C, typename R, Sees To, typename Storage>
 typename copying<T>::key_type copy(const borrowed_view<T, C, R>& view, To& to, Storage& storage)
-{
-    if constexpr (std::same_as<C, To> && ChecksCompatibility<To>)
-        to.check_compatible(view.context());
-    return copying<T>::into(view, to, storage);
-}
+{ return copying<T>::into(view, to, storage); }
 
 }  // namespace urd
