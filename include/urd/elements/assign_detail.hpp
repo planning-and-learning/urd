@@ -11,7 +11,7 @@
 #include "urd/elements/flat_containers.hpp"
 #include "urd/elements/handle.hpp"
 #include "urd/elements/index.hpp"
-#include "urd/elements/walk_detail.hpp"
+#include "urd/elements/view_detail.hpp"
 
 #include <boost/mp11/algorithm.hpp>
 #include <boost/mp11/list.hpp>
@@ -388,7 +388,7 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
 
 /// Any other value, as its operator= takes the source (a library's own type says what it takes by its operator=).
 template<typename B, typename S, typename Map>
-    requires(!Shaped<B>) && Distinct<B, S> && std::assignable_from<B&, S&>
+    requires(!Shaped<B>) && Distinct<B, S> && requires(B& into, S& source) { into = source; }
 void write(B& into, S& source, Map& /*map*/, writes /*tag*/)
 { into = source; }
 

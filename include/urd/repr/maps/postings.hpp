@@ -6,6 +6,7 @@
 // Postings: multimaps whose values are found per key in a flat hash table. The grouped multimap over hashed groups,
 // and chained postings, whose values share one pool of slots; the containers here pull in gtl.
 
+#include "urd/repr/maps/postings_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/hash.hpp"
@@ -423,19 +424,3 @@ struct urd::include<"urd/repr/maps/postings.hpp">
 {
 };
 
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<posting_map_decl, S>
-{
-    using type = repr::PostingMap<typename S::key_type, typename S::mapped_type>;
-};
-
-template<typename S>
-struct representation_of<chained_posting_map_decl, S>
-{
-    using type = repr::ChainedPostingMap<typename S::key_type, typename S::mapped_type>;
-};
-
-}  // namespace urd::detail

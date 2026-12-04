@@ -5,6 +5,7 @@
 
 // The arena interner: records serialized by cista into a byte arena, interned by an indexed set over them.
 
+#include "urd/repr/records/arena_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/memory.hpp"
@@ -122,19 +123,3 @@ struct include<"urd/repr/records/arena.hpp">
 
 }  // namespace urd
 
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<arena_interner_decl, S>
-{
-    using type = repr::ArenaInterner<typename S::element_type, false, typename S::handle_type>;
-};
-
-template<typename S>
-struct representation_of<thread_safe_arena_interner_decl, S>
-{
-    using type = repr::ArenaInterner<typename S::element_type, true, typename S::handle_type>;
-};
-
-}  // namespace urd::detail

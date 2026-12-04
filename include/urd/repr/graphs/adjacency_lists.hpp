@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "urd/repr/graphs/adjacency_lists_detail.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/graph_types.hpp"
 #include "urd/memory.hpp"
@@ -265,13 +266,3 @@ struct urd::include<"urd/repr/graphs/adjacency_lists.hpp">
 {
 };
 
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<adjacency_lists_decl, S>
-{
-    using type = repr::AdjacencyLists<typename S::vertex_type, typename S::edge_value_type, typename S::vertex_value_type>;
-};
-
-}  // namespace urd::detail

@@ -14,7 +14,7 @@
 #include "urd/elements/flat_containers.hpp"
 #include "urd/elements/handle.hpp"
 #include "urd/elements/index.hpp"
-#include "urd/elements/walk_detail.hpp"
+#include "urd/elements/view_detail.hpp"
 
 #include <boost/mp11/algorithm.hpp>
 #include <boost/mp11/list.hpp>

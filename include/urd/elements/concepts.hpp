@@ -493,4 +493,39 @@ concept OrderedLookup = requires(const R& range, const K& key) {
 template<optional_value M>
 using optional_value_t = std::remove_cvref_t<decltype(*std::declval<const M&>())>;
 
+/// What urd keeps of a kind, declared at its tag, the one place that says it (`using storage = urd::interned;`); declared
+/// only (a tag names them, nothing reads their members):
+/// - interned: its records live in a store, which numbers them (data<T> holds its key): a child of it is its key or a
+///   builder of its own;
+/// - builder_only: it has no record (no data<T>), only a builder that is filled, viewed and pooled: a child of it is a
+///   builder.
+struct interned;
+struct builder_only;
+
+/// Whether tag T declares what urd keeps of it (its member `storage`: urd::interned or urd::builder_only).
+template<typename T>
+concept DeclaresStorage = requires { typename T::storage; };
+
+/// Whether kind T is interned (its tag declares `using storage = urd::interned;`): stored, referred to by key.
+template<typename T>
+concept InternedKind = std::same_as<typename T::storage, interned>;
+
+/// Whether kind T is builder-only (its tag declares `using storage = urd::builder_only;`): no record, only a builder.
+template<typename T>
+concept BuilderOnlyKind = std::same_as<typename T::storage, builder_only>;
+
+/// How the elements of a record's member Member are read where each is a child or a plain value by its position, as the
+/// record and its context say (a row's values: by its relation's column types). Specialized beside the record, with
+/// `child_type` (the key a child element holds), `is_child(stored, context, position)` (stored: the record in any of its
+/// stored forms, urd::stored_field), `child(element)` (the key an element holds) and `element(child_type)` (an element
+/// holding a key). urd's builders read such a member element by element (build_from: a child as the view it names).
+template<auto Member>
+struct element_children
+{
+};
+
+/// Whether the elements of member Member are children or plain values by their position (element_children).
+template<auto Member>
+concept HasElementChildren = requires { typename element_children<Member>::child_type; };
+
 }  // namespace urd

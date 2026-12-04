@@ -5,6 +5,7 @@
 
 // A set of indices as a sparse set (Briggs and Torczon), for dense keys: stored by position, not hashed.
 
+#include "urd/repr/values/sparse_set_detail.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
@@ -200,19 +201,3 @@ struct include<"urd/repr/values/sparse_set.hpp">
 
 }  // namespace urd
 
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<sparse_set_decl, S>
-{
-    using type = repr::SparseSet<typename S::element_type>;
-};
-
-template<typename S>
-struct representation_of<ordered_sparse_set_decl, S>
-{
-    using type = repr::SparseSet<typename S::element_type, true>;
-};
-
-}  // namespace urd::detail

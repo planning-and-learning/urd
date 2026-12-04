@@ -13,6 +13,7 @@
 // Types are written by functions (urd::spelling<T>(), urd::spelling_of_spec<S>()), not by formatting an object: an
 // object whose type names a Store would complete that Store, and writing a request completes nothing.
 
+#include "urd/format_detail.hpp"
 #include "urd/bits.hpp"
 #include "urd/cost.hpp"
 #include "urd/elements/child.hpp"
@@ -21,6 +22,7 @@
 #include "urd/elements/flat_containers.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/elements/view.hpp"
+#include "urd/indent.hpp"
 #include "urd/spec.hpp"
 #include "urd/traits.hpp"
 
@@ -143,71 +145,6 @@ template<typename T>
 std::string name()
 { return std::string(T::name); }
 
-namespace detail
-{
-/// The indentation of what is written on this thread: 4 spaces per scoped_indent open around it.
-inline int& indent_level() noexcept
-{
-    thread_local int level = 0;
-    return level;
-}
-
-/// A value as a record's field writes it: an optional as its value or `none`, a variant as its alternative, a string as
-/// its characters, a handle as what it holds, a range as `[`, each element written so on a line of its own one level deeper, `]` (`[]` empty), and
-/// anything else as fmt writes it.
-template<typename V>
-std::string field_written(const V& value);
-}  // namespace detail
-
-/// A new line at the current indentation (scoped_indent): what a formatter writes to begin a line of its own.
-inline std::string new_line() { return "\n" + std::string(static_cast<std::size_t>(4 * detail::indent_level()), ' '); }
-
-/// Indentation one level deeper while it lives: what urd writes inside it (a record's fields, a list's elements) is
-/// indented by 4 more spaces, on this thread.
-class scoped_indent
-{
-public:
-    scoped_indent() noexcept { ++detail::indent_level(); }
-
-    scoped_indent(const scoped_indent&) = delete;
-    scoped_indent& operator=(const scoped_indent&) = delete;
-    scoped_indent(scoped_indent&&) = delete;
-    scoped_indent& operator=(scoped_indent&&) = delete;
-
-    ~scoped_indent() { --detail::indent_level(); }
-};
-
-namespace detail
-{
-template<typename V>
-std::string field_written(const V& value)
-{
-    if constexpr (optional_value<V>)
-        return value.has_value() ? field_written(*value) : std::string("none");
-    else if constexpr (variant_value<V>)
-        return visit([](const auto& alternative) { return field_written(alternative); }, value);
-    else if constexpr (std::convertible_to<const V&, std::string_view>)
-        return std::string(std::string_view(value));
-    else if constexpr (Handle<V>)
-        return field_written(*value);  // a child's builder or record, held by its handle (never null)
-    else if constexpr (std::ranges::input_range<const V>)
-    {
-        if (std::ranges::empty(value))
-            return "[]";
-        auto out = std::string("[");
-        {
-            const auto deeper = scoped_indent();
-            for (const auto& element : value)
-                out += new_line() + field_written(element);
-        }
-        return out + new_line() + "]";
-    }
-    else
-        return fmt::format("{}", value);
-}
-
-}  // namespace detail
-
 /// A record of tag T as urd writes one: `Name(`, each field of Record (data<T>, or builder<T, C>) on a line of its own one
 /// level deeper, `name=value`, its value read by read.template operator()<F>() and written as a field's (an optional, a
 /// variant, a list), then `)`; `Name()` without fields. A library calls it for a view that reads its fields otherwise (a
@@ -229,42 +166,6 @@ std::string record_written(Read read)
         return out + new_line() + ")";
     }
 }
-
-namespace detail
-{
-
-/// The tag a value with fields is named after: T for a record data<T> or a builder builder<T, C>, the value itself otherwise.
-template<typename V>
-struct named
-{
-    using type = V;
-};
-
-template<typename V>
-    requires Record<V> || Builder<V>
-struct named<V>
-{
-    using type = kind_of_t<V>;
-};
-
-template<typename V>
-using named_t = typename named<V>::type;
-
-/// A view V written as its record (record_written), each field resolved through the view's context.
-template<typename V>
-struct view_formatter
-{
-    constexpr auto parse(fmt::format_parse_context& context) { return context.begin(); }
-
-    auto format(const V& view, fmt::format_context& context) const
-    {
-        return fmt::format_to(
-            context.out(),
-            "{}",
-            record_written<typename V::value_type, record_of<V>>([&]<typename F>() -> decltype(auto) { return view.template member<F::member>(); }));
-    }
-};
-}  // namespace detail
 
 }  // namespace urd
 

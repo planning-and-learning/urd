@@ -5,6 +5,7 @@
 
 // A frozen multimap by dense key that answers by value too: compressed sparse rows both ways.
 
+#include "urd/repr/maps/bidirectional_csr_detail.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/maps/grouped_fwd.hpp"
@@ -73,13 +74,3 @@ struct urd::include<"urd/repr/maps/bidirectional_csr.hpp">
 {
 };
 
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<bidirectional_csr_decl, S>
-{
-    using type = repr::BidirectionalCsr<typename S::key_type, typename S::mapped_type>;
-};
-
-}  // namespace urd::detail

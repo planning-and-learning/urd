@@ -5,6 +5,7 @@
 
 // The least first, each element reachable by the handle push gave: an indexed binary heap.
 
+#include "urd/repr/queues/addressable_heap_detail.hpp"
 #include "urd/elements/less.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
@@ -173,17 +174,6 @@ template<>
 struct urd::include<"urd/repr/queues/addressable_heap.hpp">
 {
 };
-
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<addressable_heap_decl, S>
-{
-    using type = repr::AddressableHeap<typename S::element_type, typename S::order_type>;
-};
-
-}  // namespace urd::detail
 
 /// Its heap of handles, its slots by handle (those given out again included) with what their elements own, and the
 /// free handles.

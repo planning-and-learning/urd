@@ -182,19 +182,6 @@ struct Write
 template<typename T>
 struct context_of;
 
-/// What urd keeps of a kind, declared at its tag, the one place that says it (`using storage = urd::interned;`); declared
-/// only (a tag names them, nothing reads their members):
-/// - interned: its records live in a store, which numbers them (data<T> holds its key): a child of it is its key or a
-///   builder of its own;
-/// - builder_only: it has no record (no data<T>), only a builder that is filled, viewed and pooled: a child of it is a
-///   builder.
-struct interned;
-struct builder_only;
-
-/// Whether tag T declares what urd keeps of it (its member `storage`: urd::interned or urd::builder_only).
-template<typename T>
-concept DeclaresStorage = requires { typename T::storage; };
-
 /// Whether a record of T holds its key, as an interned record does: its key() (key_t<T>: its index, the local part its
 /// store writes, after the parts that select that store), the one way urd reads it.
 template<typename T>

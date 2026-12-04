@@ -6,20 +6,11 @@
 // The memory of Boost's sorted vectors (boost::container::flat_*), which urd resolves to (urd/memory.hpp, memory_of).
 // Declared on Boost's forward declarations, so this header costs no Boost container's compile.
 
+#include "urd/repr/core/boost_memory_detail.hpp"
 #include "urd/memory.hpp"
 
 #include <boost/container/container_fwd.hpp>
 #include <cstddef>
-
-namespace urd::detail
-{
-
-/// A sorted vector's capacity, and what its elements own.
-template<typename Flat>
-std::size_t flat_bytes(const Flat& held)
-{ return (held.capacity() * sizeof(typename Flat::value_type)) + held_bytes(held); }
-
-}  // namespace urd::detail
 
 namespace urd
 {

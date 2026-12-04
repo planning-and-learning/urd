@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "urd/repr/pools/tree_vector_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/data.hpp"
 #include "urd/elements/requirements.hpp"
@@ -427,15 +428,3 @@ struct include<"urd/repr/pools/tree_vector.hpp">
 
 }  // namespace urd
 
-namespace urd::detail
-{
-
-template<bool ThreadSafe, typename S>
-struct representation_of<tree_pool_decl<false, ThreadSafe>, S>
-{
-    static_assert(std::same_as<typename S::handle_type, urd::index<typename S::element_type>>,
-                  "urd::Store: a tree pool hands out its own handles (a root and a size), not the index urd::pool<V, H> names");
-    using type = repr::TreeVectorSet<typename S::element_type, 4, ThreadSafe>;
-};
-
-}  // namespace urd::detail

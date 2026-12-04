@@ -61,10 +61,11 @@ the operations written once for any set or graph:
      - Headers
    * - The Store
      - ``store.hpp``: a Store, its core and the facets its properties switch on (``store/``), and the headers of
-       the container it resolves to.
+       the container it resolves to; ``store_decl.hpp`` (the Store declared, and ``is_store``).
    * - A request
      - ``spec.hpp`` (a kind with its element types, then tags), ``kinds.hpp`` (the kinds of Store), ``tags.hpp``
-       (the vocabulary), ``property_set.hpp`` (what computes with the tags), ``type_traits_of.hpp`` (the traits of
+       (the vocabulary), ``tag.hpp`` (a tag: a category's table and its answer; a type trait's and a role's),
+       ``property_set.hpp`` (what computes with the tags), ``type_traits_of.hpp`` (the traits of
        elements and orders), ``traits.hpp`` (what urd knows about a container, a Store or a request).
    * - Costs and memory
      - ``cost.hpp`` (what each operation costs a representation), ``memory.hpp`` (``urd::memory_usage``).
@@ -76,7 +77,8 @@ the operations written once for any set or graph:
      - ``access.hpp`` (the tags a lookup or an insert passes where threads share a container), ``config.hpp``
        (urd's word, of which bit-packed storage is made).
    * - Output
-     - ``format.hpp`` (urd's types with fmt), ``dot.hpp`` (a graph in the DOT language).
+     - ``format.hpp`` (urd's types with fmt), ``indent.hpp`` (the indentation formatters write at), ``dot.hpp`` (a
+       graph in the DOT language).
 
 Two rules hold across components.
 

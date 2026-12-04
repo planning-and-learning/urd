@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "urd/repr/graphs/csr_graph_detail.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/graph_types.hpp"
 #include "urd/memory.hpp"
@@ -225,13 +226,3 @@ struct urd::include<"urd/repr/graphs/csr_graph.hpp">
 {
 };
 
-namespace urd::detail
-{
-
-template<bool InEdges, typename S>
-struct representation_of<csr_graph_decl<InEdges>, S>
-{
-    using type = repr::CsrGraph<typename S::vertex_type, typename S::edge_value_type, typename S::vertex_value_type, InEdges>;
-};
-
-}  // namespace urd::detail

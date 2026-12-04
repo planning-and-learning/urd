@@ -5,6 +5,8 @@
 
 // A set of indices as a bitset, for dense keys: stored by position, not hashed.
 
+#include "urd/repr/values/dense_set_detail.hpp"
+#include "urd/repr/values/dense_set_fwd.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/requirements.hpp"
@@ -13,8 +15,6 @@
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/containers/bit.hpp"
 #include "urd/repr/containers/bitset_span.hpp"
-#include "urd/repr/values/dense_set_detail.hpp"
-#include "urd/repr/values/dense_set_fwd.hpp"
 #include "urd/repr/values/sparse_set.hpp"
 #include "urd/traits.hpp"
 
@@ -33,11 +33,6 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
-
-namespace urd::detail
-{
-struct dense_words;
-}  // namespace urd::detail
 
 namespace urd::repr
 {
@@ -601,53 +596,6 @@ public:
 
 }  // namespace urd::repr
 
-namespace urd::detail
-{
-
-/// What urd's own operations on sets of vertices (urd/graphs.hpp) reach of a dense set, and nothing else does: its
-/// keys combined with a bitset given as words (`bits` bits, bit j for key `first` + j), a word at a time. The members
-/// are the set's own, private; this accessor is the one way to them, so that no public interface hands out bits.
-struct dense_words
-{
-    template<typename K, bool T>
-    static void assign(repr::DenseSet<K, T>& set, std::span<const word_t> given, std::size_t first, std::size_t bits)
-    { set.assign(given, first, bits); }
-
-    template<typename K, bool T>
-    static void unite(repr::DenseSet<K, T>& set, std::span<const word_t> given, std::size_t first, std::size_t bits)
-    { set.unite(given, first, bits); }
-
-    template<typename K, bool T>
-    static void intersect(repr::DenseSet<K, T>& set, std::span<const word_t> given, std::size_t first, std::size_t bits)
-    { set.intersect(given, first, bits); }
-
-    template<typename K, bool T>
-    static void assign_common(repr::DenseSet<K, T>& set, const repr::DenseSet<K, T>& from, std::span<const word_t> given, std::size_t first, std::size_t bits)
-    { set.assign_common(from, given, first, bits); }
-
-    template<typename K, bool T>
-    static void assign_intersection(repr::DenseSet<K, T>& set, const repr::DenseSet<K, T>& lhs, const repr::DenseSet<K, T>& rhs)
-    { set.assign_intersection(lhs, rhs); }
-
-    template<typename K, bool T>
-    static void intersect_within(repr::DenseSet<K, T>& set, std::span<const word_t> given, std::size_t first, std::size_t bits)
-    { set.intersect_within(given, first, bits); }
-
-    template<typename K, bool T>
-    static void subtract(repr::DenseSet<K, T>& set, std::span<const word_t> given, std::size_t first, std::size_t bits)
-    { set.subtract(given, first, bits); }
-
-    template<typename K, bool T>
-    [[nodiscard]] static std::size_t count_common(const repr::DenseSet<K, T>& set, std::span<const word_t> given, std::size_t first, std::size_t bits)
-    { return set.count_common(given, first, bits); }
-
-    template<typename K, bool T, typename F>
-    static void for_each_common(const repr::DenseSet<K, T>& set, std::span<const word_t> given, std::size_t first, std::size_t bits, F f)
-    { set.for_each_common(given, first, bits, std::move(f)); }
-};
-
-}  // namespace urd::detail
-
 namespace urd
 {
 
@@ -657,23 +605,6 @@ struct include<"urd/repr/values/dense_set.hpp">
 };
 
 }  // namespace urd
-
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<dense_set_decl, S>
-{
-    using type = repr::DenseSet<typename S::element_type>;
-};
-
-template<typename S>
-struct representation_of<tracked_dense_set_decl, S>
-{
-    using type = repr::DenseSet<typename S::element_type, true>;
-};
-
-}  // namespace urd::detail
 
 namespace urd
 {

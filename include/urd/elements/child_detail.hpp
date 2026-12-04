@@ -5,7 +5,6 @@
 
 #pragma once
 
-#include "urd/elements/child_concepts.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/handle.hpp"
 #include "urd/elements/index.hpp"
@@ -29,6 +28,10 @@
 
 namespace urd
 {
+/// A child's builder, owned through its handle (urd::handle: from a pool, or make_owned).
+template<typename T, typename C>
+using built_child = handle<builder<T, C>>;
+
 // Defined in urd/elements/child.hpp.
 template<DeclaresStorage T, typename C, std::regular K>
 class basic_child;

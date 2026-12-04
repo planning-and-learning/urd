@@ -11,12 +11,13 @@
 // an iterator is random-access, reaching a position in O(log n) through the tree. Blocks emptied or left by clear()
 // are kept for the next elements (retains).
 
+#include "urd/repr/values/sorted_block_set_detail.hpp"
+#include "urd/repr/values/sorted_block_set_fwd.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/less.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
-#include "urd/repr/values/sorted_block_set_fwd.hpp"
 #include "urd/traits.hpp"
 
 #include <algorithm>
@@ -39,13 +40,9 @@ struct urd::include<"urd/repr/values/sorted_block_set.hpp">
 namespace urd::repr
 {
 
-/// The elements a block holds at most, by default: blocks of this size keep an insert's shift short and a search's
-/// first step (over the blocks) small.
-inline constexpr std::size_t default_block_size = 512;
-
 /// A sorted set of T in blocks (see above), ordered by Compare; unique: an element equivalent to one it holds is not
 /// inserted. Its iterators are const and random-access.
-template<typename T, typename Compare = urd::Less<T>, std::size_t Block = default_block_size>
+template<typename T, typename Compare, std::size_t Block>
 class SortedBlockSet
 {
     static_assert(Block > 0, "urd::SortedBlockSet: a block holds at least one element");
@@ -511,17 +508,6 @@ private:
 };
 
 }  // namespace urd::repr
-
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<sorted_block_set_decl, S>
-{
-    using type = repr::SortedBlockSet<typename S::element_type, typename S::order_type>;
-};
-
-}  // namespace urd::detail
 
 namespace urd
 {

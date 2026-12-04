@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "urd/repr/graphs/bit_rows_detail.hpp"
 #include "urd/bits.hpp"
 #include "urd/config.hpp"
 #include "urd/graph_types.hpp"
@@ -125,15 +126,3 @@ struct urd::include<"urd/repr/graphs/bit_rows.hpp">
 {
 };
 
-namespace urd::detail
-{
-
-template<bool Partitioned, bool Undirected, bool InRows, typename S>
-struct representation_of<bit_rows_decl<Partitioned, Undirected, InRows>, S>
-{
-    static_assert(std::same_as<typename S::edge_value_type, std::monostate> && std::same_as<typename S::vertex_value_type, std::monostate>,
-                  "urd::graph: rows of bits hold no data: graph<V> without E and D");
-    using type = repr::BitRows<typename S::vertex_type, Partitioned, Undirected, InRows>;
-};
-
-}  // namespace urd::detail

@@ -10,6 +10,7 @@
 //
 // where Pools is a BuilderPools and Count the number of its kinds (checked against its list).
 
+#include "urd/elements/builder_pools_detail.hpp"
 #include "urd/elements/builder_pools_impl.hpp"
 
 #include <boost/mp11.hpp>
@@ -17,13 +18,6 @@
 #include <boost/preprocessor/repetition/repeat_from_to.hpp>
 #include <boost/preprocessor/tuple/elem.hpp>
 #include <cstddef>
-
-namespace urd::detail
-{
-/// The I-th kind of a BuilderPools.
-template<typename Pools, std::size_t I>
-using pooled_type = boost::mp11::mp_at_c<typename Pools::Types, I>;
-}  // namespace urd::detail
 
 /// The checkout of the I-th kind of Pools (ARGS: (PREFIX, Pools)).
 #define URD_BUILDER_POOLS_AT(z, I, ARGS)                                                                                                     \

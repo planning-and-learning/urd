@@ -5,6 +5,7 @@
 
 // A first-in queue over one vector used as a ring.
 
+#include "urd/repr/queues/ring_fifo_detail.hpp"
 #include "urd/elements/less.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
@@ -147,17 +148,6 @@ template<>
 struct urd::include<"urd/repr/queues/ring_fifo.hpp">
 {
 };
-
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<ring_fifo_decl, S>
-{
-    using type = repr::RingFifo<typename S::element_type>;
-};
-
-}  // namespace urd::detail
 
 /// Its ring of slots, and what the elements in them own.
 template<typename T>

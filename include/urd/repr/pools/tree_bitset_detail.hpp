@@ -1,0 +1,41 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
+#pragma once
+
+#include "urd/config.hpp"
+#include "urd/elements/requirements.hpp"
+#include "urd/registry/declaration.hpp"
+#include "urd/repr/containers/bitset_span.hpp"
+#include "urd/repr/pools/pools.hpp"
+#include "urd/repr/pools/pools_fwd.hpp"
+#include "urd/repr/pools/tree_vector.hpp"
+#include "urd/repr/values/indexed.hpp"
+#include "urd/traits.hpp"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cassert>
+#include <concepts>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <optional>
+#include <ranges>
+#include <span>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+namespace urd::detail
+{
+
+template<bool ThreadSafe, typename S>
+struct representation_of<tree_pool_decl<true, ThreadSafe>, S>
+{
+    static_assert(std::same_as<typename S::handle_type, urd::index<typename S::element_type>>,
+                  "urd::Store: a tree pool hands out its own handles (a root and a size), not the index urd::pool<V, H> names");
+    using type = repr::TreeBitsetSet<typename S::element_type, 4, ThreadSafe>;
+};
+
+}  // namespace urd::detail

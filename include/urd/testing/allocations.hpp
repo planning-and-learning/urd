@@ -6,6 +6,7 @@
 // Counts allocations, for tests: a test program opts in by linking urd::count_allocations, whose allocations.cpp
 // replaces the global operator new and delete with these functions. A Counted counts its own thread's only.
 
+#include "urd/testing/allocations_detail.hpp"
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -38,28 +39,10 @@ struct Counts
     std::int64_t deallocations = 0;
 };
 
-namespace detail
-{
-
-/// This thread's counts, and whether a Counted counts them.
-struct Counters
-{
-    bool on = false;
-    Counts counts;
-};
-
-inline Counters& counters() noexcept
-{
-    thread_local constinit Counters instance {};
-    return instance;
-}
-
-}  // namespace detail
-
 /// Counts this thread's allocations and deallocations during its lifetime, from zero.
 struct Counted
 {
-    Counted() noexcept { detail::counters() = { .on = true, .counts = {} }; }
+    Counted() noexcept { detail::counters() = { .on = true, .allocations = 0, .deallocations = 0 }; }
 
     Counted(const Counted&) = delete;
     Counted(Counted&&) = delete;
@@ -70,13 +53,17 @@ struct Counted
 };
 
 /// What this thread's last (or current) Counted counted.
-inline Counts counts() noexcept { return detail::counters().counts; }
+inline Counts counts() noexcept
+{
+    const auto& counters = detail::counters();
+    return { .allocations = counters.allocations, .deallocations = counters.deallocations };
+}
 
 // NOLINTBEGIN(cppcoreguidelines-no-malloc,cppcoreguidelines-owning-memory): what operator new and delete are replaced with, over malloc and free
 inline void* allocate(std::size_t size, std::size_t alignment)
 {
     if (detail::counters().on)
-        ++detail::counters().counts.allocations;
+        ++detail::counters().allocations;
     const auto rounded = (size + alignment - 1) / alignment * alignment;
     void* memory =
         alignment <= alignof(std::max_align_t) ? std::malloc(size == 0 ? 1 : size) : std::aligned_alloc(alignment, rounded == 0 ? alignment : rounded);
@@ -88,7 +75,7 @@ inline void* allocate(std::size_t size, std::size_t alignment)
 inline void deallocate(void* memory) noexcept
 {
     if (memory != nullptr && detail::counters().on)
-        ++detail::counters().counts.deallocations;
+        ++detail::counters().deallocations;
     std::free(memory);
 }
 

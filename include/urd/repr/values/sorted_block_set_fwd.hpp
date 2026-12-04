@@ -4,6 +4,7 @@
 #pragma once
 
 #include "urd/cost.hpp"
+#include "urd/elements/less.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/registry/derived.hpp"
@@ -14,7 +15,12 @@
 
 namespace urd::repr
 {
-template<typename T, typename Compare, std::size_t Block>
+/// The elements a block holds at most, by default: blocks of this size keep an insert's shift short and a search's
+/// first step (over the blocks) small.
+inline constexpr std::size_t default_block_size = 512;
+
+/// A sorted set of T in blocks (urd/repr/values/sorted_block_set.hpp), ordered by Compare.
+template<typename T, typename Compare = urd::Less<T>, std::size_t Block = default_block_size>
 class SortedBlockSet;
 }  // namespace urd::repr
 

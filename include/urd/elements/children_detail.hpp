@@ -6,7 +6,6 @@
 #pragma once
 
 #include "urd/elements/assign.hpp"
-#include "urd/elements/children_concepts.hpp"
 #include "urd/elements/child.hpp"
 #include "urd/elements/clone.hpp"
 #include "urd/elements/concepts.hpp"
@@ -14,7 +13,7 @@
 #include "urd/elements/index.hpp"
 #include "urd/elements/keyed.hpp"
 #include "urd/elements/view.hpp"
-#include "urd/elements/walk_detail.hpp"
+#include "urd/elements/view_detail.hpp"
 #include "urd/traits.hpp"
 
 #include <boost/mp11/algorithm.hpp>

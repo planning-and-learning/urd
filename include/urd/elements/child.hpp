@@ -8,7 +8,6 @@
 
 #pragma once
 
-#include "urd/elements/child_concepts.hpp"
 #include "urd/elements/child_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/handle.hpp"

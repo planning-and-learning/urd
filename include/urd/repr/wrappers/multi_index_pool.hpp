@@ -5,6 +5,7 @@
 
 // A pool of rows with hashed non-unique indexes on sets of columns, added at run time.
 
+#include "urd/repr/wrappers/multi_index_pool_detail.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/prehashed.hpp"
 #include "urd/memory.hpp"
@@ -28,37 +29,6 @@
 
 namespace urd::repr
 {
-
-namespace detail
-{
-
-template<typename R>
-struct multi_index_write_of
-{
-    using type = void;
-};
-
-template<typename R>
-    requires requires { typename R::write_type; }
-struct multi_index_write_of<R>
-{
-    using type = typename R::write_type;
-};
-
-template<typename R>
-struct multi_index_row_builder_of
-{
-    using type = void;
-};
-
-template<typename R>
-    requires requires { typename R::row_builder_type; }
-struct multi_index_row_builder_of<R>
-{
-    using type = typename R::row_builder_type;
-};
-
-}  // namespace detail
 
 /// A multi-index container of rows (Boost.MultiIndex): the pool R is its unique index on whole rows; each index added
 /// by add_index is a hashed non-unique index on a set of columns (hashed_non_unique), whose key is those columns'
@@ -455,14 +425,3 @@ struct include<"urd/repr/wrappers/multi_index_pool.hpp">
 
 }  // namespace urd
 
-namespace urd::detail
-{
-
-/// Over its part's container for the request.
-template<typename Part, typename S>
-struct representation_of<multi_indexed_decl<Part>, S>
-{
-    using type = repr::MultiIndexPool<typename representation_of<Part, S>::type>;
-};
-
-}  // namespace urd::detail

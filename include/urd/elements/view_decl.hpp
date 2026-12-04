@@ -9,7 +9,6 @@
 #include "urd/elements/index.hpp"
 #include "urd/elements/keyed.hpp"
 #include "urd/elements/less.hpp"
-#include "urd/elements/walk_detail.hpp"
 #include "urd/memory.hpp"
 
 #include <algorithm>

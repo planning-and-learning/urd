@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "urd/repr/pools/tree_bitset_detail.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/registry/declaration.hpp"
@@ -675,15 +676,3 @@ struct include<"urd/repr/pools/tree_bitset.hpp">
 
 }  // namespace urd
 
-namespace urd::detail
-{
-
-template<bool ThreadSafe, typename S>
-struct representation_of<tree_pool_decl<true, ThreadSafe>, S>
-{
-    static_assert(std::same_as<typename S::handle_type, urd::index<typename S::element_type>>,
-                  "urd::Store: a tree pool hands out its own handles (a root and a size), not the index urd::pool<V, H> names");
-    using type = repr::TreeBitsetSet<typename S::element_type, 4, ThreadSafe>;
-};
-
-}  // namespace urd::detail

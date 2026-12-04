@@ -8,6 +8,7 @@
 // per key of its range, or slot of its capacity: words_per, urd/registry/declaration.hpp), which the benchmarks judge
 // against what is allocated (benchmarks/tools/record.py). Its declared words are urd/cost.hpp's.
 
+#include "urd/memory_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/handle.hpp"
 
@@ -139,21 +140,6 @@ struct memory_of<std::basic_string<C, Traits, Allocator>>
         return inside ? 0 : (held.capacity() + 1) * sizeof(C);
     }
 };
-
-namespace detail
-{
-
-/// The heap bytes the elements of `range` own, each its memory_usage.
-template<std::ranges::range R>
-std::size_t held_bytes(const R& range)
-{
-    std::size_t result = 0;
-    for (const auto& each : range)
-        result += memory_usage(each);
-    return result;
-}
-
-}  // namespace detail
 
 template<typename T, typename Allocator>
 struct memory_of<std::vector<T, Allocator>>

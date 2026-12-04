@@ -7,6 +7,7 @@
 // (Derived::row), and with InRows the vertices it is a neighbour of (Derived::in_row). A graph that is not partitioned
 // is one part of all its vertices. The full matrix and the rows stored once differ only in how they hold rows.
 
+#include "urd/repr/graphs/part_rows_detail.hpp"
 #include "urd/bits.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/requirements.hpp"
@@ -22,43 +23,6 @@
 #include <stdexcept>
 #include <variant>
 #include <vector>
-
-namespace urd::detail
-{
-
-/// What urd's own operations on graphs (urd/graphs.hpp) and its graphs of rows reach of a graph of rows of bits, and
-/// nothing else does: the row of a vertex in a part (bit i for the part's i-th vertex), and its in-row. The rows are
-/// the containers' own, private; this accessor is the one way to them, so that no public interface hands out bits.
-struct graph_rows
-{
-    template<typename Rows>
-    [[nodiscard]] static auto row(const Rows& rows, typename Rows::vertex_type v, std::size_t p)
-    { return rows.row(v, p); }
-
-    template<typename Rows>
-    [[nodiscard]] static auto in_row(const Rows& rows, typename Rows::vertex_type v, std::size_t p)
-    { return rows.in_row(v, p); }
-
-    /// Where part p's vertices begin, how many it has, and the sizes of all parts.
-    template<typename Rows>
-    [[nodiscard]] static std::size_t first_of(const Rows& rows, std::size_t p)
-    { return rows.first_of(p); }
-
-    template<typename Rows>
-    [[nodiscard]] static std::size_t size_of(const Rows& rows, std::size_t p)
-    { return rows.size_of(p); }
-
-    template<typename Rows>
-    [[nodiscard]] static std::vector<std::size_t> part_sizes(const Rows& rows)
-    { return rows.part_sizes(); }
-
-    /// Makes every vertex of part p adjacent to every vertex of part q, their rows filled.
-    template<typename Rows>
-    static void connect_parts(Rows& rows, std::size_t p, std::size_t q)
-    { rows.connect_parts(p, q); }
-};
-
-}  // namespace urd::detail
 
 namespace urd::repr::graphs
 {

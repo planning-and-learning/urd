@@ -5,6 +5,7 @@
 
 // A queue whose elements leave in the order it says: first in, last in, or the least by a comparator.
 
+#include "urd/repr/queues/queue_detail.hpp"
 #include "urd/elements/less.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
@@ -124,25 +125,3 @@ struct urd::include<"urd/repr/queues/queue.hpp">
 {
 };
 
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<fifo_decl, S>
-{
-    using type = repr::Fifo<typename S::element_type>;
-};
-
-template<typename S>
-struct representation_of<lifo_decl, S>
-{
-    using type = repr::Lifo<typename S::element_type>;
-};
-
-template<typename S>
-struct representation_of<heap_decl, S>
-{
-    using type = repr::Queue<typename S::element_type, repr::leaving::least, typename S::order_type>;
-};
-
-}  // namespace urd::detail

@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "urd/repr/slots/slots_detail.hpp"
+#include "urd/repr/slots/slots_fwd.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/index.hpp"
@@ -11,7 +13,6 @@
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/containers/segmented_vector.hpp"
 #include "urd/repr/containers/spin_mutex.hpp"
-#include "urd/repr/slots/slots_fwd.hpp"
 #include "urd/traits.hpp"
 
 #include <atomic>
@@ -236,23 +237,6 @@ template<>
 struct urd::include<"urd/repr/slots/slots.hpp">
 {
 };
-
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<slot_vector_decl, S>
-{
-    using type = repr::SlotVector<typename S::element_type, false, typename S::slot_key_type>;
-};
-
-template<typename S>
-struct representation_of<thread_safe_slot_vector_decl, S>
-{
-    using type = repr::SlotVector<typename S::element_type, true>;
-};
-
-}  // namespace urd::detail
 
 /// Its slots, freed ones included, the free list (keyed: the keys and the free lists' storage) and the control
 /// blocks' pool.

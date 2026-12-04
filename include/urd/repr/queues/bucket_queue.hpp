@@ -5,6 +5,7 @@
 
 // The least first, for integral priorities: a vector of elements per priority.
 
+#include "urd/repr/queues/bucket_queue_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/less.hpp"
 #include "urd/elements/requirements.hpp"
@@ -112,13 +113,3 @@ struct urd::include<"urd/repr/queues/bucket_queue.hpp">
 {
 };
 
-namespace urd::detail
-{
-
-template<typename S>
-struct representation_of<bucket_queue_decl, S>
-{
-    using type = repr::BucketQueue<typename S::element_type, typename S::order_type>;
-};
-
-}  // namespace urd::detail
