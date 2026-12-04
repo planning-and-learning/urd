@@ -5,8 +5,9 @@
 // all its fields; its cista members are its index and its fields (urd::cista_members_of); a field says what the record
 // promises of it; a key of several parts is built as a child like an index. And a child that holds its builder
 // (urd::built_child) is cleared, interned, packed, formatted and taken with the builder that holds it.
-#include "urd/elements/builder.hpp"
+#include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
+#include "urd/elements/pack.hpp"
 #include "urd/elements/clone.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/equal_to.hpp"
@@ -28,19 +29,26 @@
 #include <variant>
 #include <vector>
 
+// The forms a child of a stored record takes in these tests: all three.
+
 namespace
 {
 struct Twig
 {
     static constexpr std::string_view name = "Twig";
+    using storage = urd::interned;
 };
 
 struct Bough
 {
     static constexpr std::string_view name = "Bough";
+    using storage = urd::interned;
 };
 struct Grid;
-struct Cell;
+struct Cell
+{
+    using storage = urd::interned;
+};
 struct Trees;
 }  // namespace
 
@@ -104,7 +112,7 @@ template<>
 struct urd::builder<Twig, Trees>
 {
     urd::key<Twig> index;
-    urd::built_t<int, Trees> weight = 0;
+    int weight = 0;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>> {}; }
 };
@@ -113,10 +121,10 @@ template<>
 struct urd::builder<Bough, Trees>
 {
     urd::key<Bough> index;
-    urd::built_t<urd::index<Twig>, Trees> tip;
-    urd::built_t<urd::flat_vector<urd::index<Twig>>, Trees> twigs;
-    urd::built_t<urd::index<Twig>, Trees> spare;
-    urd::built_t<int, Trees> depth = 0;
+    urd::child<Twig, Trees> tip;
+    std::vector<urd::child<Twig, Trees>> twigs;
+    urd::child<Twig, Trees> spare;
+    int depth = 0;
 
     static constexpr auto fields() noexcept
     {
@@ -197,10 +205,10 @@ static_assert([]<typename Tip, typename Twigs, typename... Rest>(urd::Fields<Tip
               { return Twigs::template promises<urd::sorted> && Twigs::template promises<urd::unique> && !Tip::template promises<urd::sorted>; }(
                   urd::data<Bough>::fields()));
 // A record's key of several parts is built as a child, as an index is; its interned view holds that key.
-static_assert(std::same_as<urd::built_t<urd::key<Grid, Cell>, Trees>, urd::child<Cell, Trees, urd::key<Grid, Cell>>>);
-static_assert(std::same_as<urd::built_t<urd::index<Twig>, Trees>, urd::child<Twig, Trees>>);
+static_assert(std::same_as<urd::child<Cell, Trees>, urd::basic_child<Cell, Trees, urd::key<Grid, Cell>>>);
+static_assert(std::same_as<urd::child<Twig, Trees>, urd::basic_child<Twig, Trees>>);
 static_assert(std::same_as<urd::index_view<Cell, Trees>, urd::index_view<Cell, Trees, urd::key<Grid, Cell>>>);
-static_assert(urd::made_from_record<urd::data<Twig>, Trees>);
+static_assert(urd::Assigns<urd::builder<Twig, Trees>, urd::data<Twig>>);
 static_assert(std::same_as<urd::kind_of_t<BoughBuilder>, Bough> && std::same_as<urd::builder_context_t<BoughBuilder>, Trees>);
 
 TEST(Record, IsIdentifiedByAllItsFieldsWhereItNamesNone)

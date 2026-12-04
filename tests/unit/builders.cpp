@@ -1,11 +1,12 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// A builder: its record's members in another memory organization (urd/elements/builder.hpp). A node has a
+// A builder: its record's members in another memory organization (urd::builder, urd/elements/concepts.hpp). A node has a
 // leaf and a list of leaves; its builder holds each as a child, interned (its index), built (a builder of its own) or
 // a record not interned yet (both held by their handles), and reads as the node does.
-#include "urd/elements/builder.hpp"
+#include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
+#include "urd/elements/pack.hpp"
 #include "urd/elements/clone.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/content.hpp"
@@ -30,12 +31,23 @@
 #include <variant>
 #include <vector>
 
+// The forms a child of a stored record takes in these tests: all three.
+
 namespace
 {
-struct Leaf;
-struct Node;
+struct Leaf
+{
+    using storage = urd::interned;
+};
+struct Node
+{
+    using storage = urd::interned;
+};
 struct Nodes;
-struct Tagged;
+struct Tagged
+{
+    using storage = urd::interned;
+};
 struct Bin;
 struct Placed;
 struct Unplaced;
@@ -198,7 +210,7 @@ template<>
 struct urd::builder<Leaf, Nodes>
 {
     urd::key<Leaf> index;
-    urd::built_t<int, Nodes> weight = 0;
+    int weight = 0;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>> {}; }
 
@@ -209,9 +221,9 @@ template<>
 struct urd::builder<Node, Nodes>
 {
     urd::key<Node> index;
-    urd::built_t<urd::index<Leaf>, Nodes> first;
-    urd::built_t<urd::flat_vector<urd::index<Leaf>>, Nodes> rest;
-    urd::built_t<int, Nodes> depth = 0;
+    urd::child<Leaf, Nodes> first;
+    std::vector<urd::child<Leaf, Nodes>> rest;
+    int depth = 0;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"depth", &builder::depth>> {}; }
@@ -223,8 +235,8 @@ template<>
 struct urd::builder<Tagged, Nodes>
 {
     urd::key<Tagged> index;
-    urd::built_t<int, Nodes> weight = 0;
-    urd::built_t<int, Nodes> note = 0;
+    int weight = 0;
+    int note = 0;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>, urd::field<"note", &builder::note>> {}; }
 
@@ -235,8 +247,8 @@ template<>
 struct urd::builder<Placed, Nodes>
 {
     urd::key<Placed> index;
-    urd::built_t<urd::index<Bin>, Nodes> bin;
-    urd::built_t<int, Nodes> weight = 0;
+    urd::index<Bin> bin;
+    int weight = 0;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bin", &builder::bin>, urd::field<"weight", &builder::weight>> {}; }
 };
@@ -275,18 +287,11 @@ struct Nodes
     /// Its number, as a repository's: its views compare by identity (urd::HasLayers).
     [[nodiscard]] std::size_t layer() const noexcept { return 0; }
 
-    /// A builder of a leaf, shared (urd::Unpacks, urd::UnpacksRecords): of the one stored under `at`, or of a record it
-    /// does not hold; counted, the last one handed out kept weakly.
+    /// A builder of a leaf, shared (urd::Unpacks): of the one stored under `at`; counted, the last one handed out kept weakly.
     [[nodiscard]] std::shared_ptr<const urd::builder<Leaf, Nodes>> unpack(urd::index<Leaf> at) const
     {
         ++key_unpacks;
         return shared(leaves[at.value].weight);
-    }
-
-    [[nodiscard]] std::shared_ptr<const urd::builder<Leaf, Nodes>> unpack(const urd::data<Leaf>& leaf) const
-    {
-        ++record_unpacks;
-        return shared(leaf.weight);
     }
 
     [[nodiscard]] std::shared_ptr<const urd::builder<Leaf, Nodes>> shared(int weight) const
@@ -298,7 +303,6 @@ struct Nodes
     }
 
     mutable int key_unpacks = 0;
-    mutable int record_unpacks = 0;
     mutable std::weak_ptr<const urd::builder<Leaf, Nodes>> last_unpacked;
 };
 
@@ -306,7 +310,6 @@ using LeafBuilder = urd::builder<Leaf, Nodes>;
 using NodeBuilder = urd::builder<Node, Nodes>;
 
 using LeafPool = urd::Store<urd::slots<LeafBuilder>>;
-using LeafRecords = urd::Store<urd::slots<urd::data<Leaf>>>;
 
 /// The weights of a node's list, read element by element in whichever form it holds them.
 std::vector<int> weights_of(const auto& node_view)
@@ -369,19 +372,56 @@ struct urd::resolution<LeafKey>
     { return context.view(key); }
 };
 
-// A record member's built form: keys children, flat containers their std counterparts, values as they are.
-static_assert(std::same_as<urd::built_t<urd::index<Leaf>, Nodes>, urd::child<Leaf, Nodes>>);
-static_assert(std::same_as<urd::built_t<urd::flat_vector<urd::index<Leaf>>, Nodes>, urd::children<urd::index<Leaf>, Nodes>>);
-static_assert(
-    std::same_as<urd::built_t<urd::flat_optional<urd::flat_pair<urd::index<Leaf>, int>>, Nodes>, urd::optional_child<urd::flat_pair<urd::index<Leaf>, int>, Nodes>>);
-static_assert(std::same_as<urd::built_t<urd::flat_variant<urd::index<Leaf>, int>, Nodes>, urd::variant_child<Nodes, urd::index<Leaf>, int>>);
-static_assert(std::same_as<urd::built_t<urd::flat_string, Nodes>, urd::flat_string>);
+// A builder holds a stored kind's key as a child, never as a plain key, at any depth; a key of a kind no store numbers is
+// a value it holds as it is.
+static_assert(!urd::detail::holds_stored_key<urd::child<Leaf, Nodes>>());
+static_assert(!urd::detail::holds_stored_key<std::optional<std::pair<urd::child<Leaf, Nodes>, int>>>());
+static_assert(urd::detail::holds_stored_key<urd::index<Leaf>>());
+static_assert(urd::detail::holds_stored_key<std::vector<std::variant<int, urd::index<Leaf>>>>());
+// A child of an interned kind holds its key or a builder.
+static_assert(std::same_as<urd::child<Leaf, Nodes>::variant_type, std::variant<urd::key<Leaf>, urd::built_child<Leaf, Nodes>>>);
 
-// A record's list of values is written from a builder's (urd::store): the same values, in another container.
+// A record's list of values is written from a builder's (detail::store): the same values, in another container.
+// A builder's fields are written from what they take (urd::assign: in place, a list element by element, its surplus
+// erased; urd::append: one element more), and a builder from its record (urd::fill: field by field).
+TEST(Builder, AssignsItsFieldsFromWhatTheyTake)
+{
+    auto node = urd::builder<Node, Nodes> {};
+    urd::assign(node.rest, urd::flat_vector<urd::index<Leaf>> { urd::index<Leaf>(1), urd::index<Leaf>(2), urd::index<Leaf>(3) });
+    ASSERT_EQ(node.rest.size(), 3U);
+    EXPECT_EQ(std::get<urd::index<Leaf>>(node.rest[2]), urd::index<Leaf>(3));
+    urd::assign(node.rest, std::vector<urd::index<Leaf>> { urd::index<Leaf>(4) });
+    ASSERT_EQ(node.rest.size(), 1U);
+    EXPECT_EQ(std::get<urd::index<Leaf>>(node.rest[0]), urd::index<Leaf>(4));
+    urd::append(node.rest, urd::index<Leaf>(5));
+    ASSERT_EQ(node.rest.size(), 2U);
+    EXPECT_EQ(std::get<urd::index<Leaf>>(node.rest[1]), urd::index<Leaf>(5));
+
+    auto optional = std::optional<std::pair<urd::child<Leaf, Nodes>, int>> {};
+    urd::assign(optional, urd::flat_optional<urd::flat_pair<urd::index<Leaf>, int>>(urd::flat_pair<urd::index<Leaf>, int> { urd::index<Leaf>(6), 7 }));
+    ASSERT_TRUE(optional.has_value());
+    EXPECT_EQ(std::get<urd::index<Leaf>>(optional->first), urd::index<Leaf>(6));
+    EXPECT_EQ(optional->second, 7);
+
+    auto term = std::variant<urd::child<Leaf, Nodes>, int> {};
+    urd::assign(term, urd::flat_variant<urd::index<Leaf>, int>(8));  // at the record's position
+    ASSERT_EQ(term.index(), 1U);
+    EXPECT_EQ(std::get<1>(term), 8);
+    urd::assign(term, urd::index<Leaf>(9));  // into the alternative that takes it
+    ASSERT_EQ(term.index(), 0U);
+    EXPECT_EQ(std::get<urd::index<Leaf>>(std::get<0>(term)), urd::index<Leaf>(9));
+
+    auto filled = urd::builder<Node, Nodes> {};
+    urd::fill(filled, urd::data<Node>(urd::index<Leaf>(1), urd::flat_vector<urd::index<Leaf>> { urd::index<Leaf>(2) }, 4));
+    EXPECT_EQ(std::get<urd::index<Leaf>>(filled.first), urd::index<Leaf>(1));
+    ASSERT_EQ(filled.rest.size(), 1U);
+    EXPECT_EQ(filled.depth, 4);
+}
+
 TEST(Builder, StoresAListOfValuesFromAnotherContainer)
 {
     auto stored = urd::flat_vector<int> {};
-    urd::store(stored, std::vector<int> { 1, 2, 3 });
+    urd::detail::store(stored, std::vector<int> { 1, 2, 3 });
     EXPECT_EQ(stored.size(), 3U);
     EXPECT_EQ(stored[2], 3);
 }
@@ -393,29 +433,24 @@ struct Label  // a key of no record: a value
 };
 }  // namespace
 
-static_assert(std::same_as<urd::built_t<urd::index<Label>, Nodes>, urd::index<Label>>);
-static_assert(std::same_as<urd::built_t<urd::data<Leaf>, Nodes>, urd::builder<Leaf, Nodes>>);
-static_assert(std::same_as<urd::built_t<urd::index_variant<boost::mp11::mp_list<Leaf>>, Nodes>, urd::variant_child<Nodes, urd::index<Leaf>>>);
+static_assert(!urd::detail::holds_stored_key<urd::index<Label>>());  // a key of a kind no store numbers: a value
+static_assert(std::same_as<urd::child_variant<boost::mp11::mp_list<Leaf>, Nodes>, std::variant<urd::child<Leaf, Nodes>>>);
 
 TEST(Builder, ReadsItsChildrenInEachForm)
 {
     auto nodes = Nodes {};
     nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
-    auto records = LeafRecords {};
-    auto leaf_record = records.make_handle();
-    leaf_record->weight = 11;
 
     auto pool = LeafPool {};
     auto node = NodeBuilder {};
     node.first = urd::index<Leaf>(0);
     urd::builder_of(node.rest.emplace_back(), pool).weight = 7;
     node.rest.emplace_back(urd::index<Leaf>(0));
-    node.rest.emplace_back(std::in_place_index<2>, std::move(leaf_record));
 
     const auto view = urd::resolve(node, nodes);
     static_assert(std::same_as<decltype(view), const urd::borrowed_view<Node, Nodes, NodeBuilder>>);
     EXPECT_EQ(weight_of(view.first()), 3);
-    EXPECT_EQ(weights_of(view), (std::vector<int> { 7, 3, 11 }));
+    EXPECT_EQ(weights_of(view), (std::vector<int> { 7, 3 }));
 
     // A record's member reads as a view of its kind, a builder's as a child view (of the views of its forms): both read
     // as a Leaf (urd::ReadsAs); the builder view itself is a view of a Node.
@@ -424,45 +459,40 @@ TEST(Builder, ReadsItsChildrenInEachForm)
     static_assert(!urd::ViewOf<decltype(view.first()), Leaf>);
     static_assert(urd::ViewOf<decltype(view), Node> && !urd::ReadsAs<decltype(view), Leaf>);
 
-    // A child copied from a reading: an interned one as it is; a built or held one is its holder's, not copied.
+    // A child copied from a reading: an interned one as it is; a built one is its holder's, not copied.
     auto copied = urd::child<Leaf, Nodes> {};
     urd::copy_child(copied, view.first());
     EXPECT_EQ(weight_of(urd::resolve(std::as_const(copied), nodes)), 3);
     EXPECT_THROW(urd::copy_child(copied, urd::resolve(std::as_const(node.rest[0]), nodes)), std::bad_variant_access);
-    EXPECT_THROW(urd::copy_child(copied, urd::resolve(std::as_const(node.rest[2]), nodes)), std::bad_variant_access);
 
-    // A reading's interned view: an interned one's, else none (a built or held record has no key).
+    // A reading's interned view: an interned one's, else none (a built record has no key).
     EXPECT_EQ(urd::interned_view(view.first()).index(), urd::index<Leaf>(0));
     EXPECT_THROW((void) urd::interned_view(urd::resolve(std::as_const(node.rest[0]), nodes)), std::bad_variant_access);
 
     // A reading is the interned record only where it is interned: a built one of the same weight is another record.
     EXPECT_TRUE(urd::is_interned_as(view.first(), nodes.view(urd::index<Leaf>(0))));
     EXPECT_TRUE(urd::is_interned_as(nodes.view(urd::index<Leaf>(0)), nodes.view(urd::index<Leaf>(0))));
-    EXPECT_FALSE(urd::is_interned_as(urd::resolve(std::as_const(node.rest[2]), nodes), nodes.view(urd::index<Leaf>(0))));
 }
 
 TEST(ChildView, ReadsEachFormWithItsKindsGettersAndComparesAsItsForm)
 {
     auto nodes = Nodes {};
     nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
-    auto records = LeafRecords {};
-    auto leaf_record = records.make_handle();
-    leaf_record->weight = 11;
 
     auto pool = LeafPool {};
     auto node = NodeBuilder {};
     node.first = urd::index<Leaf>(0);
     urd::builder_of(node.rest.emplace_back(), pool).weight = 7;
     node.rest.emplace_back(urd::index<Leaf>(0));
-    node.rest.emplace_back(std::in_place_index<2>, std::move(leaf_record));
     const auto view = urd::resolve(node, nodes);
 
-    // A builder's child reads as a child view, with the kind's getters whatever its form: built, interned, held.
+    // A builder's child reads as a child view, with the kind's getters whatever it holds: a builder or a key.
     static_assert(urd::ChildView<decltype(view.first())>);
+    static_assert(std::same_as<decltype(view.first()), urd::child_view<Leaf, Nodes, urd::key<Leaf>>>);  // its kind, context, key
     auto weights = std::vector<int> {};
     for (const auto leaf : view.rest())
         weights.push_back(leaf.weight());
-    EXPECT_EQ(weights, (std::vector<int> { 7, 3, 11 }));
+    EXPECT_EQ(weights, (std::vector<int> { 7, 3 }));
     EXPECT_EQ(view.first().weight(), 3);
 
     // It compares as the view of its form: two readings of one interned leaf are equal; a built leaf is another reading,
@@ -475,25 +505,21 @@ TEST(ChildView, ReadsEachFormWithItsKindsGettersAndComparesAsItsForm)
     EXPECT_EQ(urd::built_view(urd::resolve(std::as_const(node.rest[0]), nodes)).weight(), 7);
 }
 
-// A child view unpacked: its built form the builder itself, its interned and held forms the builder their context unpacks
-// them into, kept while a copy of the view lives.
+// A child view unpacked: a built one the builder itself, an interned one the builder its context unpacks it into, kept
+// while a copy of the view lives.
 TEST(ChildView, UnpacksEachFormThroughItsContext)
 {
     auto nodes = Nodes {};
     nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
-    auto records = LeafRecords {};
-    auto leaf_record = records.make_handle();
-    leaf_record->weight = 11;
 
     auto pool = LeafPool {};
     auto node = NodeBuilder {};
     urd::builder_of(node.rest.emplace_back(), pool).weight = 7;
     node.rest.emplace_back(urd::index<Leaf>(0));
-    node.rest.emplace_back(std::in_place_index<2>, std::move(leaf_record));
 
     const auto built = urd::unpacked(urd::resolve(std::as_const(node.rest[0]), nodes));
     EXPECT_EQ(&urd::record(built), &urd::built(node.rest[0]));
-    EXPECT_EQ(nodes.key_unpacks + nodes.record_unpacks, 0);
+    EXPECT_EQ(nodes.key_unpacks, 0);
 
     {
         auto interned = std::optional(urd::unpacked(urd::resolve(std::as_const(node.rest[1]), nodes)));
@@ -505,22 +531,14 @@ TEST(ChildView, UnpacksEachFormThroughItsContext)
         EXPECT_EQ(copy.weight(), 3);
     }
     EXPECT_TRUE(nodes.last_unpacked.expired());
-
-    const auto held = urd::unpacked(urd::resolve(std::as_const(node.rest[2]), nodes));
-    EXPECT_EQ(nodes.record_unpacks, 1);
-    EXPECT_EQ(nodes.key_unpacks, 1);
-    EXPECT_EQ(held.weight(), 11);
 }
 
-// A child view packed: the record of the form it holds, its own: a built one its builder packed (its index the
-// builder's), an interned one its stored record read out (its index the key), a held one a copy of its record.
+// A child view packed: the record of what it holds, its own: a built one its builder packed (its index the builder's),
+// an interned one its stored record read out (its index the key).
 TEST(ChildView, PacksTheRecordOfEachForm)
 {
     auto nodes = Nodes {};
     nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
-    auto records = LeafRecords {};
-    auto leaf_record = records.make_handle();
-    leaf_record->weight = 11;
 
     auto pool = LeafPool {};
     auto node = NodeBuilder {};
@@ -528,7 +546,6 @@ TEST(ChildView, PacksTheRecordOfEachForm)
     built.weight = 7;
     built.index = urd::index<Leaf>(4);
     node.rest.emplace_back(urd::index<Leaf>(0));
-    node.rest.emplace_back(std::in_place_index<2>, std::move(leaf_record));
 
     static_assert(urd::Packable<decltype(urd::resolve(std::as_const(node.rest[0]), nodes))>);
 
@@ -540,10 +557,6 @@ TEST(ChildView, PacksTheRecordOfEachForm)
     const auto packed_interned = urd::pack(urd::resolve(std::as_const(node.rest[1]), nodes));
     EXPECT_EQ(packed_interned.weight, 3);
     EXPECT_EQ(packed_interned.index, urd::index<Leaf>(0));
-
-    const auto packed_held = urd::pack(urd::resolve(std::as_const(node.rest[2]), nodes));
-    EXPECT_EQ(packed_held.weight, 11);
-    EXPECT_NE(&packed_held, &*std::get<2>(node.rest[2]));
 }
 
 TEST(ChildView, AChildRangeIsAsCapableAsItsFormsRanges)
@@ -701,7 +714,7 @@ TEST(Builder, AChildIsBuiltFromAStorageOfItsKind)
 TEST(Builder, AVariantMembersAlternativeIsBuiltFromAStorageOfItsKind)
 {
     auto storage = LeafStorage {};
-    auto term = urd::built_t<urd::flat_variant<int, urd::index<Leaf>>, Nodes> {};
+    auto term = std::variant<int, urd::child<Leaf, Nodes>> {};
     ASSERT_EQ(term.index(), 0U);
     urd::builder_of<Leaf>(term, storage).weight = 5;
     ASSERT_EQ(term.index(), 1U);
@@ -714,14 +727,10 @@ TEST(Builder, InternsItsChildrenFirst)
 {
     auto nodes = Nodes {};
     nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
-    auto records = LeafRecords {};
-    auto leaf_record = records.make_handle();
-    leaf_record->weight = 11;
     auto pool = LeafPool {};
     auto node = NodeBuilder {};
     node.first = urd::index<Leaf>(0);
     urd::builder_of(node.rest.emplace_back(), pool).weight = 7;
-    node.rest.emplace_back(std::in_place_index<2>, std::move(leaf_record));
     node.rest.emplace_back(urd::index<Leaf>(0));
     node.depth = 2;
 
@@ -731,10 +740,9 @@ TEST(Builder, InternsItsChildrenFirst)
     ASSERT_EQ(at, urd::index<Node>(0));
     const auto& interned = stored[0];
     EXPECT_EQ(interned.first, urd::index<Leaf>(0));
-    ASSERT_EQ(interned.rest.size(), 3U);
+    ASSERT_EQ(interned.rest.size(), 2U);
     EXPECT_EQ(nodes.leaves[interned.rest[0].value].weight, 7);
-    EXPECT_EQ(nodes.leaves[interned.rest[1].value].weight, 11);
-    EXPECT_EQ(interned.rest[2], urd::index<Leaf>(0));
+    EXPECT_EQ(interned.rest[1], urd::index<Leaf>(0));
     EXPECT_EQ(interned.depth, 2);
 }
 
@@ -854,8 +862,8 @@ TEST(Builder, AChildOwnsNoMemoryOfItsOwn)
     EXPECT_GE(urd::memory_usage(text), 200U);
 }
 
-// A child may own its record on the heap (urd::make_owned: where no pool is at hand, as a builder made in Python): the
-// handle owns what its record owns, and is cloned onto the heap.
+// A child may own its builder on the heap (urd::make_owned: where no pool is at hand, as a builder made in Python): the
+// handle owns what its builder owns, and is cloned onto the heap.
 TEST(Builder, AnOwnedChildOwnsItsRecord)
 {
     auto node = NodeBuilder {};
@@ -899,84 +907,6 @@ TEST(Builder, AKeyedHandleGoesBackUnderItsKey)
     EXPECT_EQ(again->uses, 1);  // as it was given back
 }
 
-namespace
-{
-struct Crate;
-struct Shelf;
-}  // namespace
-
-/// A leaf read through a shelf, which keeps its leaves' records in a pool of its own.
-template<>
-struct urd::builder<Leaf, Shelf>
-{
-    urd::key<Leaf> index;
-    int weight = 0;
-
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>> {}; }
-};
-
-/// A crate's leaf is built as the leaf's builder, held in place: its record holds only the leaf's key, which the shelf
-/// reads into it (made only through its context).
-template<>
-struct urd::built_form<urd::key<Leaf>, Shelf>
-{
-    using type = urd::builder<Leaf, Shelf>;
-};
-
-template<>
-struct urd::data<Crate>
-{
-    urd::key<Leaf> leaf;
-    int count = 0;
-
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"leaf", &data::leaf>, urd::field<"count", &data::count>> {}; }
-};
-
-template<>
-struct urd::builder<Crate, Shelf>
-{
-    urd::built_t<urd::key<Leaf>, Shelf> leaf;
-    urd::built_t<int, Shelf> count = 0;
-
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"leaf", &builder::leaf>, urd::field<"count", &builder::count>> {}; }
-};
-
-namespace
-{
-/// Leaves by their keys, each read into a builder in place (urd::UnpacksBuilt); counted.
-struct Shelf
-{
-    std::vector<urd::data<Leaf>> leaves;
-
-    void unpack_built(urd::key<Leaf> at, urd::builder<Leaf, Shelf>& built) const
-    {
-        ++unpacks;
-        built.weight = leaves[at.value].weight;
-    }
-
-    mutable int unpacks = 0;
-};
-}  // namespace
-
-// A builder held in place, of a record whose record holds only its key, is built from that key as its context reads the
-// record into it (urd::UnpacksBuilt); the other fields as they are.
-TEST(Builder, IsBuiltInPlaceFromAKeyItsContextUnpacks)
-{
-    static_assert(urd::UnpacksBuilt<Shelf, urd::key<Leaf>, urd::builder<Leaf, Shelf>>);
-    auto shelf = Shelf {};
-    shelf.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
-    shelf.leaves.push_back(stored_leaf(urd::index<Leaf>(1), 5));
-    auto record = urd::data<Crate> {};
-    record.leaf = urd::key<Leaf>(1);
-    record.count = 2;
-
-    auto crate = urd::builder<Crate, Shelf> {};
-    urd::build_from(urd::borrowed_view<Crate, Shelf> { &record, &shelf }, crate);
-    EXPECT_EQ(crate.leaf.weight, 5);
-    EXPECT_EQ(crate.count, 2);
-    EXPECT_EQ(shelf.unpacks, 1);
-}
-
 // A builder is filled from a record read through its context, each child as the view f gives (here: as it is), and is
 // cleared for reuse.
 TEST(Builder, IsBuiltFromARecordAndClearedForReuse)
@@ -1014,7 +944,7 @@ TEST(Builder, MapsVariantsInsideVectorsBothWays)
     terms.push_back(Term { 7 });
 
     auto built = std::vector<BuiltTerm> {};
-    urd::build_member(built, terms, nodes);
+    urd::assign(built, terms);
     ASSERT_EQ(built.size(), 2U);
     EXPECT_EQ(weight_of(urd::resolve(std::get<0>(built[0]), nodes)), 3);
     EXPECT_EQ(std::get<1>(built[1]), 7);
@@ -1022,7 +952,10 @@ TEST(Builder, MapsVariantsInsideVectorsBothWays)
 
 namespace
 {
-struct Wide;
+struct Wide
+{
+    using storage = urd::interned;
+};
 
 /// A plain value of its own type at each position N.
 template<std::size_t N>
@@ -1040,10 +973,12 @@ template<std::size_t... N>
 struct WideTermOf<std::index_sequence<N...>>
 {
     using type = urd::flat_variant<urd::index<Leaf>, Alternative<N>...>;
+    using built = std::variant<urd::child<Leaf, Nodes>, Alternative<N>...>;
 };
 
-/// A variant of 40 alternatives: a leaf, then 39 plain values.
+/// A variant of 40 alternatives: a leaf, then 39 plain values; and its builder's counterpart (the leaf a child).
 using WideTerm = WideTermOf<std::make_index_sequence<39>>::type;
+using WideBuilt = WideTermOf<std::make_index_sequence<39>>::built;
 }  // namespace
 
 template<>
@@ -1071,7 +1006,7 @@ template<>
 struct urd::builder<Wide, Nodes>
 {
     urd::key<Wide> index;
-    urd::built_t<WideTerm, Nodes> term;
+    WideBuilt term;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"term", &builder::term>> {}; }
 };
@@ -1083,17 +1018,17 @@ TEST(Builder, MapsAVariantOfManyAlternativesBothWays)
     auto nodes = Nodes {};
     nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
 
-    auto built = urd::built_t<WideTerm, Nodes> {};
-    urd::build_member(built, WideTerm { Alternative<38> { 5 } }, nodes);
+    auto built = WideBuilt {};
+    urd::assign(built, WideTerm { Alternative<38> { 5 } });
     ASSERT_EQ(built.index(), 39U);
     EXPECT_EQ(std::get<39>(built).value, 5);
-    urd::build_member(built, WideTerm { urd::index<Leaf>(0) }, nodes);
+    urd::assign(built, WideTerm { urd::index<Leaf>(0) });
     ASSERT_EQ(built.index(), 0U);
     EXPECT_EQ(weight_of(urd::resolve(std::get<0>(built), nodes)), 3);
 
     auto wide = urd::builder<Wide, Nodes> {};
     auto scratch = urd::data<Wide> {};
-    // An interned leaf keeps its key; a leaf built or held in place would be interned (here: at 1).
+    // An interned leaf keeps its key; a built leaf would be interned (here: at 1).
     const auto key = []<typename C>(const C& child) -> urd::index<Leaf>
     {
         if constexpr (std::same_as<C, urd::index<Leaf>>)
@@ -1109,8 +1044,8 @@ TEST(Builder, MapsAVariantOfManyAlternativesBothWays)
     EXPECT_EQ(cista::get<urd::index<Leaf>>(scratch.term), urd::index<Leaf>(0));
 }
 
-// A builder that holds a built or held child (its child owns its record by a unique handle) is copied deeply, by
-// urd::clone as by its copy constructor: each built or held child into a slot of its own of the same pool, interned
+// A builder that holds a built child (its child owns its builder by a unique handle) is copied deeply, by urd::clone as
+// by its copy constructor: each built child into a slot of its own of the same pool, interned
 // children and values as they are.
 TEST(Builder, IsClonedWithItsChildren)
 {
@@ -1119,28 +1054,22 @@ TEST(Builder, IsClonedWithItsChildren)
 
     auto nodes = Nodes {};
     nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
-    auto records = LeafRecords {};
-    auto leaf_record = records.make_handle();
-    leaf_record->weight = 11;
     auto pool = LeafPool {};
     auto node = NodeBuilder {};
     node.first = urd::index<Leaf>(0);
     urd::builder_of(node.rest.emplace_back(), pool).weight = 7;
     node.rest.emplace_back(urd::index<Leaf>(0));
-    node.rest.emplace_back(std::in_place_index<2>, std::move(leaf_record));
     node.depth = 2;
 
     auto copy = urd::clone(node);
-    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 7, 3, 11 }));
+    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 7, 3 }));
     EXPECT_EQ(weight_of(urd::resolve(std::as_const(copy.first), nodes)), 3);
     EXPECT_EQ(copy.depth, 2);
-    // The built and the held child each have a record of their own, in the same pool.
+    // The built child has a builder of its own, in the same pool.
     EXPECT_NE(std::get<1>(copy.rest[0]).get(), std::get<1>(node.rest[0]).get());
-    EXPECT_NE(std::get<2>(copy.rest[2]).get(), std::get<2>(node.rest[2]).get());
     std::get<1>(copy.rest[0])->weight = 8;
-    std::get<2>(copy.rest[2])->weight = 12;
-    EXPECT_EQ(weights_of(urd::resolve(node, nodes)), (std::vector<int> { 7, 3, 11 }));
-    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 8, 3, 12 }));
+    EXPECT_EQ(weights_of(urd::resolve(node, nodes)), (std::vector<int> { 7, 3 }));
+    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 8, 3 }));
 
     // A cloned slot goes back to its pool with its copy.
     const auto* cloned = std::get<1>(copy.rest[0]).get();
@@ -1153,7 +1082,7 @@ TEST(Builder, IsClonedWithItsChildren)
     EXPECT_THROW((void) urd::clone(two), std::logic_error);
 }
 
-// Assigned (urd::clone_into), a builder is copied into what it holds: its built and held children's records copied in
+// Assigned (urd::clone_into), a builder is copied into what it holds: its built children's builders copied in
 // place, a child it lacks drawn from the source's pool, one it has beyond the source's given back; once it has grown,
 // copying allocates nothing.
 TEST(Builder, IsAssignedIntoWhatItHolds)
@@ -1162,20 +1091,16 @@ TEST(Builder, IsAssignedIntoWhatItHolds)
         GTEST_SKIP() << "allocations are not counted under ThreadSanitizer";
     auto nodes = Nodes {};
     nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
-    auto records = LeafRecords {};
     auto pool = LeafPool {};
     auto node = NodeBuilder {};
     node.first = urd::index<Leaf>(0);
     urd::builder_of(node.rest.emplace_back(), pool).weight = 7;
     node.rest.emplace_back(urd::index<Leaf>(0));
-    auto held = records.make_handle();
-    held->weight = 11;
-    node.rest.emplace_back(std::in_place_index<2>, std::move(held));
     node.depth = 2;
 
     auto copy = NodeBuilder {};
     copy = node;
-    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 7, 3, 11 }));
+    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 7, 3 }));
     const auto* built = std::get<1>(copy.rest[0]).get();
     EXPECT_NE(built, std::get<1>(node.rest[0]).get());
 
@@ -1188,20 +1113,23 @@ TEST(Builder, IsAssignedIntoWhatItHolds)
     }
     EXPECT_EQ(urd::testing::counts().allocations, 0);
     EXPECT_EQ(std::get<1>(copy.rest[0]).get(), built);
-    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 8, 3, 11 }));
+    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 8, 3 }));
     EXPECT_EQ(copy.depth, 3);
 
     // A shorter source: the child beyond it goes back to its pool.
     node.rest.pop_back();
     copy = node;
-    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 8, 3 }));
+    EXPECT_EQ(weights_of(urd::resolve(copy, nodes)), (std::vector<int> { 8 }));
 }
 
 namespace
 {
 /// A record whose values are children or plain values by their position (urd::element_children): even positions name
 /// leaves of Nodes, odd ones are plain numbers.
-struct Mixed;
+struct Mixed
+{
+    using storage = urd::interned;
+};
 }  // namespace
 
 template<>
@@ -1243,7 +1171,7 @@ template<>
 struct urd::builder<Mixed, Nodes>
 {
     urd::key<Mixed> index;
-    urd::built_t<urd::flat_vector<std::uint32_t>, Nodes> values;
+    std::vector<std::uint32_t> values;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &builder::values>> {}; }
 

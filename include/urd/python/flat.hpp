@@ -24,6 +24,7 @@
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/variant.h>
+#include <nanobind/stl/vector.h>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -37,13 +38,6 @@ struct type_caster<::cista::basic_vector<Type, Ptr, IndexPointers, TemplateSizeT
 {
 };
 
-/// A builder's list of plain values (urd::children of elements built as themselves: numbers, value structs), the built
-/// form of a flat_vector of them: a list.
-template<typename M, typename C>
-    requires std::same_as<urd::built_t<M, C>, M>
-struct type_caster<urd::children<M, C>> : list_caster<urd::children<M, C>, M>
-{
-};
 
 // Taken From nanobind/stl/string.h
 template<typename Ptr>

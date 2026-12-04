@@ -16,7 +16,10 @@
 
 namespace
 {
-struct Bare;
+struct Bare
+{
+    using storage = urd::interned;
+};
 }  // namespace
 
 #if URD_CASE == 1  // a record that is not Serializable (no cista_members()): urd::resolve views none (resolution<data<T>>)

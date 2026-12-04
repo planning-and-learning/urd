@@ -3,11 +3,11 @@
 
 #pragma once
 // urd::clone: a deep copy of a builder (or a record), its children with it; urd::clone_into: the same copy into an
-// existing one, reusing what it holds. A built or held child is owned by its handle (a std::unique_ptr); clone copies it
+// existing one, reusing what it holds. A child's builder is owned by its handle (a std::unique_ptr); clone copies it
 // into a slot of its own of the same pool, and the builder's other members as they are. A child's copy constructor and
-// copy assignment are these (urd/elements/builder.hpp), so a builder is copied as its members are: assigned, it copies
+// copy assignment are these (urd/elements/child.hpp), so a builder is copied as its members are: assigned, it copies
 // into what it holds, allocating nothing once it has grown and its pools have slots.
-#include "urd/elements/builder.hpp"
+#include "urd/elements/child.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/flat.hpp"
 #include "urd/elements/handle.hpp"
@@ -53,6 +53,8 @@ consteval bool copied()
         return detail::copied<std::remove_cvref_t<decltype(*std::declval<const V&>())>>();
     else if constexpr (pair_value<V>)
         return detail::copied<typename V::first_type>() && detail::copied<typename V::second_type>();
+    else if constexpr (Child<V>)
+        return detail::alternatives_copied(std::type_identity<typename V::variant_type> {});  // its forms, not its arguments
     else if constexpr (StdVariant<V> || FlatVariant<V>)
         return detail::alternatives_copied(std::type_identity<V> {});
     else if constexpr (Record<V> || Builder<V>)
@@ -71,56 +73,68 @@ concept CopiedAsIs = detail::copied<V>();
 template<typename T, typename C, typename R>
 owning_view<T, C, R> clone(const borrowed_view<T, C, R>& view);
 
-/// A deep copy: a value that is copied as it is (CopiedAsIs: an interned child, a key, a builder or a record of
-/// copyable members) copied; a builder or a record that is not, field by field (its index as it is); std's and the
-/// flat containers of what is not, element by element; a variant (a child: its form kept) its alternative cloned.
-template<typename V>
-V clone(const V& value)
+namespace detail
 {
-    if constexpr (CopiedAsIs<V>)
+/// clone's walk: a value that is copied as it is (CopiedAsIs: an interned child, a key, a builder or a record of copyable
+/// members) copied; a handle the copy `draw` makes of it (a function of the handle); a builder or a record that is not,
+/// field by field (its index as it is); std's and the flat containers of what is not, element by element; a variant (a
+/// child: its form kept) its alternative cloned.
+template<typename V, typename Draw>
+V clone_walk(const V& value, const Draw& draw)
+{
+    if constexpr (Handle<V>)
+        return draw(value);
+    else if constexpr (CopiedAsIs<V>)
         return value;
     else if constexpr (Record<V> || Builder<V>)
     {
         auto result = V();
         if constexpr (HoldsIndex<V>)
             result.index = value.index;
-        for_each_field<V>([&]<typename F>() { result.*F::member = urd::clone(value.*F::member); });
+        for_each_field<V>([&]<typename F>() { result.*F::member = detail::clone_walk(value.*F::member, draw); });
         return result;
     }
-    else if constexpr (detail::StdVector<V> || FlatVector<V>)
+    else if constexpr (StdVector<V> || FlatVector<V>)
     {
         auto result = V();
         result.reserve(value.size());
         for (const auto& element : value)
-            result.emplace_back(urd::clone(element));
+            result.emplace_back(detail::clone_walk(element, draw));
         return result;
     }
-    else if constexpr (detail::StdOptional<V> || FlatOptional<V>)
+    else if constexpr (StdOptional<V> || FlatOptional<V>)
     {
         if (!value.has_value())
             return V();
-        return V(urd::clone(*value));
+        return V(detail::clone_walk(*value, draw));
     }
     else if constexpr (pair_value<V>)
-        return V { urd::clone(value.first), urd::clone(value.second) };
-    else if constexpr (detail::StdVariant<V>)
-        return std::visit([]<typename A>(const A& alternative) { return V(std::in_place_type<A>, urd::clone(alternative)); }, value);
+        return V { detail::clone_walk(value.first, draw), detail::clone_walk(value.second, draw) };
+    else if constexpr (StdVariant<V>)
+        return std::visit([&]<typename A>(const A& alternative) { return V(std::in_place_type<A>, detail::clone_walk(alternative, draw)); }, value);
     else if constexpr (FlatVariant<V>)
-        return value.apply([](const auto& alternative) { return V(urd::clone(alternative)); });
+        return value.apply([&](const auto& alternative) { return V(detail::clone_walk(alternative, draw)); });
     else
         static_assert(false, "urd::clone: a value is copied as it is, or cloned member by member (a record, a builder, a container, a handle)");
 }
+}  // namespace detail
 
-/// A held record copied into the record `into` holds (in place: urd::clone_into), or, where `into` holds none, a clone of
-/// it drawn from the source's Store (urd::clone); none where `from` holds none (`into`'s record back to its Store).
+/// A deep copy (detail::clone_walk), each child's builder copied into a slot of its own of the same pool (urd::clone
+/// of its handle).
+template<typename V>
+V clone(const V& value)
+{ return detail::clone_walk(value, [](const auto& held) { return urd::clone(held); }); }
+
+/// A handle's builder copied into the one `into` holds (in place: urd::clone_into), or, where `into` holds none, a clone
+/// of it drawn from the source's Store (urd::clone); none where `from` holds none (`into`'s builder back to its Store).
 template<typename R>
 void clone_into(const handle<R>& from, handle<R>& into);
 
 /// A deep copy of `from` into `into`, reusing what `into` holds: as clone copies (CopiedAsIs: assigned, a container's
 /// capacity kept), a record or a builder field by field (its index as it is), a container element by element (those
-/// `into` has copied into in place, the rest cloned, its surplus erased: a held record back to its Store), an optional or
+/// `into` has copied into in place, the rest cloned, its surplus erased: a builder back to its Store), an optional or
 /// a variant into the value it holds where it is of the same alternative (cloned otherwise). Where `into` has grown to
-/// `from`'s shape and its held records come from Stores of slots, copying allocates nothing.
+/// `from`'s shape and its builders come from Stores of slots, copying allocates nothing.
 template<typename V>
 void clone_into(const V& from, V& into)
 {
@@ -188,6 +202,9 @@ void clone_into(const handle<R>& from, handle<R>& into)
 template<typename R>
 handle<R> clone(const handle<R>& held)
 {
+    // An empty handle (a builder-only kind's child, not filled yet) copies as an empty one.
+    if (held == nullptr)
+        return {};
     const auto& release = held.get_deleter();
     if (release.acquire == nullptr)
         throw std::logic_error("urd::clone: a handle of a Store of keyed slots is not cloned (its slot is drawn under a key)");
@@ -196,6 +213,32 @@ handle<R> clone(const handle<R>& held)
     auto result = handle<R>(record, urd::release { release.store, slot, release.give_back, release.acquire });
     urd::clone_into(*held, *result);  // into the slot's record: its buffers kept
     return result;
+}
+
+/// A deep copy whose builders are drawn from `storage` (a storage that checks out builders of their kinds: another
+/// context's pools of the same type), not from the pools the source's come from: what moves a builder to pools that outlive the source's (a worker's result kept by its caller). A built
+/// child of a kind the storage does not pool is std::invalid_argument (an empty one stays empty). Everything else as
+/// clone copies it.
+template<typename T, typename C, typename Storage>
+handle<builder<T, C>> clone(const handle<builder<T, C>>& held, Storage& storage);
+
+template<typename V, typename Storage>
+V clone(const V& value, Storage& storage)
+{ return detail::clone_walk(value, [&](const auto& held) { return urd::clone(held, storage); }); }
+
+template<typename T, typename C, typename Storage>
+handle<builder<T, C>> clone(const handle<builder<T, C>>& held, Storage& storage)
+{
+    if (held == nullptr)
+        return {};
+    if constexpr (ChecksOutBuilders<Storage, T, C>)
+    {
+        auto result = storage.template checkout<T>();
+        *result = urd::clone(*held, storage);
+        return result;
+    }
+    else
+        throw std::invalid_argument("urd::clone: a built child of a kind the storage does not pool (it would stay in the source's pool)");
 }
 
 template<typename T, typename C, typename R>

@@ -6,8 +6,8 @@
 // urd::clone copies a builder: where the target sees the record's context (to.sees(source): a key there names the same
 // record), its key as it is; otherwise each child copied first (through the fields, as build_from builds them), the
 // values as they are, and the record interned into the target. Included only by the sources that copy.
-#include "urd/elements/builder.hpp"
 #include "urd/elements/children.hpp"
+#include "urd/elements/pack.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/elements/view.hpp"
 

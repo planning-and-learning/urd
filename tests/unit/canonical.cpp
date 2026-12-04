@@ -18,7 +18,10 @@
 
 namespace urd::tests
 {
-struct CanonicalizationTestTag;
+struct CanonicalizationTestTag
+{
+    using storage = urd::interned;
+};
 using Tag = CanonicalizationTestTag;
 }  // namespace urd::tests
 
@@ -44,7 +47,10 @@ struct urd::data<urd::tests::CanonicalizationTestTag>
 
 namespace urd::tests
 {
-struct CanonicalizationSetsTag;
+struct CanonicalizationSetsTag
+{
+    using storage = urd::interned;
+};
 }  // namespace urd::tests
 
 /// A record that holds one list as a set, one as a bag, and one in the order it was given.
@@ -81,7 +87,10 @@ struct urd::data<urd::tests::CanonicalizationSetsTag>
 
 namespace urd::tests
 {
-struct CanonicalizationNestedTag;
+struct CanonicalizationNestedTag
+{
+    using storage = urd::interned;
+};
 }  // namespace urd::tests
 
 /// A record that holds a record of sets in place.

@@ -15,8 +15,7 @@
 
 #include "urd/bits.hpp"
 #include "urd/cost.hpp"
-#include "urd/elements/builder.hpp"
-#include "urd/elements/child_view.hpp"
+#include "urd/elements/child.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/data.hpp"
 #include "urd/elements/flat.hpp"
@@ -295,10 +294,10 @@ struct fmt::formatter<V> : urd::detail::view_formatter<V>
 };
 
 /// A child view is written as the view of the form it holds.
-template<typename T, typename... Vs>
-struct fmt::formatter<urd::child_view<T, Vs...>> : fmt::formatter<std::string_view>
+template<typename T, typename C, typename K>
+struct fmt::formatter<urd::child_view<T, C, K>> : fmt::formatter<std::string_view>
 {
-    auto format(const urd::child_view<T, Vs...>& view, fmt::format_context& context) const
+    auto format(const urd::child_view<T, C, K>& view, fmt::format_context& context) const
     {
         return std::visit([&context](const auto& form) { return fmt::format_to(context.out(), "{}", form); }, view.form());
     }

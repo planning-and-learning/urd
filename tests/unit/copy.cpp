@@ -6,7 +6,7 @@
 // layer (a sibling) is copied, its children first, into the target.
 #include "urd/elements/copy.hpp"
 
-#include "urd/elements/builder.hpp"
+#include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
 #include "urd/elements/flat.hpp"
 #include "urd/elements/view.hpp"
@@ -21,18 +21,15 @@
 
 namespace
 {
-struct Leaf;
-struct Node;
-struct Pin;
-class Layer;
-
-/// A key of its own for a leaf (as a row's is its pool and its id), held as it is by a pin's builder.
-struct LeafKey
+struct Leaf
 {
-    urd::index<Leaf> leaf;
-
-    friend bool operator==(const LeafKey&, const LeafKey&) = default;
+    using storage = urd::interned;
 };
+struct Node
+{
+    using storage = urd::interned;
+};
+class Layer;
 }  // namespace
 
 template<>
@@ -89,35 +86,10 @@ struct urd::data<Node>
 };
 
 template<>
-struct urd::data<Pin>
-{
-    urd::key<Pin> index;
-    LeafKey leaf;
-
-    data() = default;
-
-    explicit data(LeafKey leaf_) : index(), leaf(leaf_) {}
-
-    static constexpr bool copyable() noexcept
-    {
-        static_assert(std::is_trivially_copyable_v<data>, "a copyable record is trivially copyable");
-        return true;
-    }
-
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"leaf", &data::leaf>> {}; }
-
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::index, &data::leaf> {}; }
-
-    [[nodiscard]] urd::key<Pin> key() const noexcept { return urd::key<Pin>(index); }
-};
-
-template<>
 struct urd::builder<Leaf, Layer>
 {
     urd::key<Leaf> index;
-    urd::built_t<int, Layer> weight = 0;
+    int weight = 0;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>> {}; }
 
@@ -128,23 +100,12 @@ template<>
 struct urd::builder<Node, Layer>
 {
     urd::key<Node> index;
-    urd::built_t<urd::index<Leaf>, Layer> first;
-    urd::built_t<urd::flat_vector<urd::index<Leaf>>, Layer> rest;
-    urd::built_t<int, Layer> depth = 0;
+    urd::child<Leaf, Layer> first;
+    std::vector<urd::child<Leaf, Layer>> rest;
+    int depth = 0;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"depth", &builder::depth>> {}; }
-
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-};
-
-template<>
-struct urd::builder<Pin, Layer>
-{
-    urd::key<Pin> index;
-    urd::built_t<LeafKey, Layer> leaf;  // a key held as it is: the builder holds no child of it
-
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"leaf", &builder::leaf>> {}; }
 
     static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 };
@@ -157,33 +118,6 @@ private:
 
 public:
     [[nodiscard]] decltype(auto) weight() const { return self().template member<&urd::record_of<V>::weight>(); }
-};
-
-template<typename V>
-struct urd::view_mixin<Pin, V>
-{
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    [[nodiscard]] decltype(auto) leaf() const { return self().template member<&urd::record_of<V>::leaf>(); }
-};
-
-/// A leaf's key reads as the leaf, through its context; it is written from that view.
-template<>
-struct urd::resolution<LeafKey>
-{
-    template<typename C>
-    static auto of(LeafKey key, const C& context)
-    { return context.view(key.leaf); }
-
-    template<std::same_as<LeafKey> R>
-    static LeafKey stored(const R& readout) noexcept
-    { return readout; }
-
-    template<urd::IndexedBy<urd::index<Leaf>> V>
-    static LeafKey stored(const V& view) noexcept
-    { return LeafKey { view.index() }; }
 };
 
 namespace
@@ -309,7 +243,7 @@ static_assert(urd::Sees<Layer>);
 static_assert(!urd::Sees<Storage>);
 static_assert(urd::SeesAll<Layer, Leaf> && !urd::SeesAll<Storage, Leaf>);
 static_assert(std::same_as<urd::view_context_t<urd::index_view<Leaf, Layer>>, Layer>);  // the context a view reads through
-static_assert(std::same_as<urd::view_context_t<const urd::borrowed_view<Pin, Layer>&>, Layer>);
+static_assert(std::same_as<urd::view_context_t<const urd::borrowed_view<Node, Layer>&>, Layer>);
 
 urd::index<Leaf> leaf_in(Layer& layer, Storage& storage, int weight)
 {
@@ -363,27 +297,4 @@ TEST(Copy, ARecordOfASiblingIsCopiedChildrenFirst)
     EXPECT_EQ(target[copied].rest[0], shared);
     EXPECT_EQ(target.view(target[copied].first).weight(), 7);
     EXPECT_EQ(target[copied].depth, 2);
-}
-
-// A key a builder holds as it is (urd::detail::held_key) is built as a child: from the view f gives for what it names.
-TEST(Copy, AKeyHeldAsItIsIsBuiltAsAChild)
-{
-    auto storage = Storage {};
-    auto root = Layer();
-    const auto leaf = leaf_in(root, storage, 4);
-    auto record = urd::data<Pin> {};
-    record.leaf = LeafKey { leaf };
-    const auto source = urd::borrowed_view<Pin, Layer> { &record, &root };
-
-    auto pin = urd::builder<Pin, Layer> {};
-    auto named = 0;
-    urd::build_from(source,
-                    pin,
-                    [&named](const auto& view)
-                    {
-                        named = view.weight();
-                        return view;
-                    });
-    EXPECT_EQ(named, 4);
-    EXPECT_EQ(pin.leaf, LeafKey { leaf });
 }

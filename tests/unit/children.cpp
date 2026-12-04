@@ -69,8 +69,18 @@ struct Context
     { return { at, this }; }
 };
 
-// Node is listed: a nested index<Node> is a child, Node's own handle (its direct index<Node> member) is not.
-using Children = boost::mp11::mp_list<Leaf, Node>;
+// A nested index<Node> is a child, Node's own handle (its direct index<Node> member) is not.
+
+/// A context that holds nodes itself and reads leaves through another (a repository it nests): its views of leaves are
+/// read through that one.
+struct Nested
+{
+    Context leaves;
+
+    [[nodiscard]] urd::index_view<Node, Nested> view(urd::index<Node> at) const { return { at, this }; }
+
+    [[nodiscard]] urd::index_view<Leaf, Context> view(LeafIndex at) const { return leaves.view(at); }
+};
 
 Node make_node()
 {
@@ -96,7 +106,7 @@ TEST(Children, VisitsEveryNestedShapeInMemberOrder)
     const auto context = Context();
     auto visited = std::vector<LeafIndex::value_type>();
     auto nodes = std::vector<LeafIndex::value_type>();
-    urd::for_each_child<Children, Node>(make_node(),
+    urd::for_each_child<Node>(make_node(),
                                         context,
                                         [&]<typename U>(urd::index_view<U, Context> child)
                                         {
@@ -108,6 +118,16 @@ TEST(Children, VisitsEveryNestedShapeInMemberOrder)
     EXPECT_EQ(nodes, (std::vector<LeafIndex::value_type> { 11, 14 }));
 }
 
+// The children of a walk are the keys of the kinds its context holds itself: a leaf, read through the context a nested
+// one reads it through, is none.
+TEST(Children, AreTheKeysOfTheKindsItsContextHoldsItself)
+{
+    const auto nested = Nested();
+    auto visited = std::vector<LeafIndex::value_type>();
+    urd::for_each_child<Node>(make_node(), nested, [&](urd::index_view<Node, Nested> child) { visited.push_back(child.index().value); });
+    EXPECT_EQ(visited, (std::vector<LeafIndex::value_type> { 11, 14 }));
+}
+
 // The view overload visits the children of the record the view reads, through the view's own context.
 TEST(Children, VisitsTheChildrenOfAView)
 {
@@ -115,7 +135,7 @@ TEST(Children, VisitsTheChildrenOfAView)
     const auto node = make_node();
     const auto view = urd::borrowed_view<Node, Context, Node>(&node, &context);
     auto visited = std::vector<LeafIndex::value_type>();
-    urd::for_each_child<Children, Node>(view, [&]<typename U>(urd::index_view<U, Context> child) { visited.push_back(child.index().value); });
+    urd::for_each_child<Node>(view, [&]<typename U>(urd::index_view<U, Context> child) { visited.push_back(child.index().value); });
     EXPECT_EQ(visited, (std::vector<LeafIndex::value_type> { 1, 2, 3, 4, 5, 6, 10, 11, 12, 13, 14 }));
 }
 
@@ -125,7 +145,7 @@ TEST(Children, MapsEveryNestedShapeAndKeepsTheRest)
     const auto source = make_node();
     auto scratch = Node();  // a checked-out builder in the libraries: its memory is reused
     const auto& mapped =
-        urd::map_children<Children, Node>(source,
+        urd::map_children<Node>(source,
                                           scratch,
                                           context,
                                           []<typename U>(urd::index_view<U, Context> child) { return urd::index<U>(child.index().value + 100); });
@@ -154,7 +174,7 @@ TEST(Children, MapsChildrenThroughViewsToo)
     const auto context = Context();
     const auto source = make_node();
     auto scratch = Node();  // a checked-out builder in the libraries: its memory is reused
-    const auto& mapped = urd::map_children<Children, Node>(source, scratch, context, [](auto child) { return child; });
+    const auto& mapped = urd::map_children<Node>(source, scratch, context, [](auto child) { return child; });
     EXPECT_EQ(mapped.single.value, 1U);
     EXPECT_EQ(cista::get<urd::index<Node>>(mapped.operands[1]).value, 11U);
 }
@@ -170,7 +190,7 @@ TEST(Children, MapsWholeVariantSlots)
     auto scratch = Node();  // a checked-out builder in the libraries: its memory is reused
     auto slots = std::vector<std::size_t>();
     const auto& mapped =
-        urd::map_variant_children<Children, Node>(source,
+        urd::map_variant_children<Node>(source,
                                                   scratch,
                                                   context,
                                                   [&]<typename A>(const A& child)
@@ -204,8 +224,8 @@ TEST(Children, MapsWholeVariantSlots)
 
 }  // namespace
 
-// A member made only through its context (a packed storage, which only its pool opens): its built form gives a type and
-// no from(), so nothing that holds it is made from a record.
+// A member made only through its context (a packed storage, which only its pool opens): its builder's counterpart takes
+// no assignment from it (urd::Assigns), so nothing that holds it is written from a record either.
 namespace
 {
 struct Opened
@@ -213,15 +233,9 @@ struct Opened
 };
 }  // namespace
 
-template<typename C>
-struct urd::built_form<Opened, C>
-{
-    using type = int;
-};
-
-static_assert(urd::made_from_record<int, Context>);
-static_assert(!urd::made_from_record<Opened, Context>);
-static_assert(urd::made_from_record<urd::flat_vector<int>, Context>);
-static_assert(!urd::made_from_record<urd::flat_vector<Opened>, Context>);
-static_assert(!urd::made_from_record<urd::flat_pair<int, Opened>, Context>);
-static_assert(!urd::made_from_record<urd::flat_variant<int, Opened>, Context>);
+static_assert(urd::Assigns<int, int>);
+static_assert(!urd::Assigns<int, Opened>);
+static_assert(urd::Assigns<std::vector<int>, urd::flat_vector<int>>);
+static_assert(!urd::Assigns<std::vector<int>, urd::flat_vector<Opened>>);
+static_assert(!urd::Assigns<std::pair<int, int>, urd::flat_pair<int, Opened>>);
+static_assert(!urd::Assigns<std::variant<int, int>, urd::flat_variant<int, Opened>>);

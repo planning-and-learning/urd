@@ -6,7 +6,7 @@
 // term builder's (borrowed_view of builder<Term>), read through a small context.
 
 #include "urd/bits.hpp"
-#include "urd/elements/builder.hpp"
+#include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
 #include "urd/elements/flat.hpp"
 #include "urd/elements/index.hpp"
@@ -36,6 +36,7 @@ struct Atom
 struct Term
 {
     static constexpr std::string_view name = "Term";
+    using storage = urd::interned;
 };
 
 /// A tag of tags: its name is composed of theirs, as it declares (urd::joined_name).
@@ -88,9 +89,9 @@ template<>
 struct urd::builder<Term, Context>
 {
     urd::key<Term> index;
-    urd::built_t<int, Context> arity = 0;
-    urd::built_t<urd::flat_vector<int>, Context> objects;
-    urd::built_t<urd::flat_optional<int>, Context> weight;
+    int arity = 0;
+    std::vector<int> objects;
+    std::optional<int> weight;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"arity", &builder::arity>, urd::field<"objects", &builder::objects>, urd::field<"weight", &builder::weight>> {}; }
@@ -145,6 +146,7 @@ namespace
 struct Point
 {
     static constexpr std::string_view name = "Point";
+    using storage = urd::interned;
 };
 }  // namespace
 
@@ -248,7 +250,7 @@ NB_MODULE(urd_bindings_test, m)
     m.def("term", [](std::size_t at) { return context().view(urd::index<Term>(static_cast<urd::index<Term>::value_type>(at))); });
     m.def("term_builder", [] { return TermBuilderView(&term_builder(), &context()); });
     // The child a Python value converts to, through the conversion URD_PYTHON_CONVERSIONS instantiated: its
-    // alternative (0 interned, 1 built, 2 held), or -1 where it converts to none.
+    // alternative (0 its key, 1 a builder), or -1 where it converts to none.
     m.def("term_child_alternative",
           [](nb::handle value)
           {

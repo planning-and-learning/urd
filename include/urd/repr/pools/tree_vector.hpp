@@ -84,6 +84,7 @@ struct NoLeaves
 struct TreeHandle
 {
     static constexpr std::string_view name = "TreeHandle";
+    using storage = urd::interned;
 };
 
 }  // namespace urd::repr

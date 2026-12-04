@@ -62,8 +62,10 @@ assert hash(builder) == hash(m.term_builder())
 assert str(builder) == "Term(\n    arity=1\n    objects=[\n        9\n    ]\n    weight=none\n)"
 assert type(builder) is m.TermBuilderView
 assert m.pair_name() == "PairTermPairAtomTerm"
-# A child from Python: a record is held (a copy), an index interned; anything else converts to none.
-assert m.term_child_alternative(m.TermData(1, [], 3)) == 2
+# A child from Python: a builder or its view is copied into a builder, an index is its key; a record is neither (it is
+# only in a store), and nothing else converts.
+assert m.term_child_alternative(m.term_builder()) == 1
+assert m.term_child_alternative(m.TermData(1, [], 3)) == -1
 assert m.term_child_alternative(m.TermIndex(0)) == 0
 assert m.term_child_alternative("not a term") == -1
 # A view that owns its record is bound beside the record's other views, under its own name.

@@ -6,7 +6,7 @@
 // nanobind helpers for urd's elements: records and indices compare and hash as urd says, records are built from views,
 // and a record is bound by bind_data, its builder by bind_builder, its views by bind_view.
 
-#include "urd/elements/builder.hpp"
+#include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
 #include "urd/elements/clone.hpp"
 #include "urd/elements/concepts.hpp"
@@ -20,7 +20,7 @@
 #include <cstddef>
 #include <fmt/format.h>
 #include <nanobind/nanobind.h>
-// A builder's built forms are std's containers (urd::built_form): its view's getters return them
+// A builder's fields are std's containers (the counterparts of its record's): its view's getters return them
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
@@ -45,12 +45,12 @@ struct is_copy_constructible<urd::builder<T, C>> : std::bool_constant<urd::Copie
 
 /// A child view (urd::child resolved) is handed out as the view of the form it holds, and taken from Python as the view
 /// of any of its forms (nanobind's variant caster over them).
-template<typename T, typename... Vs>
-struct type_caster<urd::child_view<T, Vs...>>
+template<typename T, typename C, typename K>
+struct type_caster<urd::child_view<T, C, K>>
 {
-    using Value = urd::child_view<T, Vs...>;
-    using Forms = std::variant<Vs...>;
-    static constexpr auto Name = union_name(make_caster<Vs>::Name...);
+    using Value = urd::child_view<T, C, K>;
+    using Forms = typename Value::form_type;
+    static constexpr auto Name = make_caster<Forms>::Name;
     template<typename U>
     using Cast = movable_cast_t<U>;
 
@@ -421,58 +421,54 @@ bool copy_builder(nb::handle value, builder<U, C>& target)
            || detail::builder_from_view<shared_view<U, C, builder<U, C>>>(value, target);
 }
 
-/// The conversion from Python of a child of kind U read through C (its key K): it copies a builder or record of the
-/// kind and walks its fields, and through its children the builders of their kinds. One source of a binding library
-/// instantiates it for each kind of a context (URD_PYTHON_CONVERSIONS, urd/python/conversion_instantiations.hpp), which
-/// its other sources declare: a source that binds a builder then compiles its own kind's conversion, not those of
-/// every kind its children reach. A plain value has no builder.
+/// The conversion from Python of a child of kind U read through C (its key K), form by form: a copy of a builder of the
+/// kind, walking its fields and through its children the builders of their kinds (where the kind has a builder), and of
+/// a record of it (where it has one). One source of a binding library instantiates it for each kind of a context
+/// (URD_PYTHON_CONVERSIONS, urd/python/conversion_instantiations.hpp), which its other sources declare: a source that
+/// binds a builder then compiles its own kind's conversion, not those of every kind its children reach. A plain value
+/// has no builder.
 template<typename U, typename C, typename K = key_t<U>>
 struct conversions
 {
-    static bool to_child(nb::handle value, child<U, C, K>& target)
+    /// A builder of the kind or a view of one, copied into a builder of its own. Whether it took it.
+    static bool to_built(nb::handle value, built_child<U, C>& target)
         requires(!PlainValue<U>);
 };
 
-/// A child from Python: a builder of its kind or a view of one (built: a copy, owned by the child), a record of its kind
-/// (held: a copy), or its key (interned: an index, or a view of an interned record, which converts to its key).
+/// A child from Python: a builder of its kind or a view of one (a copy, owned by the child), or, of an interned kind, its
+/// key (an index, or a view of an interned record, which converts to its key).
 template<typename U, typename C, typename K>
-bool child_from_python(nb::handle value, child<U, C, K>& target)
-{ return conversions<U, C, K>::to_child(value, target); }
-
-template<typename U, typename C, typename K>
-bool conversions<U, C, K>::to_child(nb::handle value, child<U, C, K>& target)
-    requires(!PlainValue<U>)
+bool child_from_python(nb::handle value, basic_child<U, C, K>& target)
 {
-    if (auto built = builder<U, C>(); detail::copy_builder(value, built))
-        target.template emplace<built_child<U, C>>(urd::make_owned<builder<U, C>>(std::move(built)));
-    else if (nb::isinstance<data<U>>(value))
-        target.template emplace<held_child<U, C>>(urd::make_owned<data<U>>(urd::clone(nb::cast<const data<U>&>(value))));
-    else if (auto key = K(); nb::try_cast(value, key))
-        target.template emplace<K>(key);
-    else
-        return false;
-    return true;
-}
-
-/// A builder held in place from Python: a builder of its kind or a view of one (a copy), or a record of its kind written
-/// into it (built_form::assign), where a record makes one (made_from_record).
-template<typename U, typename C>
-bool builder_from_python(nb::handle value, builder<U, C>& target)
-{
-    if (detail::copy_builder(value, target))
-        return true;
-    if constexpr (made_from_record<data<U>, C>)
+    if (auto built = built_child<U, C>(); conversions<U, C, K>::to_built(value, built))
     {
-        if (nb::isinstance<data<U>>(value))
+        target.template emplace<built_child<U, C>>(std::move(built));
+        return true;
+    }
+    if constexpr (InternedKind<U>)
+    {
+        if (auto key = K(); nb::try_cast(value, key))
         {
-            built_form<data<U>, C>::assign(nb::cast<const data<U>&>(value), target);
+            target.template emplace<K>(key);
             return true;
         }
     }
     return false;
 }
 
-/// Whether a built form holds a child or a builder, at any depth of its lists, optionals and variants: what nanobind
+template<typename U, typename C, typename K>
+bool conversions<U, C, K>::to_built(nb::handle value, built_child<U, C>& target)
+    requires(!PlainValue<U>)
+{
+    auto built = builder<U, C>();
+    if (!detail::copy_builder(value, built))
+        return false;
+    target = urd::make_owned<builder<U, C>>(std::move(built));
+    return true;
+}
+
+
+/// Whether a builder's field holds a child, at any depth of its lists, optionals and variants: what nanobind
 /// cannot cast whole (std::vector of a move-only element still says it is copy constructible).
 template<typename B>
 inline constexpr bool holds_children = Builder<B> || urd::detail::Handle<B>;
@@ -484,16 +480,9 @@ template<typename... Bs>
 inline constexpr bool holds_children<std::variant<Bs...>> = (holds_children<Bs> || ...);
 template<typename F, typename S>
 inline constexpr bool holds_children<std::pair<F, S>> = holds_children<F> || holds_children<S>;
-/// A builder's built forms (urd::child, urd::children, urd::optional_child, urd::variant_child) hold children as their
-/// std bases do.
+/// A child (urd::basic_child) holds children as its std::variant of forms does.
 template<typename U, typename C, typename K>
-inline constexpr bool holds_children<child<U, C, K>> = holds_children<typename child<U, C, K>::variant_type>;
-template<typename M, typename C>
-inline constexpr bool holds_children<children<M, C>> = holds_children<typename children<M, C>::vector_type>;
-template<typename M, typename C>
-inline constexpr bool holds_children<optional_child<M, C>> = holds_children<typename optional_child<M, C>::optional_type>;
-template<typename C, typename... Ms>
-inline constexpr bool holds_children<variant_child<C, Ms...>> = holds_children<typename variant_child<C, Ms...>::variant_type>;
+inline constexpr bool holds_children<basic_child<U, C, K>> = holds_children<typename basic_child<U, C, K>::variant_type>;
 
 template<typename B>
 inline constexpr bool is_std_pair = false;
@@ -505,8 +494,6 @@ template<typename B>
 inline constexpr bool is_vector_of_children = false;
 template<typename E, typename A>
 inline constexpr bool is_vector_of_children<std::vector<E, A>> = holds_children<E>;
-template<typename M, typename C>
-inline constexpr bool is_vector_of_children<children<M, C>> = holds_children<built_t<M, C>>;
 
 /// Whether the alternative at I of a variant takes the value (then held).
 template<std::size_t I, typename... Bs>
@@ -527,9 +514,9 @@ bool alternative_from_python(nb::handle value, std::variant<Bs...>& target)
     { return (detail::alternative_at_from_python<I>(value, target) || ...); }(std::index_sequence_for<Bs...> {});
 }
 
-/// A builder's member from Python, as its built form takes it (urd::built_form): a child (child_from_python), a list
-/// of members element by element, a pair of them member by member, an optional (None is empty), a variant by the first alternative that takes it, a
-/// builder held in place as a builder or its record (a copy), anything else as nanobind casts it. Whether it took it.
+/// A builder's member from Python, as its type takes it: a child (child_from_python), a list of members element by
+/// element, a pair of them member by member, an optional (None is empty), a variant by the first alternative that takes
+/// it, anything else as nanobind casts it. Whether it took it.
 template<typename B>
 bool from_python(nb::handle value, B& target)
 {
@@ -567,8 +554,6 @@ bool from_python(nb::handle value, B& target)
         target = std::move(result);
         return true;
     }
-    else if constexpr (Builder<B>)
-        return detail::builder_from_python(value, target);
     else if constexpr (std::copy_constructible<B>)
         return nb::try_cast(value, target);
     else
@@ -580,9 +565,9 @@ bool from_python(nb::handle value, B& target)
 /// each field by its name, every one optional (empty where it is not given: its default is `...`, so that an explicit
 /// None is a value, an optional's empty one, and nothing else's); set_<field>(value) for each field; the
 /// mutators its functions() lists, under their names; and view(context), its view through a context
-/// (<name>BuilderView), which every read goes through, as a record's do. A field takes what its built form holds,
-/// none of it read through a context: a child a key (an index, or a view of one), a builder or a record of its kind (a
-/// copy, owned by the child); a list, an optional or a variant of these, element by element; a value as nanobind casts
+/// (<name>BuilderView), which every read goes through, as a record's do. A field takes what its type holds, none of it
+/// read through a context: a child a key (an index, or a view of one) or a builder of its kind (a copy, owned by the
+/// child); a list, an optional or a variant of these, element by element; a value as nanobind casts
 /// it. Bound after bind_data<T>.
 template<typename T, typename C>
     requires HasFields<builder<T, C>>
@@ -690,6 +675,17 @@ void bind_record(nb::module_& m)
     urd::python::bind_data<T>(m);
     urd::python::bind_builder<T, C>(m);
     urd::python::bind_view<index_view<T, C>>(m);
+}
+
+/// Binds a kind of no record read through C (a builder only: no key, no record, no interned view), the one way such a
+/// kind is bound: its builder (<Name>Builder: bind_builder) and its builder's views, borrowed (<Name>BuilderView) and
+/// owned (Owned<Name>BuilderView: a builder kept beyond what lent it), in that order.
+template<typename T, typename C>
+void bind_builder_kind(nb::module_& m)
+{
+    urd::python::bind_builder<T, C>(m);
+    urd::python::bind_view<borrowed_view<T, C, builder<T, C>>>(m);
+    urd::python::bind_view<owning_view<T, C, builder<T, C>>>(m);
 }
 
 /// Binds the views of a record of T a builder's child is read as where it is not interned: its builder's

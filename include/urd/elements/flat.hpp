@@ -69,6 +69,8 @@ struct memory_of<T>
 template<typename T, template<typename> typename Ptr, bool IndexPointers, typename SizeType, class Allocator>
 inline constexpr bool value_range<::cista::basic_vector<T, Ptr, IndexPointers, SizeType, Allocator>> = true;
 
+namespace detail
+{
 /// A readout written as a member of type M: M's own rule, the inverse of how M is read (resolution<M>::stored). A view
 /// of an element gives its index, a range of readouts M's list of them, an optional or a variant of readouts M's
 /// optional or variant (each alternative to the one of M's that takes it), a pair its members; a plain value only an M
@@ -78,57 +80,16 @@ template<typename M, typename R>
 [[nodiscard]] M as_member(const R& readout)
 { return resolution<M>::stored(readout); }
 
-/// Whether M is a builder's built form (urd::child, urd::children, urd::optional_child, urd::variant_child): a std
-/// container it derives from, named by its alias.
-template<typename M>
-concept BuiltForm = requires { typename M::variant_type; } || requires { typename M::vector_type; } || requires { typename M::optional_type; };
-
-/// Whether built form M assigns R itself (its operator=).
+/// Writes a readout into a member as the member's type stores it (detail::as_member); a value of its own type in place.
 template<typename M, typename R>
-concept AssignsItself = BuiltForm<M> && std::assignable_from<M&, const R&>;
-
-/// Whether the list of built form List appends R itself (its push_back).
-template<typename List, typename R>
-concept AppendsItself = BuiltForm<List> && requires(List& list, const R& readout) { list.push_back(readout); };
-
-/// Writes a readout into a member: a built form by its own assignment, anything else as the member's type stores it
-/// (urd::as_member).
-template<typename M, typename R>
-    requires(stores<M, R> || AssignsItself<M, R>)
+    requires stores<M, R>
 void store(M& member, const R& readout)
 {
-    if constexpr (AssignsItself<M, R>)
-        member = readout;
-    else if constexpr (std::same_as<M, R>)
+    if constexpr (std::same_as<M, R>)
         detail::assign_value(readout, member);  // a value of its own type, written in place (no copy of it)
     else
         member = resolution<M>::stored(readout);
 }
-
-/// Appends a readout to a list member: a built form's list by its own push_back, anything else as its element type
-/// stores it (urd::as_member).
-template<typename List, typename R>
-    requires(stores<std::ranges::range_value_t<List>, R> || AppendsItself<List, R>)
-void append(List& list, const R& readout)
-{
-    if constexpr (AppendsItself<List, R>)
-        list.push_back(readout);
-    else
-        list.push_back(resolution<std::ranges::range_value_t<List>>::stored(readout));
-}
-
-/// The record data<T> from one readout per field, in field order (fields()), each written as its field's type
-/// (urd::store); its index, if it has one, is none.
-template<typename T, typename... Readouts>
-[[nodiscard]] data<T> make(const Readouts&... readouts)
-{
-    auto result = data<T>();
-    [&]<typename... Fs>(Fields<Fs...> /*fields*/)
-    {
-        static_assert(sizeof...(Fs) == sizeof...(Readouts), "urd::make: one readout per field of the record, in field order");
-        (urd::store(result.*Fs::member, readouts), ...);
-    }(data<T>::fields());
-    return result;
-}
+}  // namespace detail
 
 }  // namespace urd

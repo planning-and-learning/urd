@@ -152,7 +152,7 @@ struct Less<V<Ts...>>
     }
 };
 
-/// A class derived from a std::variant (a builder's urd::child, urd::variant_child: `variant_type` its base) as that
+/// A class derived from a std::variant (a builder's urd::child: `variant_type` its base) as that
 /// variant.
 template<detail::DerivedFromStdVariant V>
     requires(!detail::std_variant_type<V>)

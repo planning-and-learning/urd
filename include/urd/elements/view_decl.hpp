@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "urd/elements/builder.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/data.hpp"
 #include "urd/elements/index.hpp"
@@ -768,9 +767,9 @@ struct memory_of<owning_view<T, C, R>>
     static std::size_t bytes(const owning_view<T, C, R>& held) { return memory_usage(detail::view_access::record(held)); }
 };
 
-/// A child's handle (a built or held child: urd::child) read in place: as the record it holds, through the reader's
-/// context (resolution<builder<T, C>>, resolution<data<T>>). Never a temporary.
-template<typename R>
+/// A child's handle (a built child: urd::child) read in place: as the builder it holds, through the reader's context
+/// (resolution<builder<T, C>>). Never a temporary.
+template<Builder R>
 struct resolution<handle<R>>
 {
     template<typename P>
@@ -926,12 +925,12 @@ struct any_view
 template<typename T>
 concept DeclaresViewMixin = !std::is_base_of_v<detail::no_view_mixin, view_mixin<T, detail::any_view>>;
 
-/// Whether data<T> is a plain value: no index (no Store holds it), no child in its fields, and no view mixin of its own (a
-/// column's label and type, a pool's handle). Nothing in it is built or read through a context: it is held in a builder
-/// and read through a view as it is (urd::built_form, urd::resolution), with no builder and no view of its own. A
+/// Whether data<T> is a plain value: a record (a kind of no record, a builder only, is none), with no index (no Store
+/// holds it), no child in its fields, and no view mixin of its own (a column's label and type, a pool's handle). Nothing in it is built or read through a context: it is held in a builder
+/// and read through a view as it is (urd::resolution), with no builder and no view of its own. A
 /// value that is read through its context (a state's storage, its pool's handle in it) declares a mixin.
 template<typename T>
-concept PlainValue = !SelfIndexed<T> && !detail::record_holds_child<T>() && !DeclaresViewMixin<T>;
+concept PlainValue = RecordFields<T> && !SelfIndexed<T> && !detail::record_holds_child<T>() && !DeclaresViewMixin<T>;
 
 namespace detail
 {

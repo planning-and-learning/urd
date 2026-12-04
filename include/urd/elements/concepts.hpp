@@ -150,10 +150,27 @@ consteval auto members_of(Fields<Fs...> /*fields*/) noexcept
 template<typename T>
 concept HasFields = requires { T::fields(); };
 
+/// The stored form of a T: the record a Store holds for an index<T> and a view's data() reads. Specialize it per type;
+/// it must be Serializable (cista_members() names its members as urd::Members). urd::index_view<T, C> reads it through
+/// its context; urd::borrowed_view<T, C> points at one held outside a context, urd::owning_view<T, C> holds one,
+/// urd::shared_view<T, C> shares one (urd/elements/view.hpp).
 template<typename T>
 struct data;
+
+/// The mutable form of a T read through a context C, filled in place before T is stored or read (a state while it is
+/// expanded, a denotation while it is computed). It has the members of its record data<T>, under the same names and in
+/// the same order, each spelled as the counterpart of the record's: where the record holds a key of an interned kind,
+/// the builder holds a child (urd::child: the key or a builder); a flat container std's of the counterparts of its
+/// elements; a value as it is. A builder-only kind (urd::builder_only) has no record: its builder is all there is.
+/// Specialize it per type; views read it as their record, urd::borrowed_view<T, C, builder<T,
+/// C>> (or owning_view, shared_view), with the accessors of view_mixin<builder<T, C>, V>.
 template<typename T, typename C>
 struct builder;
+
+/// Whether T is a record of named fields (data<T>::fields()), which urd's walkers read field by field; else a plain
+/// value of its own, read member by member (or a kind of no record: a builder only).
+template<typename T>
+concept RecordFields = HasFields<data<T>>;
 
 namespace detail
 {
@@ -449,10 +466,6 @@ template<typename T, std::size_t N>
 inline constexpr bool value_range<std::array<T, N>> = true;
 template<typename T, typename Allocator>
 inline constexpr bool value_range<std::vector<T, Allocator>> = true;
-/// A builder's built form of a flat_vector (urd::children) is the std::vector it derives from.
-template<typename R>
-    requires requires { typename R::vector_type; }
-inline constexpr bool value_range<R> = value_range<typename R::vector_type>;
 template<typename Key, typename Compare, typename Allocator>
 inline constexpr bool value_range<std::set<Key, Compare, Allocator>> = true;
 template<typename Key, typename T, typename Compare, typename Allocator>
@@ -527,27 +540,20 @@ inline constexpr bool std_variant_type = false;
 template<typename... Es>
 inline constexpr bool std_variant_type<std::variant<Es...>> = true;
 
-/// The std container a value derives from, found by deduction (a derived class binds to its base): what a builder's built
-/// forms (urd::children, urd::optional_child, urd::variant_child, urd::child) are read as.
-template<typename E, typename A>
-void as_std_vector(const std::vector<E, A>&);
-template<typename E>
-void as_std_optional(const std::optional<E>&);
+/// The std::variant a value derives from, found by deduction (a derived class binds to its base): what a child
+/// (urd::child) is read as.
 template<typename... Es>
 void as_std_variant(const std::variant<Es...>&);
 
 template<typename T>
-concept DerivedFromStdVector = requires(const T& held) { detail::as_std_vector(held); };
-template<typename T>
-concept DerivedFromStdOptional = requires(const T& held) { detail::as_std_optional(held); };
-template<typename T>
 concept DerivedFromStdVariant = requires(const T& held) { detail::as_std_variant(held); };
 
-/// Whether T is a std::vector, a std::optional, a std::variant, or derived from one: the containers a builder holds.
+/// Whether T is a std::vector, a std::optional, or a std::variant or derived from one (a child): the containers a
+/// builder holds.
 template<typename T>
-concept StdVector = std_vector_type<T> || DerivedFromStdVector<T>;
+concept StdVector = std_vector_type<T>;
 template<typename T>
-concept StdOptional = std_optional_type<T> || DerivedFromStdOptional<T>;
+concept StdOptional = std_optional_type<T>;
 template<typename T>
 concept StdVariant = std_variant_type<T> || DerivedFromStdVariant<T>;
 }  // namespace detail

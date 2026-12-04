@@ -53,7 +53,10 @@
 
 namespace
 {
-struct CellTag;
+struct CellTag
+{
+    using storage = urd::interned;
+};
 }  // namespace
 
 /// A record that is copyable, and says so.

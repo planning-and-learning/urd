@@ -43,22 +43,7 @@ template<typename T>
 [[nodiscard]] std::size_t memory_usage(const T& held)
 { return memory_of<std::remove_cv_t<T>>::bytes(held); }
 
-/// A builder's built forms (urd::children, urd::optional_child, urd::variant_child, urd::child) own what the std
-/// container they derive from owns.
-template<typename T>
-    requires requires { typename T::vector_type; }
-struct memory_of<T>
-{
-    static std::size_t bytes(const T& held) { return memory_of<typename T::vector_type>::bytes(held); }
-};
-
-template<typename T>
-    requires requires { typename T::optional_type; }
-struct memory_of<T>
-{
-    static std::size_t bytes(const T& held) { return memory_of<typename T::optional_type>::bytes(held); }
-};
-
+/// A child (urd::child) owns what the std::variant it derives from owns.
 template<typename T>
     requires requires { typename T::variant_type; }
 struct memory_of<T>
@@ -90,7 +75,7 @@ struct memory_of<T>
 template<typename T, typename C>
 struct builder;
 
-/// A builder owns what its fields own (a child its built or held record, through its handle: nothing of its own).
+/// A builder owns what its fields own (a child its builder, through its handle: nothing of its own).
 template<typename T, typename C>
     requires HasFields<builder<T, C>>
 struct memory_of<builder<T, C>>

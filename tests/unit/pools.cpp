@@ -551,6 +551,7 @@ namespace
 /// An item numbered in its group's own pool: the record a key<KeyRelation, NestItem> names.
 struct NestItem
 {
+    using storage = urd::interned;
 };
 }  // namespace
 
@@ -714,6 +715,7 @@ namespace
 /// its values start, how many), not by a number: its key's part holds that handle (urd::compressed_form).
 struct Blob
 {
+    using storage = urd::interned;
 };
 
 struct BlobHandle
@@ -1000,7 +1002,10 @@ TEST(Layered, ViewsPointAtTheOwningLayer)
 // index<T>, hands out index<T>, and its views are of T; layered too, its indices continuing the parent's.
 namespace
 {
-struct Symbol;
+struct Symbol
+{
+    using storage = urd::interned;
+};
 }  // namespace
 
 template<>

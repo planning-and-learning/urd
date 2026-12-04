@@ -8,7 +8,7 @@
 // the forms of one kind (a builder, a record held in place, an interned record) with the same content hash and compare
 // alike, read through any contexts.
 
-#include "urd/elements/child_view.hpp"
+#include "urd/elements/child.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/hash.hpp"
@@ -31,8 +31,8 @@ template<typename R>
 inline constexpr bool is_reading = View<R>;
 template<View... Vs>
 inline constexpr bool is_reading<std::variant<Vs...>> = true;
-template<typename T, typename... Vs>
-inline constexpr bool is_reading<child_view<T, Vs...>> = true;
+template<typename T, typename C, typename K>
+inline constexpr bool is_reading<child_view<T, C, K>> = true;
 
 template<typename R>
 concept reading = is_reading<std::remove_cvref_t<R>>;

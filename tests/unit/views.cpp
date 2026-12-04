@@ -4,6 +4,7 @@
 // urd::index<T> and urd::index_view<T, C>: a strong index minted by the Store that numbers Ts, and a reference made of
 // an index and the context that resolves it, which resolves the record's members through the same context.
 
+#include "urd/elements/children.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/flat.hpp"
 #include "urd/elements/view.hpp"
@@ -243,7 +244,10 @@ namespace
 {
 // A tag whose stored record is the slot urd::data<Tag> (Serializable), read through a context that holds the records.
 // (A record that is not Serializable, which no context resolves: tests/rules/compile_fail_view.cpp.)
-struct Item;
+struct Item
+{
+    using storage = urd::interned;
+};
 }  // namespace
 
 template<>
@@ -381,7 +385,7 @@ TEST(View, StoredInvertsResolve)
     };
     // Each part written as the member's type stores it: views as indices, ranges as lists, pairs and optionals as cista's.
     using Groups = urd::flat_vector<urd::flat_pair<urd::index<Owner>, urd::flat_vector<urd::flat_optional<urd::index<Owner>>>>>;
-    const auto stored = urd::as_member<Groups>(urd::resolve(groups, both));
+    const auto stored = urd::detail::as_member<Groups>(urd::resolve(groups, both));
     ASSERT_EQ(stored.size(), 2U);
     EXPECT_EQ(stored[0].first, a);
     ASSERT_EQ(stored[0].second.size(), 2U);
@@ -392,33 +396,25 @@ TEST(View, StoredInvertsResolve)
 
     // A variant readout goes to the alternative of the member that takes it, whichever its position; a value as it is.
     const auto alternative = urd::resolve(std::variant<urd::index<Owner>, int>(b), both);
-    EXPECT_EQ(cista::get<urd::index<Owner>>(urd::as_member<urd::flat_variant<urd::index<Owner>, int>>(alternative)), b);
-    EXPECT_EQ(cista::get<urd::index<Owner>>(urd::as_member<urd::flat_variant<int, urd::index<Owner>>>(alternative)), b);
-    EXPECT_EQ(cista::get<int>(urd::as_member<urd::flat_variant<int, urd::index<Owner>>>(7)), 7);
-    EXPECT_EQ(urd::as_member<int>(7), 7);
+    EXPECT_EQ(cista::get<urd::index<Owner>>(urd::detail::as_member<urd::flat_variant<urd::index<Owner>, int>>(alternative)), b);
+    EXPECT_EQ(cista::get<urd::index<Owner>>(urd::detail::as_member<urd::flat_variant<int, urd::index<Owner>>>(alternative)), b);
+    EXPECT_EQ(cista::get<int>(urd::detail::as_member<urd::flat_variant<int, urd::index<Owner>>>(7)), 7);
+    EXPECT_EQ(urd::detail::as_member<int>(7), 7);
 
     // One of the member's alternatives is that alternative, though another (a nested variant) would take it too; the
     // member's own variant keeps each alternative as it is.
     using Inner = urd::flat_variant<urd::index<Owner>, int>;
     using Outer = urd::flat_variant<urd::index<Owner>, Inner>;
-    EXPECT_EQ(urd::as_member<Outer>(b).index(), 0U);
-    const auto inner = urd::as_member<Outer>(Inner(b));
+    EXPECT_EQ(urd::detail::as_member<Outer>(b).index(), 0U);
+    const auto inner = urd::detail::as_member<Outer>(Inner(b));
     ASSERT_EQ(inner.index(), 1U);
     EXPECT_EQ(cista::get<urd::index<Owner>>(cista::get<Inner>(inner)), b);
-    EXPECT_EQ(urd::as_member<Outer>(inner).index(), 1U);
+    EXPECT_EQ(urd::detail::as_member<Outer>(inner).index(), 1U);
 
-    // store writes into a member as its type stores it.
+    // A member is written as its type stores it.
     auto member = urd::flat_optional<urd::index<Owner>>();
-    urd::store(member, both.view(b));
+    urd::detail::store(member, both.view(b));
     EXPECT_EQ(*member, b);
-
-    // append adds to a list as its element type stores it.
-    auto list = urd::flat_vector<urd::index<Owner>>();
-    urd::append(list, both.view(a));
-    urd::append(list, b);
-    ASSERT_EQ(list.size(), 2U);
-    EXPECT_EQ(list[0], a);
-    EXPECT_EQ(list[1], b);
 
     // What a member does not store does not compile: no conversion of values, no view of another element, no copy of a
     // record out of its view.
@@ -426,15 +422,6 @@ TEST(View, StoredInvertsResolve)
     static_assert(!urd::stores<urd::index<Owner>, int>);
     static_assert(urd::stores<urd::index<Owner>, decltype(both.view(b))>);
     static_assert(!urd::stores<Rec, decltype(both.view(std::declval<const Rec&>()))>);
-}
-
-TEST(View, MakeBuildsARecordFromOneReadoutPerField)
-{
-    auto items = Items();
-    const auto owner = items.owners.index(items.owners.insert(Owner { "o" }).first);
-    const auto record = urd::make<Item>(3, items.view(owner));
-    EXPECT_EQ(record.weight, 3);
-    EXPECT_EQ(record.owner, owner);
 }
 
 TEST(View, ClearFieldsKeepsBuffers)
@@ -692,16 +679,19 @@ namespace
 struct Inner
 {
     static constexpr std::string_view name = "Inner";
+    using storage = urd::interned;
 };
 
 struct Shown
 {
     static constexpr std::string_view name = "Shown";
+    using storage = urd::interned;
 };
 
 struct Empty
 {
     static constexpr std::string_view name = "Empty";
+    using storage = urd::interned;
 };
 
 template<typename A, typename B>
