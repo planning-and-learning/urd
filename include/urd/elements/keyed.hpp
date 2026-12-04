@@ -7,6 +7,7 @@
 // the innermost container (a pool of data<T> handing out key<T>); a family of stores (one per record type) first
 // selects the store of the key's kind. One fold for any number of parts and any store: an index, key<T>, is its
 // store's own lookup. A context's operator[](key) folds through here.
+#include "urd/elements/keyed_detail.hpp"
 #include "urd/elements/data.hpp"
 #include "urd/elements/index.hpp"
 
@@ -87,25 +88,6 @@ template<typename C, typename K>
 concept HandsOutStoredRefs = requires(const C& context, K at) {
     { context[at] } -> std::same_as<stored_ref<typename K::element_type>>;
 };
-
-namespace detail
-{
-/// The first part of the key K, and the key without it.
-template<typename K>
-using first_part = boost::mp11::mp_front<boost::mp11::mp_rename<K, boost::mp11::mp_list>>;
-
-template<typename K>
-using rest_t = boost::mp11::mp_rename<boost::mp11::mp_pop_front<boost::mp11::mp_rename<K, boost::mp11::mp_list>>, key>;
-
-template<typename P, typename... Ts>
-[[nodiscard]] key<Ts...> rest_of([[maybe_unused]] key<P, Ts...> at) noexcept
-{ return key<Ts...>(urd::get<Ts>(at)...); }
-
-/// The key of the parts `known` followed by the parts of `rest`.
-template<typename... Ps, typename... Ts>
-[[nodiscard]] key<Ps..., Ts...> joined_key(key<Ps...> known, key<Ts...> rest) noexcept
-{ return key<Ps..., Ts...>(urd::get<Ps>(known)..., urd::get<Ts>(rest)...); }
-}  // namespace detail
 
 /// The record of a key, handed out by value as its stored_ref, one step at a time: an index in a store that holds its
 /// records, the stored_ref made from the store's (store[at]: always the store's own step); from a context that hands

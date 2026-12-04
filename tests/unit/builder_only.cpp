@@ -11,7 +11,7 @@
 #include "urd/elements/children.hpp"
 #include "urd/elements/clone.hpp"
 #include "urd/elements/concepts.hpp"
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/format.hpp"
 
@@ -19,6 +19,7 @@
 #include <concepts>
 #include <fmt/format.h>
 #include <gtest/gtest.h>
+#include <utility>
 #include <string_view>
 #include <variant>
 
@@ -127,7 +128,7 @@ TEST(BuilderOnly, IsTakenAndClonedWithItsChildren)
     urd::builder_of(whole->first, pools).weight = 7;
     whole->count = 1;
 
-    auto taken = urd::take(*whole);
+    auto taken = std::exchange(*whole, {});
     EXPECT_EQ(whole->count, 0);  // left empty, fit to be filled again
     EXPECT_EQ(urd::built(taken.first).weight, 7);
 

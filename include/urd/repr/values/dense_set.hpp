@@ -13,7 +13,7 @@
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/containers/bit.hpp"
 #include "urd/repr/containers/bitset_span.hpp"
-#include "urd/repr/containers/detail/tracking.hpp"
+#include "urd/repr/values/dense_set_detail.hpp"
 #include "urd/repr/values/dense_set_fwd.hpp"
 #include "urd/repr/values/sparse_set.hpp"
 #include "urd/traits.hpp"

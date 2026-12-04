@@ -11,7 +11,7 @@
 #include "urd/elements/clone.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/equal_to.hpp"
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/format.hpp"
@@ -29,7 +29,7 @@
 #include <variant>
 #include <vector>
 
-// The forms a child of a stored record takes in these tests: all three.
+// The forms a child of a stored record takes in these tests: its key and a builder of its own.
 
 namespace
 {
@@ -351,7 +351,7 @@ TEST(ChildBuiltForm, IsTakenLeavingItsBuilderAsNew)
     urd::builder_of(bough.twigs.emplace_back(), make_twig);
     bough.depth = 2;
 
-    const auto taken = urd::take(bough);
+    const auto taken = std::exchange(bough, {});
 
     EXPECT_EQ(urd::built(taken.tip).weight, 5);
     EXPECT_EQ(taken.twigs.size(), 1U);

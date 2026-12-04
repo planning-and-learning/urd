@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "urd/elements/requirements_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/hash.hpp"
@@ -36,31 +37,6 @@ concept orderable = OrderedByLess<T> && EqualityComparableByEqualTo<T>;
 template<typename T>
 concept hashable = Hashable<T> && EqualityComparableByEqualTo<T>;
 
-namespace detail
-{
-
-/// What order Compare compares elements T by: its projection's result where it projects (urd::by<P>), else T.
-template<typename T, typename Compare>
-struct order_key_of
-{
-    using type = T;
-};
-
-template<typename T, ProjectingOrder Compare>
-struct order_key_of<T, Compare>
-{
-    using type = std::remove_cvref_t<std::invoke_result_t<decltype(Compare::projection), const T&>>;
-};
-
-template<typename T, typename Compare>
-using order_key_t = typename order_key_of<T, Compare>::type;
-
-/// Whether the order Compare gives T a key it compares (order_key_t: a projection's result invocable on T, or T).
-template<typename T, typename Compare>
-concept HasOrderKey = requires { typename order_key_t<T, Compare>; };
-
-}  // namespace detail
-
 /// Compares by P(element) under urd::Less, and nothing else: two elements P does not separate are equivalent (in a
 /// unique Store, one element). P is a member pointer or a stateless callable; a request orders by it as by any other
 /// comparator: order_by<by<&Job::deadline>>.
@@ -78,26 +54,6 @@ struct by
 /// (order_by<C>) that is a strict weak order over T, which the request vouches for.
 template<typename C, typename T>
 concept natural_order = (std::same_as<C, Less<T>> && orderable<T>) || (!std::same_as<C, Less<T>> && std::strict_weak_order<C, const T&, const T&>);
-
-namespace detail
-{
-
-/// The single member of a member-identified type, as Members<&K::m> names it.
-template<typename List>
-struct single_member
-{
-};
-
-template<auto M>
-struct single_member<Members<M>>
-{
-    static constexpr auto pointer = M;
-};
-
-template<typename K>
-concept single_member_identified = Identifiable<K> && requires { single_member<decltype(urd::identifying_members_of<K>())>::pointer; };
-
-}  // namespace detail
 
 /// How a key is an index 0..n-1, for containers that store by position (dense keys): to_index, from_index, and
 /// is_index for keys that are none (a negative integer), which lookups report absent.

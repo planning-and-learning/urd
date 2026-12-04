@@ -10,7 +10,7 @@
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <type_traits>
-#include <urd/elements/flat.hpp>
+#include <urd/elements/flat_containers.hpp>
 #include <urd/elements/view.hpp>
 #include <urd/tags.hpp>
 #include <utility>

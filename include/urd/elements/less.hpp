@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "urd/elements/less_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/equal_to.hpp"
 
@@ -18,15 +19,6 @@
 
 namespace urd
 {
-
-namespace detail
-{
-/// Whether T has its own operator< (what std::less uses).
-template<typename T>
-concept OperatorLess = requires(const T& lhs, const T& rhs) {
-    { lhs < rhs } -> std::convertible_to<bool>;
-};
-}  // namespace detail
 
 /// @brief `Less` is our custom less-than comparator, like std::less.
 ///
@@ -160,37 +152,8 @@ struct Less<V> : Less<typename V::variant_type>
 {
 };
 
-/// An identified type orders as what identifies it (detail::identity); it also orders with what identifies it given
-/// alone (detail::identity_t, or its parts by value), so that a lookup may take it in place of the element.
-namespace detail
-{
-
-/// Whether `lhs` comes before `rhs` by their identifying members M, Ms…, in order, as the tuple of them orders,
-/// without one.
-template<typename T, auto M, auto... Ms>
-constexpr bool less_members(const T& lhs, const T& rhs)
-{
-    using Member = std::remove_cvref_t<member_read_t<T, M>>;
-    // The members are read where they are compared, not bound to references first: GCC takes a reference bound to a
-    // call's result for a possibly dangling one (-Wdangling-reference).
-    if (Less<Member> {}(std::invoke(M, lhs), std::invoke(M, rhs)))
-        return true;
-    if constexpr (sizeof...(Ms) == 0)
-        return false;
-    else
-        return !Less<Member> {}(std::invoke(M, rhs), std::invoke(M, lhs)) && less_members<T, Ms...>(lhs, rhs);
-}
-
-template<typename T, auto... Ms>
-constexpr bool less_members(const T& lhs, const T& rhs, Members<Ms...> /*members*/)
-{
-    if constexpr (sizeof...(Ms) == 0)
-        return false;
-    else
-        return less_members<T, Ms...>(lhs, rhs);
-}
-
-}  // namespace detail
+/// An identified type orders as what identifies it (urd::identity); it also orders with what identifies it given
+/// alone (identity_t, or its parts by value), so that a lookup may take it in place of the element.
 
 template<Identifiable T>
 struct Less<T>
@@ -203,18 +166,18 @@ struct Less<T>
 
     template<identity_of<T> U>
     constexpr bool operator()(const T& lhs, const U& rhs) const
-        requires OrderedByLess<detail::identity_t<T>>
-    { return Less<detail::identity_t<T>> {}(detail::identity(lhs), rhs); }
+        requires OrderedByLess<identity_t<T>>
+    { return Less<identity_t<T>> {}(urd::identity(lhs), rhs); }
 
     template<identity_of<T> U>
     constexpr bool operator()(const U& lhs, const T& rhs) const
-        requires OrderedByLess<detail::identity_t<T>>
-    { return Less<detail::identity_t<T>> {}(lhs, detail::identity(rhs)); }
+        requires OrderedByLess<identity_t<T>>
+    { return Less<identity_t<T>> {}(lhs, urd::identity(rhs)); }
 
     template<identity_of<T> U, identity_of<T> V>
     constexpr bool operator()(const U& lhs, const V& rhs) const
-        requires OrderedByLess<detail::identity_t<T>>
-    { return Less<detail::identity_t<T>> {}(lhs, rhs); }
+        requires OrderedByLess<identity_t<T>>
+    { return Less<identity_t<T>> {}(lhs, rhs); }
 };
 
 /// Orders any two values by the first one's Less.
@@ -228,13 +191,6 @@ struct Less<void>
     constexpr bool operator()(const T& lhs, const U& rhs) const noexcept(noexcept(Less<std::remove_cvref_t<T>> {}(lhs, rhs)))
     { return Less<std::remove_cvref_t<T>> {}(lhs, rhs); }
 };
-
-namespace detail
-{
-/// The Less a predicate of T uses on a U: T's, or with T void (transparent), U's.
-template<typename T, typename U>
-using order_of = Less<std::conditional_t<std::is_void_v<T>, std::remove_cvref_t<U>, T>>;
-}  // namespace detail
 
 /// A three-way comparison from Less, so that it shares its order.
 template<typename T = void>

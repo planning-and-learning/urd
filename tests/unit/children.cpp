@@ -36,6 +36,13 @@ struct Pair
 
 struct Node
 {
+};
+}  // namespace
+
+// Its own handle (self) is no field: the walks read its fields only.
+template<>
+struct urd::data<Node>
+{
     urd::index<Node> self;
     LeafIndex single;
     urd::flat_vector<urd::flat_vector<LeafIndex>> matrix;
@@ -47,20 +54,36 @@ struct Node
     urd::flat_pair<LeafIndex, urd::index<Node>> link;
     int unrelated = 0;
 
+    static constexpr auto fields() noexcept
+    {
+        return urd::Fields<urd::field<"single", &data::single>,
+                           urd::field<"matrix", &data::matrix>,
+                           urd::field<"variants", &data::variants>,
+                           urd::field<"pairs", &data::pairs>,
+                           urd::field<"operands", &data::operands>,
+                           urd::field<"present", &data::present>,
+                           urd::field<"absent", &data::absent>,
+                           urd::field<"link", &data::link>,
+                           urd::field<"unrelated", &data::unrelated>> {};
+    }
+
     static constexpr auto cista_members() noexcept
     {
-        return urd::Members<&Node::self,
-                            &Node::single,
-                            &Node::matrix,
-                            &Node::variants,
-                            &Node::pairs,
-                            &Node::operands,
-                            &Node::present,
-                            &Node::absent,
-                            &Node::link,
-                            &Node::unrelated> {};
+        return urd::Members<&data::self,
+                            &data::single,
+                            &data::matrix,
+                            &data::variants,
+                            &data::pairs,
+                            &data::operands,
+                            &data::present,
+                            &data::absent,
+                            &data::link,
+                            &data::unrelated> {};
     }
 };
+
+namespace
+{
 
 struct Context
 {
@@ -69,7 +92,7 @@ struct Context
     { return { at, this }; }
 };
 
-// A nested index<Node> is a child, Node's own handle (its direct index<Node> member) is not.
+// A nested index<Node> is a child, Node's own handle (no field of it) is not.
 
 /// A context that holds nodes itself and reads leaves through another (a repository it nests): its views of leaves are
 /// read through that one.
@@ -82,9 +105,9 @@ struct Nested
     [[nodiscard]] urd::index_view<Leaf, Context> view(LeafIndex at) const { return leaves.view(at); }
 };
 
-Node make_node()
+urd::data<Node> make_node()
 {
-    auto node = Node();
+    auto node = urd::data<Node>();
     node.self = urd::index<Node>(0);
     node.single = LeafIndex(1);
     node.matrix.emplace_back();
@@ -133,7 +156,7 @@ TEST(Children, VisitsTheChildrenOfAView)
 {
     const auto context = Context();
     const auto node = make_node();
-    const auto view = urd::borrowed_view<Node, Context, Node>(&node, &context);
+    const auto view = urd::borrowed_view<Node, Context, urd::data<Node>>(&node, &context);
     auto visited = std::vector<LeafIndex::value_type>();
     urd::for_each_child<Node>(view, [&]<typename U>(urd::index_view<U, Context> child) { visited.push_back(child.index().value); });
     EXPECT_EQ(visited, (std::vector<LeafIndex::value_type> { 1, 2, 3, 4, 5, 6, 10, 11, 12, 13, 14 }));
@@ -143,7 +166,7 @@ TEST(Children, MapsEveryNestedShapeAndKeepsTheRest)
 {
     const auto context = Context();
     const auto source = make_node();
-    auto scratch = Node();  // a checked-out builder in the libraries: its memory is reused
+    auto scratch = urd::data<Node>();  // a checked-out builder in the libraries: its memory is reused
     const auto& mapped =
         urd::map_children<Node>(source,
                                           scratch,
@@ -173,7 +196,7 @@ TEST(Children, MapsChildrenThroughViewsToo)
 {
     const auto context = Context();
     const auto source = make_node();
-    auto scratch = Node();  // a checked-out builder in the libraries: its memory is reused
+    auto scratch = urd::data<Node>();  // a checked-out builder in the libraries: its memory is reused
     const auto& mapped = urd::map_children<Node>(source, scratch, context, [](auto child) { return child; });
     EXPECT_EQ(mapped.single.value, 1U);
     EXPECT_EQ(cista::get<urd::index<Node>>(mapped.operands[1]).value, 11U);
@@ -187,7 +210,7 @@ TEST(Children, MapsWholeVariantSlots)
 {
     const auto context = Context();
     const auto source = make_node();
-    auto scratch = Node();  // a checked-out builder in the libraries: its memory is reused
+    auto scratch = urd::data<Node>();  // a checked-out builder in the libraries: its memory is reused
     auto slots = std::vector<std::size_t>();
     const auto& mapped =
         urd::map_variant_children<Node>(source,

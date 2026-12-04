@@ -10,7 +10,7 @@
 #include "urd/elements/children.hpp"
 #include "urd/elements/clone.hpp"
 #include "urd/elements/concepts.hpp"
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/elements/handle.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/view.hpp"
@@ -522,9 +522,9 @@ bool from_python(nb::handle value, B& target)
 {
     if constexpr (Child<B>)
         return detail::child_from_python(value, target);
-    else if constexpr (urd::detail::StdVariant<B>)
+    else if constexpr (urd::StdVariant<B>)
         return detail::alternative_from_python(value, target);
-    else if constexpr (urd::detail::StdOptional<B>)
+    else if constexpr (urd::StdOptional<B>)
     {
         if (value.is_none())
         {

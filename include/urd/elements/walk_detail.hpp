@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef URD_ELEMENTS_WALK_HPP_
-#define URD_ELEMENTS_WALK_HPP_
+#ifndef URD_ELEMENTS_WALK_DETAIL_HPP_
+#define URD_ELEMENTS_WALK_DETAIL_HPP_
 
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/flat_containers.hpp"

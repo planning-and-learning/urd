@@ -12,11 +12,11 @@
 
 #pragma once
 
-// The flat forms of records (urd/elements/flat.hpp: cista's offset containers) convert to and from Python like their
+// The flat forms of records (urd/elements/flat_containers.hpp: cista's offset containers) convert to and from Python like their
 // std counterparts.
 
 #include "urd/elements/children.hpp"
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 
 #include <cstddef>
 #include <nanobind/nanobind.h>

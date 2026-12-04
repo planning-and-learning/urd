@@ -11,7 +11,7 @@
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/containers/bit_rows.hpp"
-#include "urd/repr/containers/detail/threading.hpp"
+#include "urd/repr/containers/segmented_vector_detail.hpp"
 #include "urd/repr/containers/schema_rows.hpp"
 #include "urd/repr/containers/segmented_vector.hpp"
 #include "urd/repr/containers/spin_mutex.hpp"

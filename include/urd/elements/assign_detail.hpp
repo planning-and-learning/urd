@@ -1,0 +1,408 @@
+// Copyright (C) 2026 Dominik Drexler
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// The machinery behind urd/elements/assign.hpp. Only urd's own headers include it.
+
+#pragma once
+
+#include "urd/elements/child.hpp"
+#include "urd/elements/clone.hpp"
+#include "urd/elements/concepts.hpp"
+#include "urd/elements/flat_containers.hpp"
+#include "urd/elements/handle.hpp"
+#include "urd/elements/index.hpp"
+#include "urd/elements/walk_detail.hpp"
+
+#include <boost/mp11/algorithm.hpp>
+#include <boost/mp11/list.hpp>
+#include <cista/containers/variant.h>
+#include <concepts>
+#include <cstddef>
+#include <optional>
+#include <ranges>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+
+namespace urd
+{
+// Defined in urd/elements/assign.hpp: what an insert's or a lookup's result is read as.
+struct missing_key;
+
+template<typename U>
+key<U> inserted_index(key<U> at) noexcept;
+
+template<typename T, typename C, typename K>
+K inserted_index(const index_view<T, C, K>& view) noexcept;
+
+template<typename A>
+auto inserted_index(const std::pair<A, bool>& inserted) noexcept;
+
+namespace detail
+{
+/// The key map of urd::assign: a child is written its key as it is.
+struct key_as_it_is
+{
+    template<typename K>
+    const K& operator()(const K& key) const noexcept
+    { return key; }
+};
+
+/// What an insert or a lookup gave, as the key K: the key itself, or the index an insert's result names
+/// (urd::inserted_index); none for a key a lookup did not find (urd::missing_key, or an empty lookup result).
+template<typename K, typename R>
+K as_key(const R& inserted)
+{
+    using Result = std::remove_cvref_t<R>;
+    if constexpr (std::same_as<Result, K>)
+        return inserted;
+    else if constexpr (std::same_as<Result, missing_key>)
+        return K {};
+    else if constexpr (StdOptional<Result>)  // a lookup's result: the optional of what it found
+        return inserted.has_value() ? detail::as_key<K>(*inserted) : K {};
+    else
+        return urd::inserted_index(inserted);
+}
+
+/// What a child's form holds, as a key function takes it: its key (interned) or its builder (built; writable where the
+/// child is, so that an insert or a lookup writes its key back into it).
+template<Key K>
+const K& form_of(const K& interned) noexcept
+{ return interned; }  // NOLINT(bugprone-return-const-ref-from-parameter): called with a child's form held, never a temporary
+
+template<typename U, typename C>
+const builder<U, C>& form_of(const handle<builder<U, C>>& built) noexcept
+{ return *built; }
+
+template<typename U, typename C>
+builder<U, C>& form_of(handle<builder<U, C>>& built) noexcept
+{ return *built; }
+
+/// The tag every overload of write takes: a call of write names it, so that it finds, by ADL, the overloads declared
+/// after the call (the overloads call each other, element by element).
+struct writes
+{
+};
+
+/// Whether an S (const where it is read, as the source of urd::assign is; writable where its children are given their
+/// keys back, as a builder is by an insert) is written into a B, each key passed through a Map (write).
+template<typename B, typename S, typename Map>
+concept Writes = requires(B& into, S& source, Map& map) { write(into, source, map, writes {}); };
+
+/// M as S holds it: const where S is.
+template<typename S, typename M>
+using as_held_by = std::conditional_t<std::is_const_v<S>, const M, M>;
+
+/// Whether B and S are of different types (S's constness aside): every overload of write but the one for a value of its
+/// own type.
+template<typename B, typename S>
+concept Distinct = !std::same_as<B, std::remove_const_t<S>>;
+
+/// Whether S is a variant whose alternatives are written one by one (a flat_variant or a std::variant; a child is
+/// written as itself).
+template<typename S>
+concept VariantSource = FlatVariant<std::remove_const_t<S>> || (StdVariant<std::remove_const_t<S>> && !Child<std::remove_const_t<S>>);
+
+/// Whether B is a std::variant written alternative by alternative (a child, which is one too, is written as a child).
+template<typename B>
+concept VariantTarget = StdVariant<B> && !Child<B>;
+
+/// The alternatives of a variant, as a boost::mp11 list.
+template<typename V>
+using alternatives_of = boost::mp11::mp_rename<std::remove_const_t<V>, boost::mp11::mp_list>;
+
+/// The alternative at I of a variant source: cista's or std's.
+template<std::size_t I, typename S>
+decltype(auto) alternative_at(S& source)
+{
+    if constexpr (FlatVariant<std::remove_const_t<S>>)
+        return cista::get<I>(source);
+    else
+        return std::get<I>(source);
+}
+
+/// Whether each field of a B is written from the field of an S of the same position (their names checked where written).
+template<typename B, typename S, typename Map>
+consteval bool fields_write()
+{
+    return []<typename... Bs, typename... Ss>(Fields<Bs...> /*target*/, Fields<Ss...> /*source*/)
+    {
+        if constexpr (sizeof...(Bs) != sizeof...(Ss))
+            return false;
+        else
+            return (Writes<member_type_t<Bs::member>, as_held_by<S, member_type_t<Ss::member>>, Map> && ...);
+    }(B::fields(), std::remove_const_t<S>::fields());
+}
+
+/// Whether the variant S is written alternative by alternative, at the same position, into the variant B.
+template<typename B, typename S, typename Map>
+consteval bool positionally_writes()
+{
+    return []<typename... Bs, typename... Ss>(boost::mp11::mp_list<Bs...> /*target*/, boost::mp11::mp_list<Ss...> /*source*/)
+    {
+        if constexpr (sizeof...(Bs) != sizeof...(Ss))
+            return false;
+        else
+            return (Writes<Bs, as_held_by<S, Ss>, Map> && ...);
+    }(alternatives_of<B> {}, alternatives_of<S> {});
+}
+
+/// Whether each alternative of the variant S is written into the variant B as a whole.
+template<typename B, typename S, typename Map>
+consteval bool alternatives_write()
+{
+    return []<typename... Ss>(boost::mp11::mp_list<Ss...> /*source*/) { return (Writes<B, as_held_by<S, Ss>, Map> && ...); }(alternatives_of<S> {});
+}
+
+/// The first alternative of the variant B an S is written into (B's alternative count where none takes it).
+template<typename B, typename S, typename Map>
+consteval std::size_t taking_alternative()
+{
+    return []<typename... Bs>(boost::mp11::mp_list<Bs...> /*target*/)
+    {
+        constexpr bool takes[] = { Writes<Bs, S, Map>... };
+        for (std::size_t i = 0; i < sizeof...(Bs); ++i)
+            if (takes[i])
+                return i;
+        return sizeof...(Bs);
+    }(alternatives_of<B> {});
+}
+
+/// Whether B is one of the shapes write takes apart (a child, a record or a builder, a container of either side); any
+/// other value is written as its operator= takes the source.
+template<typename B>
+concept Shaped = Child<B> || Record<B> || Builder<B> || Key<B> || StdVector<B> || StdOptional<B> || pair_value<B> || StdVariant<B>
+                 || FlatVector<B> || FlatOptional<B> || FlatVariant<B>;
+
+/// The fields of B written from those of S, in step (the same names, in the same order).
+template<typename B, typename S, typename Map>
+void write_fields(B& into, S& source, Map& map)
+{
+    [&]<typename... Bs, typename... Ss>(Fields<Bs...> /*target*/, Fields<Ss...> /*source*/)
+    {
+        static_assert(((Bs::name == Ss::name) && ...), "urd: a builder's fields are its record's, in order");
+        (write(into.*Bs::member, source.*Ss::member, map, writes {}), ...);
+    }(B::fields(), std::remove_const_t<S>::fields());
+}
+
+/// A value of its own type, in place: a child copied into its own (urd::clone_into) where keys are written as they are,
+/// else written its key, mapped (a builder is its holder's: std::bad_variant_access); a value with fields field by
+/// field (assign_value: a move-only record too, its buffers kept); anything else assigned.
+template<typename B, typename S, typename Map>
+    requires std::same_as<B, std::remove_const_t<S>> && (Child<B> || std::is_copy_assignable_v<B> || HasFields<B>)
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    if constexpr (Child<B> && std::same_as<Map, key_as_it_is>)
+        urd::clone_into(source, into);
+    else if constexpr (Child<B>)
+        write(into, std::get<typename B::key_type>(source), map, writes {});
+    else
+        detail::assign_value(source, into);
+}
+
+/// A child from its key: empty from the none key, else what `map` gives for it (a key, a view).
+template<Child B, typename K, typename Map>
+    requires std::same_as<std::remove_const_t<K>, typename B::key_type> && requires(B& into, K& source, Map& map) { into = map(source); }
+void write(B& into, K& source, Map& map, writes /*tag*/)
+{
+    if (source == std::remove_const_t<K> {})
+        into = B {};
+    else
+        into = map(source);
+}
+
+/// A child from a child of the same kind and key read through another context: its key (a builder is its holder's).
+template<Child B, typename S, typename Map>
+    requires Child<std::remove_const_t<S>> && Distinct<B, S>
+             && std::same_as<typename B::kind_type, typename std::remove_const_t<S>::kind_type>
+             && std::same_as<typename B::key_type, typename std::remove_const_t<S>::key_type>
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{ write(into, std::get<typename B::key_type>(source), map, writes {}); }
+
+/// A child from anything else it is assigned: the view of an interned record or an insert's result (its key), a handle.
+template<Child B, typename S, typename Map>
+    requires Distinct<B, S> && (!Key<std::remove_const_t<S>>) && (!Child<std::remove_const_t<S>>)
+             && requires(B& into, S& source) { into = source; }
+void write(B& into, S& source, Map& /*map*/, writes /*tag*/)
+{ into = source; }
+
+/// A builder from its record: its own index where both hold one, then each field from the record's of the same position.
+template<Builder B, typename S, typename Map>
+    requires Record<std::remove_const_t<S>> && std::same_as<kind_of_t<B>, kind_of_t<std::remove_const_t<S>>> && (fields_write<B, S, Map>())
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    if constexpr (SelfIndexed<kind_of_t<B>> && HoldsIndex<B>)
+        into.index = source.index;
+    detail::write_fields(into, source, map);
+}
+
+/// A record from its builder: each field from the builder's of the same position (a child as the key `map` gives for
+/// what it holds); the record's own index as it is.
+template<Record B, typename S, typename Map>
+    requires Builder<std::remove_const_t<S>> && std::same_as<kind_of_t<B>, kind_of_t<std::remove_const_t<S>>> && (fields_write<B, S, Map>())
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{ detail::write_fields(into, source, map); }
+
+/// A key from a child: the key `map` gives for what the child holds (detail::form_of: its key, or its builder, writable
+/// where the child is), as an insert's or a lookup's result names it (detail::as_key).
+template<Key B, typename S, typename Map>
+    requires Child<std::remove_const_t<S>>
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    std::visit([&](auto& form) { into = detail::as_key<B>(map(detail::form_of(form))); }, source);
+}
+
+/// A std::vector from a range: element by element in place (its elements, their buffers and handles kept), its surplus
+/// erased.
+template<StdVector B, std::ranges::input_range S, typename Map>
+    requires Distinct<B, S> && Writes<typename B::value_type, std::remove_reference_t<std::ranges::range_reference_t<S&>>, Map>
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    auto size = std::size_t { 0 };
+    for (auto&& element : source)
+    {
+        if (size == into.size())
+            into.emplace_back();
+        write(into[size++], element, map, writes {});
+    }
+    into.erase(into.begin() + static_cast<std::ptrdiff_t>(size), into.end());
+}
+
+/// A flat_vector from a sized range (a builder's std::vector, a Store of children): element by element.
+template<FlatVector B, std::ranges::sized_range S, typename Map>
+    requires Distinct<B, S> && Writes<typename B::value_type, std::remove_reference_t<std::ranges::range_reference_t<S&>>, Map>
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    using size_type = typename B::size_type;
+    into.resize(static_cast<size_type>(std::ranges::size(source)));
+    auto at = size_type { 0 };
+    for (auto&& element : source)
+        write(into[at++], element, map, writes {});
+}
+
+/// A std::optional from an optional: none from none, else its element.
+template<StdOptional B, typename S, typename Map>
+    requires Distinct<B, S> && optional_value<std::remove_const_t<S>>
+             && Writes<typename B::value_type, std::remove_reference_t<decltype(*std::declval<S&>())>, Map>
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    if (!source.has_value())
+    {
+        into.reset();
+        return;
+    }
+    if (!into.has_value())
+        into.emplace();
+    write(*into, *source, map, writes {});
+}
+
+/// A std::optional from what its element takes.
+template<StdOptional B, typename S, typename Map>
+    requires Distinct<B, S> && (!optional_value<std::remove_const_t<S>>) && Writes<typename B::value_type, S, Map>
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    if (!into.has_value())
+        into.emplace();
+    write(*into, source, map, writes {});
+}
+
+/// A flat_optional from a std::optional: none from none, else its element.
+template<FlatOptional B, typename S, typename Map>
+    requires StdOptional<std::remove_const_t<S>>
+             && Writes<std::remove_cvref_t<decltype(*std::declval<B&>())>, as_held_by<S, typename std::remove_const_t<S>::value_type>, Map>
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    if (!source.has_value())
+    {
+        into.reset();
+        return;
+    }
+    auto value = std::remove_cvref_t<decltype(*into)>();
+    write(value, *source, map, writes {});
+    into = std::move(value);
+}
+
+/// A pair from a pair (std's or cista's either way), part by part.
+template<typename B, typename S, typename Map>
+    requires pair_value<B> && pair_value<std::remove_const_t<S>> && Distinct<B, S>
+             && Writes<typename B::first_type, as_held_by<S, typename std::remove_const_t<S>::first_type>, Map>
+             && Writes<typename B::second_type, as_held_by<S, typename std::remove_const_t<S>::second_type>, Map>
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    write(into.first, source.first, map, writes {});
+    write(into.second, source.second, map, writes {});
+}
+
+/// A std::variant from a variant of as many alternatives (a record's flat_variant), at the same position (kept where
+/// it holds that alternative already).
+template<VariantTarget B, VariantSource S, typename Map>
+    requires Distinct<B, S> && (positionally_writes<B, S, Map>())
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    const auto at = [&]<std::size_t I>(std::integral_constant<std::size_t, I> /*at*/)
+    {
+        if (into.index() != I)
+            into.template emplace<I>();
+        write(std::get<I>(into), detail::alternative_at<I>(source), map, writes {});
+    };
+    [&]<std::size_t... I>(std::index_sequence<I...> /*alternatives*/)
+    { static_cast<void>(((source.index() == I && (at(std::integral_constant<std::size_t, I> {}), true)) || ...)); }(
+        std::make_index_sequence<std::variant_size_v<B>> {});
+}
+
+/// A std::variant from a variant of other alternatives: the alternative the source holds, as one source.
+template<VariantTarget B, VariantSource S, typename Map>
+    requires Distinct<B, S> && (!positionally_writes<B, S, Map>()) && (alternatives_write<B, S, Map>())
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    visit([&](auto& alternative) { write(into, alternative, map, writes {}); }, source);
+}
+
+/// A std::variant from anything else: into the first alternative that takes it (kept where it holds that one).
+template<VariantTarget B, typename S, typename Map>
+    requires Distinct<B, S> && (!VariantSource<S>) && (taking_alternative<B, S, Map>() < std::variant_size_v<B>)
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    constexpr auto at = detail::taking_alternative<B, S, Map>();
+    if (into.index() != at)
+        into.template emplace<at>();
+    write(std::get<at>(into), source, map, writes {});
+}
+
+/// A flat_variant from a std::variant of as many alternatives, at the same position.
+template<FlatVariant B, typename S, typename Map>
+    requires StdVariant<std::remove_const_t<S>> && (!Child<std::remove_const_t<S>>) && (positionally_writes<B, S, Map>())
+void write(B& into, S& source, Map& map, writes /*tag*/)
+{
+    const auto at = [&]<std::size_t I>(std::integral_constant<std::size_t, I> /*at*/)
+    {
+        auto value = boost::mp11::mp_at_c<alternatives_of<B>, I>();
+        write(value, std::get<I>(source), map, writes {});
+        into = std::move(value);
+    };
+    [&]<std::size_t... I>(std::index_sequence<I...> /*alternatives*/)
+    { static_cast<void>(((source.index() == I && (at(std::integral_constant<std::size_t, I> {}), true)) || ...)); }(
+        std::make_index_sequence<boost::mp11::mp_size<alternatives_of<B>>::value> {});
+}
+
+/// Any other value, as its operator= takes the source (a library's own type says what it takes by its operator=).
+template<typename B, typename S, typename Map>
+    requires(!Shaped<B>) && Distinct<B, S> && std::assignable_from<B&, S&>
+void write(B& into, S& source, Map& /*map*/, writes /*tag*/)
+{ into = source; }
+
+template<typename B, typename T>
+inline constexpr bool child_of_kind = false;
+template<typename U, typename C, typename K, typename T>
+inline constexpr bool child_of_kind<basic_child<U, C, K>, T> = std::same_as<U, T>;
+
+/// Whether an alternative is a child of kind T (child_of_kind), as boost::mp11 asks it.
+template<typename T>
+struct is_child_of_kind
+{
+    template<typename B>
+    using fn = std::bool_constant<child_of_kind<B, T>>;
+};
+}  // namespace detail
+}  // namespace urd

@@ -5,6 +5,7 @@
 // A record held by its handle: a slot of a Store of slots (Store::make_handle), given back when the handle goes. The
 // handle names no Store, so that a record may hold handles of its own kind and a library may keep its pools out of its
 // headers.
+#include "urd/elements/handle_detail.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/hash.hpp"
 
@@ -32,18 +33,6 @@ struct release
 /// A record R held by its handle, from a Store of slots of R (Store::make_handle): given back when the handle goes.
 template<typename R>
 using handle = std::unique_ptr<R, release>;
-
-namespace detail
-{
-template<typename H>
-inline constexpr bool handle_type = false;
-template<typename R>
-inline constexpr bool handle_type<handle<R>> = true;
-
-/// Whether H is a handle (urd::handle<R>).
-template<typename H>
-concept Handle = handle_type<H>;
-}  // namespace detail
 
 /// A record held by its handle on the heap, owned by no Store: deleted when its handle goes, and cloned onto the heap
 /// (urd::clone). What a child holds where no pool is at hand (a builder made in Python, a test).
@@ -83,8 +72,6 @@ struct Hash<handle<R>>
 template<HasFields T>
 void clear_fields(T& built);
 
-namespace detail
-{
 /// Empties a member, keeping the buffers it owns: by its clear(); a record or a builder held in place field by field;
 /// anything else set to its default (a child to the none key, giving back what it held).
 template<typename M>
@@ -97,15 +84,14 @@ void empty_member(M& member)
     else
         member = M {};
 }
-}  // namespace detail
 
 /// @brief Empties every field a record or a builder declares (HasFields), keeping the buffers they own
-/// (detail::empty_member). One reused in place (a checked-out builder, a scratch record) is reset with it; its own
+/// (urd::empty_member). One reused in place (a checked-out builder, a scratch record) is reset with it; its own
 /// index, no field, stays (interning writes it).
 template<HasFields T>
 void clear_fields(T& built)
 {
-    [&]<typename... Fs>(Fields<Fs...> /*fields*/) { (detail::empty_member(built.*Fs::member), ...); }(T::fields());
+    [&]<typename... Fs>(Fields<Fs...> /*fields*/) { (urd::empty_member(built.*Fs::member), ...); }(T::fields());
 }
 
 }  // namespace urd

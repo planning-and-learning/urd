@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "urd/elements/equal_to_detail.hpp"
 #include "urd/elements/concepts.hpp"
 
 #include <algorithm>
@@ -16,15 +17,6 @@
 
 namespace urd
 {
-
-namespace detail
-{
-/// Whether T has its own operator== (what std::equal_to uses).
-template<typename T>
-concept OperatorEquals = requires(const T& lhs, const T& rhs) {
-    { lhs == rhs } -> std::convertible_to<bool>;
-};
-}  // namespace detail
 
 /// @brief `EqualTo` is our custom equality comparator, like std::equal_to.
 ///
@@ -137,17 +129,8 @@ struct EqualTo<M>
     }
 };
 
-/// An identified type equals as what identifies it (detail::identity); it also compares with what identifies it given
-/// alone (detail::identity_t, or its parts by value), so that a lookup may take it in place of the element.
-namespace detail
-{
-
-/// Whether two of T are equal in every identifying member, without a tuple of them.
-template<typename T, auto... Ms>
-constexpr bool equal_members(const T& lhs, const T& rhs, Members<Ms...> /*members*/)
-{ return (EqualTo<std::remove_cvref_t<member_read_t<T, Ms>>> {}(std::invoke(Ms, lhs), std::invoke(Ms, rhs)) && ...); }
-
-}  // namespace detail
+/// An identified type equals as what identifies it (urd::identity); it also compares with what identifies it given
+/// alone (identity_t, or its parts by value), so that a lookup may take it in place of the element.
 
 template<Identifiable T>
 struct EqualTo<T>
@@ -160,18 +143,18 @@ struct EqualTo<T>
 
     template<identity_of<T> U>
     constexpr bool operator()(const T& lhs, const U& rhs) const
-        requires EqualityComparableByEqualTo<detail::identity_t<T>>
-    { return EqualTo<detail::identity_t<T>> {}(detail::identity(lhs), rhs); }
+        requires EqualityComparableByEqualTo<identity_t<T>>
+    { return EqualTo<identity_t<T>> {}(urd::identity(lhs), rhs); }
 
     template<identity_of<T> U>
     constexpr bool operator()(const U& lhs, const T& rhs) const
-        requires EqualityComparableByEqualTo<detail::identity_t<T>>
-    { return EqualTo<detail::identity_t<T>> {}(lhs, detail::identity(rhs)); }
+        requires EqualityComparableByEqualTo<identity_t<T>>
+    { return EqualTo<identity_t<T>> {}(lhs, urd::identity(rhs)); }
 
     template<identity_of<T> U, identity_of<T> V>
     constexpr bool operator()(const U& lhs, const V& rhs) const
-        requires EqualityComparableByEqualTo<detail::identity_t<T>>
-    { return EqualTo<detail::identity_t<T>> {}(lhs, rhs); }
+        requires EqualityComparableByEqualTo<identity_t<T>>
+    { return EqualTo<identity_t<T>> {}(lhs, rhs); }
 };
 
 /// Compares any two values by the first one's EqualTo.

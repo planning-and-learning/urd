@@ -5,7 +5,7 @@
 // representation, and so do the flat forms of records (urd/python/flat.hpp) and views of them (urd/python/ranges.hpp),
 // for tests/integration/python/casters.py.
 
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/python/flat.hpp"
 #include "urd/python/maps/std_map.hpp"
 #include "urd/python/maps/unordered_flat_map.hpp"

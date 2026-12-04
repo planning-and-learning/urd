@@ -6,7 +6,7 @@
 
 #include "urd/elements/children.hpp"
 #include "urd/elements/concepts.hpp"
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/format.hpp"
 #include "urd/repr/containers/bit_rows.hpp"
@@ -418,10 +418,10 @@ TEST(View, StoredInvertsResolve)
 
     // What a member does not store does not compile: no conversion of values, no view of another element, no copy of a
     // record out of its view.
-    static_assert(!urd::stores<double, int>);
-    static_assert(!urd::stores<urd::index<Owner>, int>);
-    static_assert(urd::stores<urd::index<Owner>, decltype(both.view(b))>);
-    static_assert(!urd::stores<Rec, decltype(both.view(std::declval<const Rec&>()))>);
+    static_assert(!urd::detail::stores<double, int>);
+    static_assert(!urd::detail::stores<urd::index<Owner>, int>);
+    static_assert(urd::detail::stores<urd::index<Owner>, decltype(both.view(b))>);
+    static_assert(!urd::detail::stores<Rec, decltype(both.view(std::declval<const Rec&>()))>);
 }
 
 TEST(View, ClearFieldsKeepsBuffers)

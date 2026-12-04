@@ -8,7 +8,7 @@
 #include "urd/bits.hpp"
 #include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/python/bindings.hpp"

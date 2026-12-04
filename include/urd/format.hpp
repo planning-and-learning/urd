@@ -18,7 +18,7 @@
 #include "urd/elements/child.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/data.hpp"
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/spec.hpp"

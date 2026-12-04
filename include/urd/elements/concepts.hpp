@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "urd/elements/concepts_detail.hpp"
+
 #include <algorithm>
 #include <array>
 #include <concepts>
@@ -77,23 +79,6 @@ consteval auto concatenated() noexcept
     return result;
 }
 
-namespace detail
-{
-/// The characters of Head followed by those of each of Parts, null-terminated.
-template<fixed_string Head, const auto&... Parts>
-struct joined_characters
-{
-    static constexpr auto characters = []
-    {
-        constexpr auto head = Head.view();
-        auto result = std::array<char, (head.size() + ... + std::string_view(Parts).size()) + 1> {};
-        auto out = std::ranges::copy(head, result.begin()).out;
-        ((out = std::ranges::copy(std::string_view(Parts), out).out), ...);
-        return result;
-    }();
-};
-}  // namespace detail
-
 /// A name made of `Head` and the names `Parts` (each a tag's name: a string literal, a C string or a string_view), as
 /// one name. A tag that is named after the tags it is made of declares so:
 /// `static constexpr std::string_view name = urd::joined_name<"Atom", T::name, F::name>;`.
@@ -118,6 +103,13 @@ struct field
     /// Whether the record promises `Property` of this field.
     template<typename Property>
     static constexpr bool promises = (std::same_as<Property, Properties> || ...);
+};
+
+/// A field's promise that a known part of its record's key is read from it, beside what identifies the record
+/// (`urd::field<"relation", &Data::relation, urd::key_part>`: a row's relation, which its key() reads and which selects
+/// its slot, but does not identify it). A lookup by identity writes it beside the identifying fields.
+struct key_part
+{
 };
 
 /// The type of the data member `Member` points to.
@@ -171,19 +163,6 @@ struct builder;
 /// value of its own, read member by member (or a kind of no record: a builder only).
 template<typename T>
 concept RecordFields = HasFields<data<T>>;
-
-namespace detail
-{
-template<typename R>
-inline constexpr bool data_record = false;
-template<typename T>
-inline constexpr bool data_record<data<T>> = true;
-
-template<typename R>
-inline constexpr bool record_builder = false;
-template<typename T, typename C>
-inline constexpr bool record_builder<builder<T, C>> = true;
-}  // namespace detail
 
 /// Whether R is a record, data<T>.
 template<typename R>
@@ -260,6 +239,10 @@ using builder_context_t = typename builder_context<R>::type;
 /// Whether R holds its own key in a member `index` (a stored record numbered by its store, its builder).
 template<typename R>
 concept HoldsIndex = requires(R& held) { held.index; };
+
+/// Whether a record or a builder R holds its index in its member `index`, as a K.
+template<typename R, typename K>
+concept HoldsIndexOf = HoldsIndex<R> && std::same_as<std::remove_cvref_t<decltype(std::declval<const R&>().index)>, K>;
 
 /// The members cista serializes of a record that declares its fields: its own key (where it holds one: HoldsIndex),
 /// then its fields. `static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }`.
@@ -338,14 +321,6 @@ constexpr void for_each_function(const Function& f)
     [&]<typename... Fs>(Functions<Fs...> /*functions*/) { (f.template operator()<Fs>(), ...); }(V::functions());
 }
 
-namespace detail
-{
-template<typename L>
-inline constexpr bool is_members_v = false;
-template<auto... Ms>
-inline constexpr bool is_members_v<Members<Ms...>> = true;
-}  // namespace detail
-
 /// Whether T empties itself in place, keeping what it owns (clear()).
 template<typename T>
 concept Clearable = requires(T& value) { value.clear(); };
@@ -410,26 +385,6 @@ constexpr auto identifying_members_of() noexcept
         return members_of(T::fields());
 }
 
-/// @brief T names the members the known parts of its key are read from, beside what identifies it, as a Members list
-/// (its key_members()): a row's relation, which its key() reads and which selects its slot, but does not identify it.
-template<typename T>
-concept DeclaresKeyMembers = requires { T::key_members(); } && detail::is_members_v<decltype(T::key_members())>;
-
-/// The members the known parts of T's key are read from that do not identify it, as a Members list: those it names
-/// (DeclaresKeyMembers), else none (a key of one part reads nothing from its record; a key read from identifying
-/// members alone needs none either). A lookup writes them beside the identifying members (urd::map_lookup_children).
-template<typename T>
-constexpr auto key_members_of() noexcept
-{
-    if constexpr (DeclaresKeyMembers<T>)
-        return T::key_members();
-    else
-        return Members<> {};
-}
-
-namespace detail
-{
-
 /// What identifies `x`, as one value that Hash, EqualTo and Less read: its identifying members, in order, as a tuple
 /// (a data member by reference, a getter's result as the getter gives it).
 template<Identifiable T>
@@ -442,20 +397,10 @@ constexpr auto identity(const T& x)
 /// What member M (a data member or a getter) gives of a T: what identity() holds of it.
 template<typename T, auto M>
 using member_read_t = decltype(std::invoke(M, std::declval<const T&>()));  // not invoke_result_t: T may be incomplete (a record naming itself)
-template<typename T, typename Ms>
-struct identity_of_members;
-
-template<typename T, auto... Ms>
-struct identity_of_members<T, Members<Ms...>>
-{
-    using type = std::tuple<member_read_t<T, Ms>...>;
-};
 
 /// The type identity() gives, named from the members: naming it instantiates neither identity() nor the tuple.
 template<Identifiable T>
-using identity_t = typename identity_of_members<T, decltype(urd::identifying_members_of<T>())>::type;
-
-}  // namespace detail
+using identity_t = typename detail::identity_of_members<T, decltype(urd::identifying_members_of<T>())>::type;
 
 /// Whether a range's elements, in the order it iterates them, are its value: Hash, EqualTo and Less then follow from
 /// its elements'. True for the standard containers that keep an order of their own; a container type opts in by
@@ -499,64 +444,19 @@ concept EqualityComparableByEqualTo = EqualToFor<EqualTo<std::remove_cvref_t<T>>
 template<typename T>
 concept OrderedByLess = LessFor<Less<std::remove_cvref_t<T>>, T>;
 
-namespace detail
-{
-
-/// Whether every identifying member of T is hashable, equality-comparable or ordered: what Hash, EqualTo and Less of T
-/// require, folded over the members, so that no tuple of them is instantiated for a record (identity_t only names one).
-template<typename T, auto... Ms>
-consteval bool members_hashable(Members<Ms...> /*members*/)
-{ return (Hashable<member_read_t<T, Ms>> && ...); }
-
-template<typename T, auto... Ms>
-consteval bool members_equality_comparable(Members<Ms...> /*members*/)
-{ return (EqualityComparableByEqualTo<member_read_t<T, Ms>> && ...); }
-
-template<typename T, auto... Ms>
-consteval bool members_ordered(Members<Ms...> /*members*/)
-{ return (OrderedByLess<member_read_t<T, Ms>> && ...); }
-
-}  // namespace detail
-
 /// U is what identifies T, given alone (its identity_t: data members by reference, as std::tie gives them, getters' results
 /// as they give them), so a transparent lookup takes a U for a T.
 template<typename U, typename T>
-concept identity_of = Identifiable<T> && std::same_as<std::remove_cvref_t<U>, detail::identity_t<T>>;
-
-namespace detail
-{
-template<typename T>
-inline constexpr bool std_vector_type = false;
-template<typename E, typename A>
-inline constexpr bool std_vector_type<std::vector<E, A>> = true;
-
-template<typename T>
-inline constexpr bool std_optional_type = false;
-template<typename E>
-inline constexpr bool std_optional_type<std::optional<E>> = true;
-
-template<typename T>
-inline constexpr bool std_variant_type = false;
-template<typename... Es>
-inline constexpr bool std_variant_type<std::variant<Es...>> = true;
-
-/// The std::variant a value derives from, found by deduction (a derived class binds to its base): what a child
-/// (urd::child) is read as.
-template<typename... Es>
-void as_std_variant(const std::variant<Es...>&);
-
-template<typename T>
-concept DerivedFromStdVariant = requires(const T& held) { detail::as_std_variant(held); };
+concept identity_of = Identifiable<T> && std::same_as<std::remove_cvref_t<U>, identity_t<T>>;
 
 /// Whether T is a std::vector, a std::optional, or a std::variant or derived from one (a child): the containers a
 /// builder holds.
 template<typename T>
-concept StdVector = std_vector_type<T>;
+concept StdVector = detail::std_vector_type<T>;
 template<typename T>
-concept StdOptional = std_optional_type<T>;
+concept StdOptional = detail::std_optional_type<T>;
 template<typename T>
-concept StdVariant = std_variant_type<T> || DerivedFromStdVariant<T>;
-}  // namespace detail
+concept StdVariant = detail::std_variant_type<T> || detail::DerivedFromStdVariant<T>;
 
 /// Whether M is an optional value: std::optional, or cista's.
 template<typename M>

@@ -7,7 +7,7 @@
 
 #include "urd/elements/prehashed.hpp"
 
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/memory.hpp"
 #include "urd/repr/maps/unordered_flat_map.hpp"
 #include "urd/repr/records/arena.hpp"

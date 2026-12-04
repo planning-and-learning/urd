@@ -1,11 +1,18 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#ifndef URD_REPR_CONTAINERS_DETAIL_THREADING_HPP_
-#define URD_REPR_CONTAINERS_DETAIL_THREADING_HPP_
+// The machinery behind urd/repr/containers/segmented_vector.hpp, which the segmented containers share: their locks
+// and counters as thread safety asks (plain or atomic), and the geometric layout of their segments. Only urd's own
+// headers include it.
+
+#ifndef URD_REPR_CONTAINERS_SEGMENTED_VECTOR_DETAIL_HPP_
+#define URD_REPR_CONTAINERS_SEGMENTED_VECTOR_DETAIL_HPP_
 
 #include <atomic>
+#include <bit>
+#include <concepts>
 #include <cstddef>
+#include <limits>
 #include <mutex>
 #include <type_traits>
 #include <utility>
@@ -100,6 +107,33 @@ void store(T& target, std::type_identity_t<T> value) noexcept
 template<bool ThreadSafe, typename T>
 using Pointer = std::conditional_t<ThreadSafe, std::atomic<T*>, T*>;
 
+template<size_t FirstSegmentSize, std::unsigned_integral Index = size_t>
+struct GeometricSegmentLayout
+{
+    static_assert(std::has_single_bit(FirstSegmentSize));
+
+    static constexpr size_t shift = std::countr_zero(FirstSegmentSize);
+    static constexpr size_t max_segments = std::numeric_limits<Index>::digits - shift;
+
+    static constexpr size_t segment_index(Index index) noexcept
+    {
+        const auto quotient = index >> shift;
+        if constexpr (shift == 0)
+            return quotient == std::numeric_limits<Index>::max() ? max_segments :
+                                                                   static_cast<size_t>(std::bit_width(static_cast<Index>(quotient + Index { 1 })) - 1);
+        else
+            return static_cast<size_t>(std::bit_width(static_cast<Index>(quotient + Index { 1 })) - 1);
+    }
+
+    static constexpr size_t segment_offset(Index index, size_t segment) noexcept
+    {
+        const auto quotient = index >> shift;
+        const auto remainder = index & static_cast<Index>(FirstSegmentSize - 1);
+        return (static_cast<size_t>(quotient - ((Index { 1 } << segment) - 1)) << shift) + static_cast<size_t>(remainder);
+    }
+
+    static constexpr size_t segment_capacity(size_t segment) noexcept { return FirstSegmentSize << segment; }
+};
 }  // namespace urd::repr::detail
 
 #endif

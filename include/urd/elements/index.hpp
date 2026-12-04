@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "urd/elements/index_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/requirements.hpp"
 
@@ -53,19 +54,6 @@ using key_value_t = typename key_value_of<T>::type;
 template<typename T>
 concept NumberedKind = std::unsigned_integral<key_value_t<T>>;
 
-namespace detail
-{
-/// The part of a key that holds the value of T (key_value_of): one flat base per tag (not a std::tuple). A key of one
-/// tag reads it as `.value` through its one base; a key of several, where `.value` is ambiguous, through get<T>().
-template<typename T>
-struct key_part
-{
-    key_value_t<T> value = key_value_of<T>::none;
-
-    friend constexpr auto operator<=>(const key_part&, const key_part&) = default;
-};
-}  // namespace detail
-
 /// The key of a record in the context that finds it, one value per tag Ts (key_value_of: a number by default), in order: the first selects a container of
 /// the context, the next looks up in it, and so on (a row of a relation: key<Relation, Row>, its relation's number, then
 /// its row's there). A key of one tag is the index of a T (urd::key<T>): a positional set or a pool mints one on first
@@ -76,7 +64,7 @@ struct key_part
 /// tags are different types and convert to none of the others. The key of no part, key<>, is what a record of a key of
 /// one part is known by before it is stored (urd::insert_at): nothing.
 template<typename... Ts>
-struct key : detail::key_part<Ts>...
+struct key : detail::key_value_part<Ts>...
 {
     static_assert(boost::mp11::mp_is_set<boost::mp11::mp_list<Ts...>>::value, "urd::key: each tag once");
 
@@ -93,44 +81,44 @@ struct key : detail::key_part<Ts>...
     /// A key of one tag from its number.
     constexpr explicit key(value_type at) noexcept
         requires single
-        : detail::key_part<Ts> { at }...
+        : detail::key_value_part<Ts> { at }...
     {
     }
 
     /// A key of several tags from its parts, in order.
     /// (Taken as their parts' bases: a key<Ts> of one tag is one.)
-    constexpr explicit key(const detail::key_part<Ts>&... parts) noexcept
+    constexpr explicit key(const detail::key_value_part<Ts>&... parts) noexcept
         requires(sizeof...(Ts) > 1)
-        : detail::key_part<Ts> { parts }...
+        : detail::key_value_part<Ts> { parts }...
     {
     }
 
     /// The part of tag T, as a key of T.
     template<typename T>
     [[nodiscard]] constexpr key<T> get() const noexcept
-    { return key<T>(static_cast<const detail::key_part<T>&>(*this).value); }
+    { return key<T>(static_cast<const detail::key_value_part<T>&>(*this).value); }
 
     /// Whether it names nothing: every part none.
-    [[nodiscard]] constexpr bool is_none() const noexcept { return ((static_cast<const detail::key_part<Ts>&>(*this).value == key_value_of<Ts>::none) && ...); }
+    [[nodiscard]] constexpr bool is_none() const noexcept { return ((static_cast<const detail::key_value_part<Ts>&>(*this).value == key_value_of<Ts>::none) && ...); }
 
-    /// Part by part, in order, on the parts' values: not defaulted, which would compare the detail::key_part<Ts> bases
+    /// Part by part, in order, on the parts' values: not defaulted, which would compare the detail::key_value_part<Ts> bases
     /// and so look their operators up by ADL over Ts, completing each tag (a Store named as a pool's value).
     friend constexpr auto operator<=>(const key& lhs, const key& rhs) noexcept
         requires(std::three_way_comparable<key_value_t<Ts>> && ...)
     {
         auto result = std::common_comparison_category_t<std::compare_three_way_result_t<key_value_t<Ts>>...>(std::strong_ordering::equal);
         static_cast<void>(
-            (((result = static_cast<const detail::key_part<Ts>&>(lhs).value <=> static_cast<const detail::key_part<Ts>&>(rhs).value) == 0) && ...));
+            (((result = static_cast<const detail::key_value_part<Ts>&>(lhs).value <=> static_cast<const detail::key_value_part<Ts>&>(rhs).value) == 0) && ...));
         return result;
     }
 
     friend constexpr bool operator==(const key& lhs, const key& rhs) noexcept
-    { return ((static_cast<const detail::key_part<Ts>&>(lhs).value == static_cast<const detail::key_part<Ts>&>(rhs).value) && ...); }
+    { return ((static_cast<const detail::key_value_part<Ts>&>(lhs).value == static_cast<const detail::key_value_part<Ts>&>(rhs).value) && ...); }
 
-    static constexpr auto identifying_members() noexcept { return Members<&detail::key_part<Ts>::value...> {}; }
+    static constexpr auto identifying_members() noexcept { return Members<&detail::key_value_part<Ts>::value...> {}; }
 
     /// For records stored flat: cista serializes a key part by part.
-    static constexpr auto cista_members() noexcept { return Members<&detail::key_part<Ts>::value...> {}; }
+    static constexpr auto cista_members() noexcept { return Members<&detail::key_value_part<Ts>::value...> {}; }
 };
 
 /// The index of a T in the Store that numbers Ts: the key of one tag of a numbered kind (its value a dense number), the
@@ -196,8 +184,8 @@ struct context_of;
 
 /// What urd keeps of a kind, declared at its tag, the one place that says it (`using storage = urd::interned;`); declared
 /// only (a tag names them, nothing reads their members):
-/// - interned: its records live in a store, which numbers them (data<T> holds its key): a child of it is its key, a
-///   builder of its own, or a record of its own not interned yet;
+/// - interned: its records live in a store, which numbers them (data<T> holds its key): a child of it is its key or a
+///   builder of its own;
 /// - builder_only: it has no record (no data<T>), only a builder that is filled, viewed and pooled: a child of it is a
 ///   builder.
 struct interned;

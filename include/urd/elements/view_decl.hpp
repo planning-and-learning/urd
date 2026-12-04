@@ -3,12 +3,13 @@
 
 #pragma once
 
+#include "urd/elements/view_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/data.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/elements/keyed.hpp"
 #include "urd/elements/less.hpp"
-#include "urd/elements/walk.hpp"
+#include "urd/elements/walk_detail.hpp"
 #include "urd/memory.hpp"
 
 #include <algorithm>
@@ -44,14 +45,6 @@ concept resolves = requires(const C& context, key<T> at) {
     { context.view(at) } -> std::same_as<index_view<T, C>>;
 };
 
-namespace detail
-{
-/// What a record's view has where its record declares no mixin of its own (urd::DeclaresViewMixin).
-struct no_view_mixin
-{
-};
-}  // namespace detail
-
 /// Hook for the named accessors of a record's views, one line each over member<>: `template<typename V> struct
 /// urd::view_mixin<Atom, V> { auto predicate() const { return static_cast<const V&>(*this).template member<&urd::record_of<V>::predicate>(); } };`
 /// (record_of<V>: the record, named through V, so that it may still be incomplete where the mixin is declared). A mixin
@@ -76,50 +69,6 @@ struct view_mixin<R, V> : view_mixin<kind_of_t<R>, V>
 /// handle and data<T> the schema.
 template<typename V>
 using record_of = typename std::remove_cvref_t<V>::record_type;
-
-namespace detail
-{
-/// The way to a view's record whole, for urd itself (member<>, map_children): private to the views, whose friend this
-/// is. A view hands out its members resolved; its stored form, with indices where records are and the layout of its
-/// fields, stays inside urd.
-struct view_access
-{
-    /// The whole record: an index_view's in its context, where it hands it out (HandsOutRecordsBy: data<T>, or a plain
-    /// T); a borrowed, owning or shared view's own (data<T>, builder<T, C>, or a plain T).
-    template<typename V>
-    [[nodiscard]] static const typename V::record_type& record(const V& view)
-    { return view.record(); }
-
-    /// An index_view's record, through the stored_ref its context hands out (a record held in place: record_ref).
-    template<typename T, typename C, typename K>
-    [[nodiscard]] static const typename record_form<T>::type& record(const index_view<T, C, K>& view)
-    { return *view.record(); }
-
-    /// A view's record in its stored form: an index_view's stored_ref (a record held in place, or a reader of a record
-    /// laid out by its store: its fields read through urd::stored_field), any other view's record itself.
-    template<typename T, typename C, typename K>
-    [[nodiscard]] static stored_ref<T> stored(const index_view<T, C, K>& view)
-    { return view.record(); }
-
-    template<typename V>
-    [[nodiscard]] static const typename V::record_type& stored(const V& view)
-    { return view.record(); }
-};
-}  // namespace detail
-
-template<typename M>
-struct resolution;
-
-/// Whether a member of type M is written from a readout of type R (resolution<M>::stored).
-template<typename M, typename R>
-concept stores = requires(const R& readout) { resolution<M>::stored(readout); };
-
-namespace detail
-{
-/// How many of the members Ts are written from a readout of type R.
-template<typename R, typename... Ts>
-inline constexpr std::size_t takers = (std::size_t { 0 } + ... + static_cast<std::size_t>(stores<Ts, R>));
-}  // namespace detail
 
 /// How a view resolves a member of type M through its context (urd::resolve): `resolution<M>::of(member, context)`.
 /// As it is, unless a specialization for M says otherwise: given below for indices, ranges, pairs, variants and
@@ -207,64 +156,9 @@ struct resolution<key<Ts...>>
     { return view.index(); }
 };
 
-/// Whether A is one of the types Ts (a variant's alternatives).
-template<typename A, typename... Ts>
-concept Alternative = (std::same_as<A, Ts> || ...);
-
 /// A variant (std's or cista's) as the std::variant of its alternatives resolved. An empty one (a cista variant not
 /// assigned, a std::variant valueless) throws std::bad_variant_access. Each alternative is constructed by its index:
 /// std::variant's converting constructor would resolve its overloads over every alternative, for every alternative.
-namespace detail
-{
-/// The resolution of a variant V<Ts...> (resolution<V<Ts...>>), named, so that a variant of its own (a child) resolves
-/// on it.
-template<template<typename...> typename V, typename... Ts>
-struct variant_resolution
-{
-    template<typename C>
-    static auto of(const V<Ts...>& member, const C& context)
-    {
-        using resolved = std::variant<resolved_t<Ts, C>...>;
-        if (member.index() >= sizeof...(Ts))
-            throw std::bad_variant_access();
-        return visit(
-            [&context](const auto& alternative)
-            {
-                constexpr auto at = boost::mp11::mp_find<boost::mp11::mp_list<Ts...>, std::remove_cvref_t<decltype(alternative)>>::value;
-                return resolved(std::in_place_index<at>, urd::resolve(alternative, context));
-            },
-            member);
-    }
-
-    /// Written from one of its alternatives, as it is; from a readout of one alternative, or from a variant of such
-    /// readouts: each to its own alternative, else to the one alternative whose stored takes it, whichever its position
-    /// (none or several is a compile error).
-    template<typename R>
-        requires(Alternative<R, Ts...> || variant_value<R> || detail::takers<R, Ts...> == 1)
-    static V<Ts...> stored(const R& readout)
-    {
-        if constexpr (!Alternative<R, Ts...> && variant_value<R>)
-            return visit([](const auto& alternative) { return stored_alternative(alternative); }, readout);
-        else
-            return stored_alternative(readout);
-    }
-
-private:
-    template<typename A>
-    static V<Ts...> stored_alternative(const A& alternative)
-    {
-        if constexpr (Alternative<A, Ts...>)
-            return V<Ts...>(alternative);
-        else
-        {
-            static_assert(detail::takers<A, Ts...> == 1, "urd::resolution<variant>::stored: exactly one alternative takes the readout");
-            constexpr auto takes = std::array<bool, sizeof...(Ts)> { stores<Ts, A>... };
-            using Target = boost::mp11::mp_at_c<boost::mp11::mp_list<Ts...>, static_cast<std::size_t>(std::ranges::find(takes, true) - takes.begin())>;
-            return V<Ts...>(resolution<Target>::stored(alternative));
-        }
-    }
-};
-}  // namespace detail
 
 template<template<typename...> typename V, typename... Ts>
     requires variant_value<V<Ts...>> && (detail::std_variant_type<V<Ts...>> || !detail::DerivedFromStdVariant<V<Ts...>>)
@@ -311,21 +205,6 @@ struct resolution<M>
     static M stored(const R& readout)
     { return M { resolution<typename M::first_type>::stored(readout.first), resolution<typename M::second_type>::stored(readout.second) }; }
 };
-
-namespace detail
-{
-/// Whether a range's function names the context it reads through (*function.context: urd::resolver).
-template<typename F>
-concept NamesContext = requires(const F& function) { *function.context; };
-
-/// Whether a context C has layers (layer()): a view through it is identified by its record and its layer.
-template<typename C>
-concept HasLayers = requires(const C& context) { context.layer(); };
-
-/// Whether a context C makes its own view of a record of T (view(record)).
-template<typename C, typename T>
-concept ViewsRecords = requires(const C& context, const data<T>& record) { context.view(record); };
-}  // namespace detail
 
 /// A range R read through a function F: each element x read as f(x). Held are R's iterators (a container's, or a
 /// borrowed view's: a span, iota, the set bits of a bitset) and the function, so that, unlike std::views::transform,
@@ -507,22 +386,6 @@ template<std::ranges::input_range R, typename F>
 [[nodiscard]] transformed_range<std::remove_cvref_t<R>, std::decay_t<F>> transform(R&& range, F&& function)
 { return { std::forward<R>(range), std::forward<F>(function) }; }
 
-namespace detail
-{
-/// `f(context, x)` as a function of `x`: the state a function reads (a pointer, a pair), held beside a function that
-/// captures nothing, so that both stay semiregular, as transformed_range's iterators need.
-template<std::semiregular C, std::semiregular F>
-struct with_context
-{
-    C context {};
-    F function {};
-
-    template<typename X>
-    [[nodiscard]] decltype(auto) operator()(X&& x) const
-    { return std::invoke(function, context, std::forward<X>(x)); }
-};
-}  // namespace detail
-
 /// `range` read through `function(context, x)`: urd::transform where the function needs state. `function` captures
 /// nothing (a lambda without captures is semiregular); `context` is what it would have captured.
 template<std::ranges::input_range R, std::semiregular C, typename F>
@@ -575,44 +438,6 @@ struct resolution<M>
         return result;
     }
 };
-
-namespace detail
-{
-/// What the four views share (V: the view; K: the key of its mixin): the context, a const C* the context must outlive;
-/// the record, V's record() (private: urd reads it through detail::view_access); its members resolved through the
-/// context, member<&T::m>() (an index_view reads its own, by its key where its context reads so); the mixin's
-/// accessors; and the identity: what V identifies its record by (V's identity()) and the number of its context
-/// (urd::layer), so that equal views are the same element wherever they were made.
-template<typename V, typename T, typename C, typename K>
-class view_base : public view_mixin<K, V>, public compared_by_identity<V>
-{
-public:
-    using value_type = T;
-
-    [[nodiscard]] const C& context() const noexcept { return *m_context; }
-
-    /// A member of the record, resolved in place through the context (urd::resolve): the record is held (borrowed,
-    /// owning and shared views); an index_view reads its own (index_view::member).
-    template<auto Member>
-    [[nodiscard]] decltype(auto) member() const
-    { return urd::resolve(view_access::record(static_cast<const V&>(*this)).*Member, *m_context); }
-
-    /// The identity: what identifies the record, and the number of the context (a context without a number gives
-    /// none).
-    static constexpr auto identifying_members() noexcept
-        requires detail::HasLayers<C>
-    {
-        return Members<[](const V& v) -> decltype(auto) { return v.identity(); }, [](const V& v) { return v.context().layer(); }> {};
-    }
-
-protected:
-    explicit view_base(const C* context) noexcept : m_context(context) {}
-
-private:
-    const C* m_context;
-};
-
-}  // namespace detail
 
 /// A T through a context C, held as its index K: read through the context, context[index] (a T, or the stored record
 /// data<T>), and identified by the index. What a context makes of its indices, context.view(index); the only view that
@@ -872,55 +697,6 @@ template<View... Vs, typename F>
 decltype(auto) visit_view(const std::variant<Vs...>& views, F&& f)
 { return std::visit(std::forward<F>(f), views); }
 
-namespace detail
-{
-template<typename M>
-consteval bool holds_child();
-
-/// Whether a type argument of a class template instance (an optional, a pair, a variant) holds a child.
-template<template<typename...> typename V, typename... Ts>
-consteval bool argument_holds_child(std::type_identity<V<Ts...>> /*instance*/)
-{ return (detail::holds_child<Ts>() || ...); }
-
-/// Any other type holds none (the more specialized overload above takes a class template instance).
-template<typename M>
-consteval bool argument_holds_child(std::type_identity<M> /*other*/)
-{ return false; }
-
-/// Whether a record's fields hold a child.
-template<typename T>
-consteval bool record_holds_child()
-{
-    if constexpr (HasFields<data<T>>)
-        return []<typename... Fs>(Fields<Fs...> /*fields*/) { return (detail::holds_child<member_type_t<Fs::member>>() || ...); }(data<T>::fields());
-    else
-        return false;
-}
-
-/// Whether a member of type M holds a child (urd::child: an index of a stored record), anywhere in it: itself, its
-/// elements (a range), its alternatives or parts (an optional, a pair, a variant), or the fields of a record held in it.
-template<typename M>
-consteval bool holds_child()
-{
-    if constexpr (Key<M>)
-        return stored_record<typename M::element_type>;
-    else if constexpr (Record<M>)
-        return detail::record_holds_child<kind_of_t<M>>();
-    else if constexpr (std::ranges::range<M>)
-        return detail::holds_child<std::remove_cvref_t<std::ranges::range_value_t<M>>>();
-    else
-        return detail::argument_holds_child(std::type_identity<M> {});
-}
-}  // namespace detail
-
-namespace detail
-{
-/// A stand-in view, to ask which mixin a record's views get.
-struct any_view
-{
-};
-}  // namespace detail
-
 /// Whether T declares a view mixin of its own (urd::view_mixin<T, V>): its views read it through its context.
 template<typename T>
 concept DeclaresViewMixin = !std::is_base_of_v<detail::no_view_mixin, view_mixin<T, detail::any_view>>;
@@ -931,40 +707,6 @@ concept DeclaresViewMixin = !std::is_base_of_v<detail::no_view_mixin, view_mixin
 /// value that is read through its context (a state's storage, its pool's handle in it) declares a mixin.
 template<typename T>
 concept PlainValue = RecordFields<T> && !SelfIndexed<T> && !detail::record_holds_child<T>() && !DeclaresViewMixin<T>;
-
-namespace detail
-{
-/// The context a value (a record with no index) is viewed through: of the layers owning the children it holds (every
-/// key of a kind the context resolves, at any depth of its members: detail::walk, into the context's own type), the one
-/// made last, which reaches the others (a layer's number exceeds its parent's); the context it is read through where it
-/// holds none, or where that context has no layers. The same value read through any layer above is thus one view (a
-/// view is identified by its record and its context's layer).
-template<typename T, typename C>
-[[nodiscard]] const C* value_context(const data<T>& record, const C& context)
-{
-    if constexpr (HasLayers<C>)
-    {
-        const C* owner = nullptr;
-        auto visit = [&]<Key K>(const K& key)
-            requires ViewsKeys<C, K>
-        {
-            const auto& child = context.view(key).context();
-            if constexpr (std::same_as<std::remove_cvref_t<decltype(child)>, C>)
-            {
-                if (owner == nullptr || child.layer() > owner->layer())
-                    owner = &child;
-            }
-        };
-        for_each_cista_member(record, [&](const auto& member) { walk(member, visit); });
-        if (owner != nullptr)
-            return owner;
-        else
-            return &context;
-    }
-    else
-        return &context;
-}
-}  // namespace detail
 
 /// A stored record held in place (inside a composition, or given to urd::resolve): an interned kind (SelfIndexed) as the
 /// view its context makes of it (context.view(record)), the context of the repository owning its kind, reached from the

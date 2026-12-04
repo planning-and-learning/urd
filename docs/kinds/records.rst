@@ -26,7 +26,7 @@ bytes, under the :cpp:type:`index\<Record\> <urd::index>` ``insert`` gave it (or
 read back by index, looked up by record, counted.
 A record (:doc:`/elements/records`) names its identity (:cpp:struct:`Members`); it is trivially copyable, or it names
 its members for cista (``cista_members()``) and holds its sequences, text and variants as the flat containers of
-``urd/elements/flat.hpp``. The records are frozen once stored.
+``urd/elements/flat_containers.hpp``. The records are frozen once stored.
 
 .. list-table::
    :header-rows: 1
@@ -47,11 +47,11 @@ its members for cista (``cista_members()``) and holds its sequences, text and va
        thread-safe one
 
 Each pool has its header: ``urd/repr/records/records.hpp`` (the record interner) or ``urd/repr/records/arena.hpp`` (the arena
-interner) is included where the Store is held, ``urd/elements/flat.hpp`` where a flat record is written.
+interner) is included where the Store is held, ``urd/elements/flat_containers.hpp`` where a flat record is written.
 
 .. code-block:: cpp
 
-   #include <urd/elements/flat.hpp>
+   #include <urd/elements/flat_containers.hpp>
    #include <urd/repr/records/arena.hpp>
    struct Predicate
    {

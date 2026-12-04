@@ -72,6 +72,16 @@ struct memory_of<T>
     }
 };
 
+/// A record that names its members (as flat storage needs) holds what they hold.
+template<Serializable T>
+struct memory_of<T>
+{
+    static std::size_t bytes(const T& record)
+    {
+        return []<auto... Ms>(Members<Ms...> /*members*/, const T& of) { return (std::size_t { 0 } + ... + memory_usage(of.*Ms)); }(T::cista_members(), record);
+    }
+};
+
 template<typename T, typename C>
 struct builder;
 

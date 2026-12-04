@@ -3,6 +3,7 @@
 
 #pragma once
 
+// The machinery behind urd/repr/values/dense_set.hpp, which the jagged rows share; only urd's own headers include it.
 // Which positions of a container were written since its last reset, so that a reset takes time in proportion to them:
 // what the dense set (its words) and the jagged rows (their rows) track on request.
 

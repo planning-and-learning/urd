@@ -165,7 +165,7 @@ them; the kinds' directories are sequences, values, maps, queues, pools, slots, 
 holds the wrappers),
 and a Store whose container's header is missing fails to compile naming the headers to include. No header includes
 every container: the record pools alone bring cista's serialization, which only a file holding such a pool should
-pay for. The resolution table (``docs/RESOLUTION.md``) names each request's headers. Beside these: ``urd/elements/flat.hpp`` where a record stored flat is written, and ``urd/elements/view.hpp`` where views are made.
+pay for. The resolution table (``docs/RESOLUTION.md``) names each request's headers. Beside these: ``urd/elements/flat_containers.hpp`` where a record stored flat is written, and ``urd/elements/view.hpp`` where views are made.
 
 This documentation is built with Sphinx:
 

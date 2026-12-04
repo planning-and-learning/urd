@@ -7,7 +7,7 @@
 // equal values occur.
 
 #include "urd/elements/equal_to.hpp"
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/less.hpp"
 #include "urd/repr/containers/bit_rows.hpp"
@@ -631,10 +631,10 @@ TEST(Predicates, MemberListsIdentifyLikeTiedMembers)
 {
     using Listed = ListedRecord<struct ListedTag>;
     static_assert(urd::Identifiable<Listed> && urd::Identifiable<TiedRecord>);
-    static_assert(std::same_as<std::remove_cvref_t<std::tuple_element_t<0, urd::detail::identity_t<TiedRecord>>>, int>
-                  && std::same_as<std::remove_cvref_t<std::tuple_element_t<1, urd::detail::identity_t<TiedRecord>>>, double>);
-    static_assert(std::same_as<std::remove_cvref_t<std::tuple_element_t<0, urd::detail::identity_t<Listed>>>, int>
-                  && std::same_as<std::remove_cvref_t<std::tuple_element_t<1, urd::detail::identity_t<Listed>>>, double>);
+    static_assert(std::same_as<std::remove_cvref_t<std::tuple_element_t<0, urd::identity_t<TiedRecord>>>, int>
+                  && std::same_as<std::remove_cvref_t<std::tuple_element_t<1, urd::identity_t<TiedRecord>>>, double>);
+    static_assert(std::same_as<std::remove_cvref_t<std::tuple_element_t<0, urd::identity_t<Listed>>>, int>
+                  && std::same_as<std::remove_cvref_t<std::tuple_element_t<1, urd::identity_t<Listed>>>, double>);
 
     // The index is not an identifying member.
     const auto a = Listed { 0, 1, 2.5 };

@@ -9,8 +9,9 @@
 // A kind whose canonical form is more says so by an overload of canonicalize and is_canonical of its own, found by ADL
 // through its namespace (a non-template overload, or a more specialized one, takes precedence).
 
+#include "urd/elements/canonical_detail.hpp"
 #include "urd/elements/concepts.hpp"
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/tags.hpp"
 
 #include <algorithm>
@@ -59,40 +60,6 @@ template<typename T>
 void canonicalize(flat_optional<T>& /*value*/)
 {
 }
-
-template<typename T>
-void canonicalize(data<T>& record);
-
-template<typename T>
-bool is_canonical(const data<T>& record);
-
-namespace detail
-{
-/// A field of a record made canonical as the record promises it: sorted, and deduplicated where it promises
-/// urd::unique; a record held in place canonical itself (canonicalize, its kind's own where it has one); any other
-/// field as it is.
-template<typename Field, typename T>
-void canonicalize_field(data<T>& record)
-{
-    auto& member = record.*Field::member;
-    if constexpr (Field::template promises<sorted>)
-        urd::canonicalize<Field::template promises<unique>>(member);
-    else if constexpr (Record<std::remove_cvref_t<decltype(member)>>)
-        canonicalize(member);
-}
-
-template<typename Field, typename T>
-bool is_canonical_field(const data<T>& record)
-{
-    const auto& member = record.*Field::member;
-    if constexpr (Field::template promises<sorted>)
-        return urd::is_canonical<Field::template promises<unique>>(member);
-    else if constexpr (Record<std::remove_cvref_t<decltype(member)>>)
-        return is_canonical(member);
-    else
-        return true;
-}
-}  // namespace detail
 
 /// A record's canonical form: each field as it promises (detail::canonicalize_field), the others as built.
 template<typename T>

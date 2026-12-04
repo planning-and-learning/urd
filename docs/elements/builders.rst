@@ -123,7 +123,7 @@ So a builder is filled by assignment::
    A builder given the key of the record an interned view reads (the record it was stored as), where it holds its own
    (an ``index`` of its kind's last tag: the last part of the view's key); else left as it is.
 
-.. cpp:function:: template<Indexed V, LookedUpByFields T, typename C> builder<T, C>& build_non_lookup_from(const V& source, builder<T, C>& target)
+.. cpp:function:: template<Indexed V, LookedUpByFields T, typename C> builder<T, C>& build_found_from(const V& source, builder<T, C>& target)
 
    A builder made the stored record an interned view reads, which a lookup by identity found for it (or an insert
    found stored already): its fields a lookup does not write (:cpp:concept:`LookedUpByFields`) built from the record's

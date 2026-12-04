@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // A builder: its record's members in another memory organization (urd::builder, urd/elements/concepts.hpp). A node has a
-// leaf and a list of leaves; its builder holds each as a child, interned (its index), built (a builder of its own) or
-// a record not interned yet (both held by their handles), and reads as the node does.
+// leaf and a list of leaves; its builder holds each as a child, interned (its index) or built (a builder of its own,
+// held by its handle), and reads as the node does.
 #include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
 #include "urd/elements/pack.hpp"
 #include "urd/elements/clone.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/content.hpp"
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/memory.hpp"
 #include "urd/repr/maps/unordered_flat_map.hpp"
@@ -31,7 +31,7 @@
 #include <variant>
 #include <vector>
 
-// The forms a child of a stored record takes in these tests: all three.
+// The forms a child of a stored record takes in these tests: its key and a builder of its own.
 
 namespace
 {
@@ -138,7 +138,7 @@ struct urd::data<Tagged>
 };
 
 /// A record numbered within its bin (as a row within its relation: key<Bin, Placed>), identified by its weight alone: its
-/// bin, which its key reads, is declared as its key member, so a lookup writes it.
+/// bin, which its key reads, is declared a key part (urd::key_part), so a lookup writes it.
 template<>
 struct urd::key_of<Placed>
 {
@@ -152,16 +152,17 @@ struct urd::data<Placed>
     urd::index<Bin> bin;
     int weight = 0;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bin", &data::bin>, urd::field<"weight", &data::weight>> {}; }
+    static constexpr auto fields() noexcept
+    {
+        return urd::Fields<urd::field<"bin", &data::bin, urd::key_part>, urd::field<"weight", &data::weight>> {};
+    }
 
     static constexpr auto identifying_members() noexcept { return urd::Members<&data::weight> {}; }
-
-    static constexpr auto key_members() noexcept { return urd::Members<&data::bin> {}; }
 
     [[nodiscard]] urd::key<Bin, Placed> key() const noexcept { return urd::key<Bin, Placed>(bin, index); }
 };
 
-/// Placed without its key member: its key reads its bin, which a lookup by identity would not write.
+/// Placed without its key part: its key reads its bin, which a lookup by identity would not write.
 template<>
 struct urd::key_of<Unplaced>
 {
@@ -320,7 +321,7 @@ std::vector<int> weights_of(const auto& node_view)
     return weights;
 }
 
-/// Inserts leaves (built, or records not interned yet) and nodes into Nodes, each a new index; an interned leaf is
+/// Inserts built leaves and nodes into Nodes, each a new index; an interned leaf is
 /// Nodes' already.
 struct InsertIntoNodes
 {
@@ -793,9 +794,8 @@ TEST(Builder, AWrittenSourceHandsItsBuiltChildrenOutWritable)
 static_assert(urd::LookedUpByFields<Tagged>);
 static_assert(urd::LookedUpByFields<Node>);
 static_assert(urd::LookedUpByFields<Placed>);
-// Its key reads its bin, which neither identifies it nor is declared as a key member: no lookup by identity.
+// Its key reads its bin, which neither identifies it nor is declared a key part: no lookup by identity.
 static_assert(!urd::LookedUpByFields<Unplaced>);
-static_assert(std::same_as<decltype(urd::key_members_of<urd::data<Tagged>>()), urd::Members<>>);
 
 TEST(Builder, ALookupByIdentityWritesOnlyTheFieldsThatIdentifyTheRecord)
 {
@@ -829,7 +829,7 @@ TEST(Builder, AFoundRecordGivesItsBuilderWhatDoesNotIdentifyItAndItsKey)
     stored.note = 7;
     auto built = urd::builder<Tagged, Nodes> {};
     built.weight = 4;  // an identifying field: left as it is
-    urd::build_non_lookup_from(nodes.view(urd::index<Tagged>(0)), built);
+    urd::build_found_from(nodes.view(urd::index<Tagged>(0)), built);
     EXPECT_EQ(built.note, 7);
     EXPECT_EQ(built.weight, 4);
     EXPECT_EQ(built.index, urd::index<Tagged>(0));

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "urd/elements/hash_detail.hpp"
 #include "urd/elements/concepts.hpp"
 
 #include <boost/container_hash/hash.hpp>
@@ -184,37 +185,8 @@ struct Hash<M>
     }
 };
 
-namespace detail
-{
-
-/// The hash of what identifies a type (detail::identity): of one member, that member's own hash, so that a type
-/// wrapping one value (urd::index) hashes as the value does, without mixing it into a seed; of several, the tuple's.
-template<typename M>
-hash_t hash_identity(const std::tuple<M>& identity)
-{ return Hash<std::remove_cvref_t<M>> {}(std::get<0>(identity)); }
-
-template<typename... Ms>
-hash_t hash_identity(const std::tuple<Ms...>& identity)
-{ return Hash<std::tuple<Ms...>> {}(identity); }
-
-/// The same hash, read from the element's members without a tuple of them.
-template<typename T, auto... Ms>
-hash_t hash_members(const T& element, Members<Ms...> /*members*/)
-{
-    if constexpr (sizeof...(Ms) == 1)
-        return (Hash<std::remove_cvref_t<member_read_t<T, Ms>>> {}(std::invoke(Ms, element)), ...);
-    else
-    {
-        hash_t seed = sizeof...(Ms);
-        (urd::hash_combine(seed, std::invoke(Ms, element)), ...);
-        return seed;
-    }
-}
-
-}  // namespace detail
-
-/// An identified type hashes as what identifies it (detail::identity); it also hashes what identifies it given alone
-/// (detail::identity_t, or its parts by value), alike, so that a lookup may take it in place of the element.
+/// An identified type hashes as what identifies it (urd::identity); it also hashes what identifies it given alone
+/// (identity_t, or its parts by value), alike, so that a lookup may take it in place of the element.
 template<Identifiable T>
 struct Hash<T>
 {
@@ -226,7 +198,7 @@ struct Hash<T>
 
     template<identity_of<T> U>
     hash_t operator()(const U& identity) const
-        requires Hashable<detail::identity_t<T>>
+        requires Hashable<identity_t<T>>
     { return detail::hash_identity(identity); }
 };
 

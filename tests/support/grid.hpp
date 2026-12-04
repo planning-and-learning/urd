@@ -10,7 +10,7 @@
 #include "elements.hpp"
 #include "names.hpp"
 #include "request.hpp"
-#include "urd/elements/flat.hpp"
+#include "urd/elements/flat_containers.hpp"
 #include "urd/format.hpp"
 #include "urd/registry/select.hpp"
 #include "urd/store.hpp"

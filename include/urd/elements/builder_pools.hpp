@@ -17,16 +17,16 @@ namespace urd
 /// the pools are destroyed in list order, so a builder back in its pool, which holds its parts, goes before them), read
 /// through context C, behind a pointer: a writer checks out a builder of T (checkout<T>()), fills it, and gives it back by dropping its handle (its
 /// slot returns to the pool, its buffers kept). A kind needs only its builder to be pooled, no record. Each builder is
-/// read through the context its records are (record_context: C, or the repository C nests that holds T). It checks out
+/// read through the context its records are (child_context of its key: C, or the repository C nests that holds T). It checks out
 /// builders as urd names it (ChecksOutBuilders), so a child is filled with one of its kind by builder_of(child, pools).
 /// builder_pools_impl.hpp defines the pools and the members; a library instantiates its pools in one source
 /// (builder_pools_instantiations.hpp), so that its other sources complete no pool.
 template<typename C, typename Types>
 class BuilderPools;
 
-/// A builder of T as pools of context C pool it: read through the context its records are (record_context).
+/// A builder of T as pools of context C pool it: read through the context its records are (child_context of its key).
 template<typename T, typename C>
-using pooled_builder = builder<T, record_context_t<T, C>>;
+using pooled_builder = builder<T, child_context_t<key_t<T>, C>>;
 
 template<typename C, typename... Ts>
 class BuilderPools<C, boost::mp11::mp_list<Ts...>>
