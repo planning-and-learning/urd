@@ -101,7 +101,28 @@ struct urd::builder<Term, Context>
     /// Adds an object (a mutator, bound by bind_builder as its functions() lists it).
     void add_object(int object) { objects.push_back(object); }
 
-    static constexpr auto functions() noexcept { return urd::Functions<urd::function<"add_object", &builder::add_object, urd::arg<"object">>> {}; }
+    /// Appends its objects to `taken` (a parameter it writes into: Python gets it back).
+    void append_objects_to(std::vector<int>& taken) const { taken.insert(taken.end(), objects.begin(), objects.end()); }
+
+    /// Whether it has objects; those below `at` appended to `low`, the others to `high` (two parameters it writes into).
+    bool split_objects(int at, std::vector<int>& low, std::vector<int>& high) const
+    {
+        for (const auto object : objects)
+        {
+            if (object < at)
+                low.push_back(object);
+            else
+                high.push_back(object);
+        }
+        return !objects.empty();
+    }
+
+    static constexpr auto functions() noexcept
+    {
+        return urd::Functions<urd::function<"add_object", &builder::add_object, urd::arg<"object">>,
+                              urd::function<"append_objects_to", &builder::append_objects_to, urd::arg<"taken">>,
+                              urd::function<"split_objects", &builder::split_objects, urd::arg<"at">, urd::arg<"low">, urd::arg<"high">>> {};
+    }
 };
 
 /// The block a term's flags read (flags): it outlives every call.
@@ -244,7 +265,7 @@ NB_MODULE(urd_bindings_test, m)
     urd::python::bind_index<Atom>(m);
     urd::python::bind_data<Point>(m);
     urd::python::bind_record<Term, Context>(m);        // its index, record, builder and interned view
-    urd::python::bind_record_views<Term, Context>(m);  // its builder's and its record's borrowed views, and the record's view(context)
+    urd::python::bind_data_views<Term, Context>(m);  // its data's borrowed view, and the data's view(context)
     urd::python::bind_view<TermOwnedView>(m);
     m.def("pair_name", [] { return urd::name<Pair<Term, Pair<Atom, Term>>>(); });
     m.def("term", [](std::size_t at) { return context().view(urd::index<Term>(static_cast<urd::index<Term>::value_type>(at))); });

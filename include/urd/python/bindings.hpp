@@ -128,6 +128,11 @@ template<typename Data>
     requires HasFields<Data>
 void bind_fields(nb::class_<Data>& cls);
 
+/// A view of a record, a builder or a record held elsewhere, under its name (below); bind_builder binds its builder's.
+template<typename View>
+    requires HasFields<record_of<View>>
+void bind_view(nb::module_& m);
+
 /// Binds a key, the one way a key is bound: an index, urd::key<Tag> of a tag, under <name>Index (urd::name<Tag>()); or
 /// a key of several indices, urd::key<Ts...>, under <name>Key (its last tag's name), from its parts. A record's index is
 /// bound before bind_data of the record; a key is bound once, by whichever module binds it first, every other names that
@@ -203,7 +208,9 @@ nb::class_<urd::data<T>> bind_data(nb::module_& m)
     return data;
 }
 
-/// Each function a view's mixin lists (urd::Functions), a method of View under its listed name.
+/// Each function a view's mixin lists (urd::Functions), a method of View under its listed name. A parameter it writes
+/// into that Python passes as a copy (a non-const reference to a list, dict or set: detail::WrittenArgument) is
+/// returned: its result first (unless void), then each written parameter in order; one value alone, a tuple otherwise.
 template<typename View>
 void bind_functions(nb::class_<View>& cls)
 {
@@ -233,7 +240,7 @@ void bind_functions(nb::class_<View>& cls)
 /// each field by its name, every one optional (empty where it is not given: its default is `...`, so that an explicit
 /// None is a value, an optional's empty one, and nothing else's); set_<field>(value) for each field; the
 /// mutators its functions() lists, under their names; and view(context), its view through a context
-/// (<name>BuilderView), which every read goes through, as a record's do. A field takes what its type holds, none of it
+/// (<name>BuilderView, bound here too), which every read goes through, as a record's do. A field takes what its type holds, none of it
 /// read through a context: a child a key (an index, or a view of one) or a builder of its kind (a copy, owned by the
 /// child); a list, an optional or a variant of these, element by element; a value as nanobind casts
 /// it. Bound after bind_data<T>.
@@ -272,11 +279,13 @@ nb::class_<builder<T, C>> bind_builder(nb::module_& m)
         nb::arg("context"),
         nb::keep_alive<0, 1>(),
         nb::keep_alive<0, 2>());
+    // The view view(context) returns (<name>BuilderView), bound with its builder: no builder without its view.
+    bind_view<borrowed_view<T, C, B>>(m);
     return cls;
 }
 
 /// Binds the view View under a name of its tag (urd::name<T>(), T its value_type) that says what it reads and how it holds
-/// it: <name> for the view of a stored record (index_view: interned), <name>RecordView for a view of a record of its own
+/// it: <name> for the view of a stored record (index_view: interned), <name>DataView for a view of a record of its own
 /// (data<T>), <name>BuilderView for a view of a builder<T, C>; borrowed unmarked, Owned<...> for a view that owns its
 /// record, Shared<...> for one that shares it (so that the views of one record bound in one module have their own
 /// names). The one way a view is bound, whether it
@@ -292,7 +301,7 @@ void bind_view(nb::module_& m)
 {
     using T = typename View::value_type;
     const auto form = std::string(urd::Builder<record_of<View>>                                                              ? "BuilderView" :
-                                  (detail::borrows_record<View> || detail::owns_record<View> || detail::shares_record<View>) ? "RecordView" :
+                                  (detail::borrows_record<View> || detail::owns_record<View> || detail::shares_record<View>) ? "DataView" :
                                                                                                                                "");
     const auto holding = std::string(detail::owns_record<View> ? "Owned" : detail::shares_record<View> ? "Shared" : "");
     const auto name = holding + urd::name<T>() + form;
@@ -352,23 +361,21 @@ template<typename T, typename C>
 void bind_builder_kind(nb::module_& m)
 {
     urd::python::bind_builder<T, C>(m);
-    urd::python::bind_view<borrowed_view<T, C, builder<T, C>>>(m);
     urd::python::bind_view<owning_view<T, C, builder<T, C>>>(m);
 }
 
-/// Binds the views of a record of T a builder's child is read as where it is not interned: its builder's
-/// (<Name>BuilderView) and its record's (<Name>RecordView), each borrowed; and the record's view(context), its record view
-/// through `context` (keeping the record and the context alive), as a builder's view(context) gives its builder view.
-/// After bind_record<T, C>: the record (<Name>Data) is bound there without a context, which only C names here, and the
-/// record view it returns is bound here first.
+/// Binds the views of a record of T a builder's child is read as where it is not interned (its builder's, <Name>BuilderView,
+/// is bind_builder's): its data's (<Name>DataView), borrowed; and the data's view(context), its data view through
+/// `context` (keeping the data and the context alive), as a builder's view(context) gives its builder view.
+/// After bind_record<T, C>: the data (<Name>Data) is bound there without a context, which only C names here, and the
+/// data view it returns is bound here first.
 template<typename T, typename C>
-void bind_record_views(nb::module_& m)
+void bind_data_views(nb::module_& m)
 {
-    urd::python::bind_view<borrowed_view<T, C, builder<T, C>>>(m);
     urd::python::bind_view<borrowed_view<T, C>>(m);
     const auto record_type = nb::type<data<T>>();
     if (!record_type.is_valid())
-        throw std::logic_error("urd::python::bind_record_views: " + urd::name<T>() + "Data is not bound: bind the record first (bind_record<T, C>).");
+        throw std::logic_error("urd::python::bind_data_views: " + urd::name<T>() + "Data is not bound: bind the record first (bind_record<T, C>).");
     nb::borrow<nb::class_<data<T>>>(record_type)
         .def(
             "view",

@@ -19,6 +19,7 @@
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
+#include <nanobind/stl/tuple.h>
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 #include <optional>
@@ -145,40 +146,123 @@ namespace urd::python
 {
 namespace detail
 {
+/// A parameter a function writes into that Python passes as a copy: a non-const lvalue reference to a type a caster
+/// converts (a list, a dict, a set), not to a bound class (which Python shares, so that its writes are seen already).
+template<typename A>
+concept WrittenArgument = std::is_lvalue_reference_v<A> && !std::is_const_v<std::remove_reference_t<A>>
+                          && !nb::detail::is_base_caster_v<nb::detail::make_caster<std::remove_cvref_t<A>>>;
+
+/// Whether a function with the parameters Args writes into one of them (WrittenArgument).
+template<typename... Args>
+inline constexpr bool writes_any = (WrittenArgument<Args> || ...);
+
+/// How a bound function takes a parameter: a written one by value (Python's copy, written by the call and returned), any
+/// other as the function declares it.
+template<typename A>
+using taken_t = std::conditional_t<WrittenArgument<A>, std::remove_cvref_t<A>, A>;
+
+/// What the parameter `argument` holds after the call where it is written (WrittenArgument), moved out; nothing otherwise.
+template<typename A>
+auto written_value(taken_t<A>& argument)
+{
+    if constexpr (WrittenArgument<A>)
+        return std::tuple<taken_t<A>>(std::move(argument));
+    else
+        return std::tuple<>();
+}
+
+/// What a function that writes into a parameter returns to Python: its result (unless void), then what it wrote into
+/// each written parameter, in their order; one value alone where only one is left, a tuple otherwise.
+template<typename... Values>
+auto returned_values(std::tuple<Values...>&& values)
+{
+    if constexpr (sizeof...(Values) == 1)
+        return std::get<0>(std::move(values));
+    else
+        return std::move(values);
+}
+
+/// Calls `call` (a function given the parameters Args, taken as taken_t<Args> in `args`) and returns what Python gets
+/// (returned_values): its result and the written parameters.
+template<typename R, typename... Args, typename Call>
+auto call_writing(Call call, taken_t<Args>&... args)
+{
+    if constexpr (std::is_void_v<R>)
+    {
+        call();
+        return returned_values(std::tuple_cat(written_value<Args>(args)...));
+    }
+    else
+    {
+        std::remove_cvref_t<R> result = call();
+        return returned_values(std::tuple_cat(std::tuple<std::remove_cvref_t<R>>(std::move(result)), written_value<Args>(args)...));
+    }
+}
+
 /// A view's function F bound as a method of View: a member of its mixin called on the view, a free function with the
 /// view first as it is. A reference it returns refers into the view's context (reference_internal: Python keeps the view
 /// alive); a view or a value is returned as nanobind returns one (a view keeps its context alive, urd/python/owner.hpp).
+/// A parameter it writes into that Python passes as a copy (WrittenArgument) is returned after its result (call_writing).
 template<typename View, auto F, typename R, typename... Args>
 constexpr auto method(R (* /*function*/)(const View&, Args...))
-{ return F; }
+{
+    if constexpr (writes_any<Args...>)
+        return +[](const View& view, taken_t<Args>... args)
+        { return call_writing<R, Args...>([&]() -> R { return F(view, std::forward<Args>(args)...); }, args...); };
+    else
+        return F;
+}
 
 template<typename View, auto F, typename R, typename C, typename... Args>
 constexpr auto method(R (C::* /*member*/)(Args...) const)
 {
-    return +[](const View& view, Args... args) -> R { return (view.*F)(std::forward<Args>(args)...); };
+    if constexpr (writes_any<Args...>)
+        return +[](const View& view, taken_t<Args>... args)
+        { return call_writing<R, Args...>([&]() -> R { return (view.*F)(std::forward<Args>(args)...); }, args...); };
+    else
+        return +[](const View& view, Args... args) -> R { return (view.*F)(std::forward<Args>(args)...); };
 }
 
 template<typename View, auto F, typename R, typename C, typename... Args>
 constexpr auto method(R (C::* /*member*/)(Args...) const noexcept)
 {
-    return +[](const View& view, Args... args) -> R { return (view.*F)(std::forward<Args>(args)...); };
+    if constexpr (writes_any<Args...>)
+        return +[](const View& view, taken_t<Args>... args)
+        { return call_writing<R, Args...>([&]() -> R { return (view.*F)(std::forward<Args>(args)...); }, args...); };
+    else
+        return +[](const View& view, Args... args) -> R { return (view.*F)(std::forward<Args>(args)...); };
 }
 
 template<typename View, auto F, typename R, typename... Args>
 constexpr auto method(R (* /*function*/)(const View&, Args...) noexcept)
-{ return F; }
+{
+    if constexpr (writes_any<Args...>)
+        return +[](const View& view, taken_t<Args>... args)
+        { return call_writing<R, Args...>([&]() -> R { return F(view, std::forward<Args>(args)...); }, args...); };
+    else
+        return F;
+}
 
-/// A builder's mutator (bind_builder): a member that changes it, called on it.
+/// A builder's mutator (bind_builder): a member that changes it, called on it; a parameter it writes into that Python
+/// passes as a copy is returned after its result (call_writing).
 template<typename View, auto F, typename R, typename C, typename... Args>
 constexpr auto method(R (C::* /*member*/)(Args...))
 {
-    return +[](View& built, Args... args) -> R { return (built.*F)(std::forward<Args>(args)...); };
+    if constexpr (writes_any<Args...>)
+        return +[](View& built, taken_t<Args>... args)
+        { return call_writing<R, Args...>([&]() -> R { return (built.*F)(std::forward<Args>(args)...); }, args...); };
+    else
+        return +[](View& built, Args... args) -> R { return (built.*F)(std::forward<Args>(args)...); };
 }
 
 template<typename View, auto F, typename R, typename C, typename... Args>
 constexpr auto method(R (C::* /*member*/)(Args...) noexcept)
 {
-    return +[](View& built, Args... args) -> R { return (built.*F)(std::forward<Args>(args)...); };
+    if constexpr (writes_any<Args...>)
+        return +[](View& built, taken_t<Args>... args)
+        { return call_writing<R, Args...>([&]() -> R { return (built.*F)(std::forward<Args>(args)...); }, args...); };
+    else
+        return +[](View& built, Args... args) -> R { return (built.*F)(std::forward<Args>(args)...); };
 }
 
 /// What a builder's mutator may keep pointers into: each argument it takes by reference (a repository its children are

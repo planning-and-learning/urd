@@ -70,7 +70,7 @@ assert m.term_child_alternative(m.TermIndex(0)) == 0
 assert m.term_child_alternative("not a term") == -1
 # A view that owns its record is bound beside the record's other views, under its own name.
 owned = m.term_owned()
-assert type(owned) is m.OwnedTermRecordView and m.Term is not m.OwnedTermRecordView
+assert type(owned) is m.OwnedTermDataView and m.Term is not m.OwnedTermDataView
 assert owned.arity() == 3
 # A value: a record with no index (data<Point>), bound with bind_data: from its fields, each read and written, compared,
 # written by urd's formatter.
@@ -93,11 +93,16 @@ assert type(read) is m.TermBuilderView
 assert read.arity() == 2
 assert read.objects() == [7, 8]
 assert read.weight() == 3
-# bind_record_views: a record read through view(context), its borrowed record view, as a builder's is.
-record_view = m.TermData(2, [4, 5], None).view(context)
-assert type(record_view) is m.TermRecordView
-assert record_view.arity() == 2
-assert record_view.objects() == [4, 5]
+# A parameter a function writes into, a list Python passes as a copy, is returned: alone where it is the only value,
+# after the function's result otherwise.
+assert built.append_objects_to(taken=[1]) == [1, 7, 8]
+assert built.split_objects(at=8, low=[], high=[0]) == (True, [7], [0, 8])
+assert m.TermBuilder().split_objects(at=0, low=[], high=[]) == (False, [], [])
+# bind_data_views: a record read through view(context), its borrowed data view, as a builder's is.
+data_view = m.TermData(2, [4, 5], None).view(context)
+assert type(data_view) is m.TermDataView
+assert data_view.arity() == 2
+assert data_view.objects() == [4, 5]
 made = m.TermBuilder(arity=4, objects=[1, 2])
 assert made.view(context).arity() == 4
 assert made.view(context).objects() == [1, 2]

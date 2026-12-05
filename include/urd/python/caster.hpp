@@ -80,6 +80,25 @@ template<typename Kind, typename... Tags>
 struct type_caster<urd::Store<Kind, Tags...>> :
     dict_caster<urd::Store<Kind, Tags...>, typename urd::Store<Kind, Tags...>::key_type, typename urd::Store<Kind, Tags...>::mapped_type>
 {
+    /// Its entries, each a key and its value as the Store hands them out (a pair made per entry, not one it holds: so
+    /// taken by auto&&, which nanobind's dict_caster does not, for a Store given as an rvalue).
+    template<typename T>
+    static handle from_cpp(T&& src, rv_policy policy, cleanup_list* cleanup) noexcept
+    {
+        using KeyCaster = make_caster<typename urd::Store<Kind, Tags...>::key_type>;
+        using ValueCaster = make_caster<typename urd::Store<Kind, Tags...>::mapped_type>;
+        object result = steal(PyDict_New());
+        if (!result.is_valid())
+            return {};
+        for (auto&& entry : std::forward<T>(src))
+        {
+            const object key = steal(KeyCaster::from_cpp(entry.first, policy, cleanup));
+            const object value = steal(ValueCaster::from_cpp(entry.second, policy, cleanup));
+            if (!key.is_valid() || !value.is_valid() || PyDict_SetItem(result.ptr(), key.ptr(), value.ptr()) != 0)
+                return {};
+        }
+        return result.release();
+    }
 };
 
 NAMESPACE_END(detail)
