@@ -18,6 +18,7 @@
 #include "urd/repr/pools/tree_bitset.hpp"
 #include "urd/repr/records/arena.hpp"
 #include "urd/repr/records/records.hpp"
+#include "urd/repr/sequences/flat_sequence.hpp"
 #include "urd/repr/sequences/row_pool.hpp"
 #include "urd/repr/values/dense_set.hpp"
 #include "urd/repr/values/indexed.hpp"
@@ -161,7 +162,7 @@ TEST(Records, Count)
 /// A move-only record that owns memory: interned serialized (flat, the arena).
 struct Owning
 {
-    urd::flat_vector<std::uint32_t> items;
+    urd::Store<urd::sequence<std::uint32_t>, urd::flat> items;
 
     Owning() = default;
     Owning(const Owning&) = delete;

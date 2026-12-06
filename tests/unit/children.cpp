@@ -16,6 +16,9 @@
 #include <gtest/gtest.h>
 #include <variant>
 #include <vector>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace
 {
@@ -45,10 +48,10 @@ struct urd::data<Node>
 {
     urd::index<Node> self;
     LeafIndex single;
-    urd::flat_vector<urd::flat_vector<LeafIndex>> matrix;
-    urd::flat_vector<urd::flat_variant<LeafIndex, int>> variants;
-    urd::flat_vector<Pair> pairs;
-    urd::flat_vector<urd::flat_variant<LeafIndex, urd::index<Node>>> operands;
+    urd::Store<urd::sequence<urd::Store<urd::sequence<LeafIndex>, urd::flat>>, urd::flat> matrix;
+    urd::Store<urd::sequence<urd::flat_variant<LeafIndex, int>>, urd::flat> variants;
+    urd::Store<urd::sequence<Pair>, urd::flat> pairs;
+    urd::Store<urd::sequence<urd::flat_variant<LeafIndex, urd::index<Node>>>, urd::flat> operands;
     urd::flat_optional<LeafIndex> present;
     urd::flat_optional<LeafIndex> absent;
     urd::flat_pair<LeafIndex, urd::index<Node>> link;
@@ -258,7 +261,7 @@ struct Opened
 
 static_assert(urd::Assigns<int, int>);
 static_assert(!urd::Assigns<int, Opened>);
-static_assert(urd::Assigns<std::vector<int>, urd::flat_vector<int>>);
-static_assert(!urd::Assigns<std::vector<int>, urd::flat_vector<Opened>>);
+static_assert(urd::Assigns<urd::Store<urd::sequence<int>>, urd::Store<urd::sequence<int>, urd::flat>>);
+static_assert(!urd::Assigns<urd::Store<urd::sequence<int>>, urd::Store<urd::sequence<Opened>, urd::flat>>);
 static_assert(!urd::Assigns<std::pair<int, int>, urd::flat_pair<int, Opened>>);
 static_assert(!urd::Assigns<std::variant<int, int>, urd::flat_variant<int, Opened>>);

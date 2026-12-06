@@ -23,6 +23,7 @@
 #include "urd/repr/pools/tree_vector.hpp"
 #include "urd/repr/records/arena.hpp"
 #include "urd/repr/records/records.hpp"
+#include "urd/repr/sequences/flat_sequence.hpp"
 #include "urd/repr/sequences/jagged.hpp"
 #include "urd/repr/sequences/row_pool.hpp"
 #include "urd/repr/sequences/segmented.hpp"
@@ -384,7 +385,7 @@ TEST(View, StoredInvertsResolve)
         { b, {} },
     };
     // Each part written as the member's type stores it: views as indices, ranges as lists, pairs and optionals as cista's.
-    using Groups = urd::flat_vector<urd::flat_pair<urd::index<Owner>, urd::flat_vector<urd::flat_optional<urd::index<Owner>>>>>;
+    using Groups = urd::Store<urd::sequence<urd::flat_pair<urd::index<Owner>, urd::Store<urd::sequence<urd::flat_optional<urd::index<Owner>>>, urd::flat>>>, urd::flat>;
     const auto stored = urd::detail::as_member<Groups>(urd::resolve(groups, both));
     ASSERT_EQ(stored.size(), 2U);
     EXPECT_EQ(stored[0].first, a);
@@ -428,7 +429,7 @@ TEST(View, ClearFieldsKeepsBuffers)
 {
     struct Builder
     {
-        urd::flat_vector<int> values;
+        urd::Store<urd::sequence<int>, urd::flat> values;
         urd::index<Owner> owner;
 
         static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &Builder::values>, urd::field<"owner", &Builder::owner>> {}; }
@@ -729,7 +730,7 @@ struct urd::data<Shown>
     int count = 0;
     urd::flat_optional<int> limit;
     urd::flat_variant<int, bool> choice;
-    urd::flat_vector<urd::flat_variant<int, bool>> choices;
+    urd::Store<urd::sequence<urd::flat_variant<int, bool>>, urd::flat> choices;
     urd::data<Inner> inner;
 
     data() = default;
@@ -737,7 +738,7 @@ struct urd::data<Shown>
     data(int count_,
          urd::flat_optional<int> limit_,
          urd::flat_variant<int, bool> choice_,
-         urd::flat_vector<urd::flat_variant<int, bool>> choices_,
+         urd::Store<urd::sequence<urd::flat_variant<int, bool>>, urd::flat> choices_,
          urd::data<Inner> inner_) :
         count(count_),
         limit(std::move(limit_)),

@@ -194,8 +194,43 @@ struct unified<R, Rs...>
                                    { return std::type_identity<std::variant<at<I>...>> {}; }(std::make_index_sequence<std::variant_size_v<R>> {}))::type;
 };
 
+/// What a child range holds of one form's result R: a range the form gives by reference (a field it holds), referred
+/// to (std::ranges::ref_view: reading a member copies nothing); any other result as its value.
+template<typename R>
+struct held_result
+{
+    using type = std::remove_cvref_t<R>;
+};
+
+template<typename R>
+    requires std::is_lvalue_reference_v<R> && (!Reading<std::remove_cvref_t<R>>) && (!StdOptional<std::remove_cvref_t<R>>)
+             && (!StdVariant<std::remove_cvref_t<R>>) && std::ranges::forward_range<const std::remove_reference_t<R>>
+struct held_result<R>
+{
+    using type = std::ranges::ref_view<const std::remove_reference_t<R>>;
+};
+
+template<typename R>
+using held_result_t = typename held_result<R>::type;
+
+/// The unified type of the forms' results Rs (a struct: an alias expanding a pack into held_result_t is not one mp11 can
+/// apply).
 template<typename... Rs>
-using unified_t = typename unified<std::remove_cvref_t<Rs>...>::type;
+struct unified_of
+{
+    using type = typename unified<held_result_t<Rs>...>::type;
+};
+
+/// Results of one type (by value or by reference): that type, as it is.
+template<typename R, typename... Rs>
+    requires(std::same_as<std::remove_cvref_t<R>, std::remove_cvref_t<Rs>> && ...)
+struct unified_of<R, Rs...>
+{
+    using type = std::remove_cvref_t<R>;
+};
+
+template<typename... Rs>
+using unified_t = typename unified_of<Rs...>::type;
 
 /// What one form gave for a member, as the unified type U.
 template<typename U, typename R>
@@ -228,8 +263,10 @@ U unify(R&& result)
         }(std::make_index_sequence<std::variant_size_v<U>> {});
         return std::move(*unified_value);
     }
-    else
+    else if constexpr (std::same_as<held_result_t<R&&>, Result>)
         return U(typename U::form_type(std::in_place_type<Result>, std::forward<R>(result)));
+    else
+        return U(typename U::form_type(std::in_place_type<held_result_t<R&&>>, std::ranges::ref_view(result)));
 }
 
 /// The position of the field whose member is Member among record R's fields.

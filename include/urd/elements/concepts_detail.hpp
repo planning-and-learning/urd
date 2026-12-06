@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include "urd/store_decl.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -18,6 +20,12 @@
 
 namespace urd
 {
+
+// Defined in urd/kinds.hpp: a builder's lists are sequence Stores (SequenceStore).
+template<typename V, typename P>
+struct sequence;
+// Defined in urd/tags.hpp: what packs a Store flat.
+struct flat;
 template<auto... Ms>
 struct Members;
 
@@ -84,10 +92,15 @@ struct identity_of_members<T, Members<Ms...>>
 
 namespace detail
 {
+/// A sequence Store, and whether it is packed flat (urd::flat among its tags: a stored record's list).
 template<typename T>
-inline constexpr bool std_vector_type = false;
-template<typename E, typename A>
-inline constexpr bool std_vector_type<std::vector<E, A>> = true;
+inline constexpr bool sequence_store_type = false;
+template<typename V, typename P, typename... Tags>
+inline constexpr bool sequence_store_type<Store<sequence<V, P>, Tags...>> = !(std::same_as<Tags, flat> || ...);
+template<typename T>
+inline constexpr bool flat_sequence_store_type = false;
+template<typename V, typename P, typename... Tags>
+inline constexpr bool flat_sequence_store_type<Store<sequence<V, P>, Tags...>> = (std::same_as<Tags, flat> || ...);
 
 template<typename T>
 inline constexpr bool std_optional_type = false;

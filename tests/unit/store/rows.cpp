@@ -125,6 +125,19 @@ TEST(FixedShape, BuildFromSets)
     EXPECT_TRUE(rows[2].test(0));
 }
 
+// Row lengths from any range of them (a sequence Store, say), or as a count of rows of one length.
+TEST(FixedShape, RowLengthsFromARangeOrACount)
+{
+    using Rows = Store<sequence<Store<sequence<int>>>, urd::fixed_shape>;
+    const auto from_store = Rows(urd::row_lengths(Store<sequence<std::size_t>> { 2, 0, 3 }));
+    ASSERT_EQ(from_store.size(), 3U);
+    EXPECT_EQ(from_store[0].size(), 2U);
+    EXPECT_EQ(from_store[2].size(), 3U);
+    const auto from_count = Rows(urd::row_lengths(4, 5));
+    ASSERT_EQ(from_count.size(), 4U);
+    EXPECT_EQ(from_count[3].size(), 5U);
+}
+
 // Rows of elements of fixed lengths, changed in place: spans into one array.
 // nonempty through the shape constructors too: a fixed-shape Store is nonempty when it has a row, whatever its length.
 TEST(FixedShape, NonemptyNeedsARow)
@@ -221,7 +234,7 @@ TEST(FixedShape, TrackedResetCostsTheRowsHandedOut)
     static_assert(std::same_as<Tracked::representation, urd::repr::Jagged<Row, true>>);
     static_assert(std::same_as<Untracked::representation, urd::repr::Jagged<Row>>);
     constexpr std::size_t rows = 100000;
-    const auto lengths = urd::row_lengths(std::vector<std::size_t>(rows, 640));
+    const auto lengths = urd::row_lengths(rows, 640);
     auto tracked = Tracked(lengths);
     auto untracked = Untracked(lengths);
     const auto timed = [](auto& store)

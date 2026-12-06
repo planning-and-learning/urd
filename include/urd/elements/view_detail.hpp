@@ -57,7 +57,7 @@ void for_each_cista_member(R& record, F f)
 
 /// Walks member (const or not, as member is) in member order, calling f with each slot f takes (std::invocable) and
 /// not descending into it; any other slot is descended into where it is one of the flat containers a stored record
-/// holds (flat_vector, flat_variant, flat_optional, flat_pair) or a nested record, else skipped. An index f does not
+/// holds (a flat sequence Store, flat_variant, flat_optional, flat_pair) or a nested record, else skipped. An index f does not
 /// take is skipped too (its own cista member, value, is no slot).
 template<typename M, typename F>
 void walk(M& member, F& f)
@@ -67,7 +67,7 @@ void walk(M& member, F& f)
         f(member);
     else if constexpr (Key<V>)
         return;
-    else if constexpr (FlatVector<V>)
+    else if constexpr (FlatSequenceStore<V>)
         for (auto& element : member)
             walk(element, f);
     else if constexpr (FlatVariant<V>)
@@ -87,15 +87,15 @@ void walk(M& member, F& f)
 }
 
 /// A value written into one of its own type, in place: a value of fields (a plain value, data<T> with no index or child)
-/// field by field, a flat vector by set (its buffer kept), anything else assigned. So a plain value that holds buffers
+/// field by field, a flat sequence Store by assign (its buffer kept), anything else assigned. So a plain value that holds buffers
 /// is written without a copy of itself (it may delete its copy, as a record that is not trivially copyable does).
 template<typename M>
 void assign_value(const M& value, M& into)
 {
     if constexpr (HasFields<M>)
         for_each_field<M>([&]<typename F>() { detail::assign_value(value.*F::member, into.*F::member); });
-    else if constexpr (FlatVector<M>)
-        into.set(value.begin(), value.end());
+    else if constexpr (FlatSequenceStore<M>)
+        into.assign(value.begin(), value.end());
     else
         into = value;
 }

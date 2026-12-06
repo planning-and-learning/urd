@@ -25,6 +25,7 @@
 #include "urd/repr/pools/tree_vector.hpp"
 #include "urd/repr/records/arena.hpp"
 #include "urd/repr/records/records.hpp"
+#include "urd/repr/sequences/flat_sequence.hpp"
 #include "urd/repr/sequences/jagged.hpp"
 #include "urd/repr/sequences/row_pool.hpp"
 #include "urd/repr/sequences/segmented.hpp"
@@ -442,7 +443,7 @@ struct Owner
 struct Item
 {
     urd::flat_string name;
-    urd::flat_vector<urd::index<Owner>> owners;
+    urd::Store<urd::sequence<urd::index<Owner>>, urd::flat> owners;
     urd::flat_variant<urd::index<Owner>, int> alternative;
 
     static constexpr auto identifying_members() noexcept { return urd::Members<&Item::name, &Item::owners, &Item::alternative> {}; }
@@ -753,11 +754,11 @@ struct urd::data<Blob>
 {
     /// Its key, written by its store at insertion.
     urd::key<Blob> index;
-    urd::flat_vector<int> values;
+    urd::Store<urd::sequence<int>, urd::flat> values;
 
     data() = default;
 
-    explicit data(urd::flat_vector<int> values_) : index(), values(std::move(values_)) {}
+    explicit data(urd::Store<urd::sequence<int>, urd::flat> values_) : index(), values(std::move(values_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -827,8 +828,8 @@ static_assert(urd::InsertsRecordsOf<BlobStore, Blob> && urd::FindsRecordsOf<Blob
 TEST(Key, AKeyMayHoldTheHandleItsStoreNamesARecordBy)
 {
     auto store = BlobStore();
-    auto first = urd::data<Blob> { urd::flat_vector<int> { 1, 2, 3 } };
-    auto second = urd::data<Blob> { urd::flat_vector<int> { 4, 5 } };
+    auto first = urd::data<Blob> { urd::Store<urd::sequence<int>, urd::flat> { 1, 2, 3 } };
+    auto second = urd::data<Blob> { urd::Store<urd::sequence<int>, urd::flat> { 4, 5 } };
     const auto [a, a_new] = urd::insert_at(store, urd::key<>(), first);
     const auto [b, b_new] = urd::insert_at(store, urd::key<>(), second);
     EXPECT_TRUE(a_new && b_new);
@@ -836,10 +837,10 @@ TEST(Key, AKeyMayHoldTheHandleItsStoreNamesARecordBy)
     EXPECT_EQ(b.value.offset, 3U);
     EXPECT_EQ(b.value.size, 2U);
 
-    auto again = urd::data<Blob> { urd::flat_vector<int> { 1, 2, 3 } };
+    auto again = urd::data<Blob> { urd::Store<urd::sequence<int>, urd::flat> { 1, 2, 3 } };
     EXPECT_EQ(urd::insert_at(store, urd::key<>(), again), std::make_pair(a, false));  // stored once
     EXPECT_EQ(urd::find_at(store, urd::key<>(), again), a);
-    EXPECT_TRUE(urd::find_at(store, urd::key<>(), urd::data<Blob> { urd::flat_vector<int> { 9 } }).is_none());
+    EXPECT_TRUE(urd::find_at(store, urd::key<>(), urd::data<Blob> { urd::Store<urd::sequence<int>, urd::flat> { 9 } }).is_none());
 
     EXPECT_TRUE(std::ranges::equal(urd::record_at(store, b).values, std::vector<int> { 4, 5 }));
     EXPECT_TRUE(std::ranges::equal(urd::stored_field<&urd::data<Blob>::values, BlobRef>::read(urd::record_at(store, b)), std::vector<int> { 4, 5 }));

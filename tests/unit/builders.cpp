@@ -14,6 +14,7 @@
 #include "urd/elements/view.hpp"
 #include "urd/memory.hpp"
 #include "urd/repr/maps/unordered_flat_map.hpp"
+#include "urd/repr/sequences/flat_sequence.hpp"
 #include "urd/repr/slots/slots.hpp"
 #include "urd/store.hpp"
 #include "urd/testing/allocations.hpp"
@@ -30,6 +31,8 @@
 #include <utility>
 #include <variant>
 #include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 // The forms a child of a stored record takes in these tests: its key and a builder of its own.
 
@@ -91,12 +94,12 @@ struct urd::data<Node>
 {
     urd::key<Node> index;
     urd::index<Leaf> first;
-    urd::flat_vector<urd::index<Leaf>> rest;
+    urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> rest;
     int depth = 0;
 
     data() = default;
 
-    data(urd::index<Leaf> first_, urd::flat_vector<urd::index<Leaf>> rest_, int depth_) : index(), first(first_), rest(std::move(rest_)), depth(depth_) {}
+    data(urd::index<Leaf> first_, urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> rest_, int depth_) : index(), first(first_), rest(std::move(rest_)), depth(depth_) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -223,7 +226,7 @@ struct urd::builder<Node, Nodes>
 {
     urd::key<Node> index;
     urd::child<Leaf, Nodes> first;
-    std::vector<urd::child<Leaf, Nodes>> rest;
+    urd::Store<urd::sequence<urd::child<Leaf, Nodes>>> rest;
     int depth = 0;
 
     static constexpr auto fields() noexcept
@@ -378,7 +381,7 @@ struct urd::resolution<LeafKey>
 static_assert(!urd::detail::holds_stored_key<urd::child<Leaf, Nodes>>());
 static_assert(!urd::detail::holds_stored_key<std::optional<std::pair<urd::child<Leaf, Nodes>, int>>>());
 static_assert(urd::detail::holds_stored_key<urd::index<Leaf>>());
-static_assert(urd::detail::holds_stored_key<std::vector<std::variant<int, urd::index<Leaf>>>>());
+static_assert(urd::detail::holds_stored_key<urd::Store<urd::sequence<std::variant<int, urd::index<Leaf>>>>>());
 // A child of an interned kind holds its key or a builder.
 static_assert(std::same_as<urd::child<Leaf, Nodes>::variant_type, std::variant<urd::key<Leaf>, urd::built_child<Leaf, Nodes>>>);
 
@@ -388,7 +391,7 @@ static_assert(std::same_as<urd::child<Leaf, Nodes>::variant_type, std::variant<u
 TEST(Builder, AssignsItsFieldsFromWhatTheyTake)
 {
     auto node = urd::builder<Node, Nodes> {};
-    urd::assign(node.rest, urd::flat_vector<urd::index<Leaf>> { urd::index<Leaf>(1), urd::index<Leaf>(2), urd::index<Leaf>(3) });
+    urd::assign(node.rest, urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> { urd::index<Leaf>(1), urd::index<Leaf>(2), urd::index<Leaf>(3) });
     ASSERT_EQ(node.rest.size(), 3U);
     EXPECT_EQ(std::get<urd::index<Leaf>>(node.rest[2]), urd::index<Leaf>(3));
     urd::assign(node.rest, std::vector<urd::index<Leaf>> { urd::index<Leaf>(4) });
@@ -413,7 +416,7 @@ TEST(Builder, AssignsItsFieldsFromWhatTheyTake)
     EXPECT_EQ(std::get<urd::index<Leaf>>(std::get<0>(term)), urd::index<Leaf>(9));
 
     auto filled = urd::builder<Node, Nodes> {};
-    urd::fill(filled, urd::data<Node>(urd::index<Leaf>(1), urd::flat_vector<urd::index<Leaf>> { urd::index<Leaf>(2) }, 4));
+    urd::fill(filled, urd::data<Node>(urd::index<Leaf>(1), urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> { urd::index<Leaf>(2) }, 4));
     EXPECT_EQ(std::get<urd::index<Leaf>>(filled.first), urd::index<Leaf>(1));
     ASSERT_EQ(filled.rest.size(), 1U);
     EXPECT_EQ(filled.depth, 4);
@@ -421,7 +424,7 @@ TEST(Builder, AssignsItsFieldsFromWhatTheyTake)
 
 TEST(Builder, StoresAListOfValuesFromAnotherContainer)
 {
-    auto stored = urd::flat_vector<int> {};
+    auto stored = urd::Store<urd::sequence<int>, urd::flat> {};
     urd::detail::store(stored, std::vector<int> { 1, 2, 3 });
     EXPECT_EQ(stored.size(), 3U);
     EXPECT_EQ(stored[2], 3);
@@ -939,11 +942,11 @@ TEST(Builder, MapsVariantsInsideVectorsBothWays)
     using BuiltTerm = std::variant<urd::child<Leaf, Nodes>, int>;
     auto nodes = Nodes {};
     nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
-    auto terms = urd::flat_vector<Term> {};
+    auto terms = urd::Store<urd::sequence<Term>, urd::flat> {};
     terms.push_back(Term { urd::index<Leaf>(0) });
     terms.push_back(Term { 7 });
 
-    auto built = std::vector<BuiltTerm> {};
+    auto built = urd::Store<urd::sequence<BuiltTerm>> {};
     urd::assign(built, terms);
     ASSERT_EQ(built.size(), 2U);
     EXPECT_EQ(weight_of(urd::resolve(std::get<0>(built[0]), nodes)), 3);
@@ -1136,11 +1139,11 @@ template<>
 struct urd::data<Mixed>
 {
     urd::key<Mixed> index;
-    urd::flat_vector<std::uint32_t> values;
+    urd::Store<urd::sequence<std::uint32_t>, urd::flat> values;
 
     data() = default;
 
-    explicit data(urd::flat_vector<std::uint32_t> values_) : index(), values(std::move(values_)) {}
+    explicit data(urd::Store<urd::sequence<std::uint32_t>, urd::flat> values_) : index(), values(std::move(values_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -1171,7 +1174,7 @@ template<>
 struct urd::builder<Mixed, Nodes>
 {
     urd::key<Mixed> index;
-    std::vector<std::uint32_t> values;
+    urd::Store<urd::sequence<std::uint32_t>> values;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &builder::values>> {}; }
 
@@ -1201,21 +1204,39 @@ TEST(Builder, BuildsElementChildrenByTheirPosition)
     auto nodes = Nodes {};
     nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(0), 3));
     nodes.leaves.push_back(stored_leaf(urd::index<Leaf>(1), 5));
-    const auto record = urd::data<Mixed>(urd::flat_vector<std::uint32_t> { 0, 7, 1, 9 });
+    const auto record = urd::data<Mixed>(urd::Store<urd::sequence<std::uint32_t>, urd::flat> { 0, 7, 1, 9 });
     const auto source = urd::borrowed_view<Mixed, Nodes> { &record, &nodes };
 
     auto built = urd::builder<Mixed, Nodes> {};
     urd::build_from(source, built, [](const urd::index_view<Leaf, Nodes>& leaf) { return urd::index<Leaf>(leaf.index().value + 10); });
-    EXPECT_EQ(built.values, (std::vector<std::uint32_t> { 10, 7, 11, 9 }));
+    EXPECT_EQ(built.values, (urd::Store<urd::sequence<std::uint32_t>> { 10, 7, 11, 9 }));
+}
+
+// A member whose forms give different lists by reference is read as a child range referring to the form's list: a
+// built form's list is not copied.
+TEST(Builder, AChildRangeRefersToTheListItsFormHolds)
+{
+    using Built = urd::Store<urd::sequence<int>>;
+    using Range = urd::detail::unified_t<const urd::Store<urd::sequence<int>, urd::flat>&, const Built&>;
+    static_assert(std::same_as<Range, urd::child_range<int, std::ranges::ref_view<const urd::Store<urd::sequence<int>, urd::flat>>, std::ranges::ref_view<const Built>>>);
+    // Forms giving one type, by value or by reference: that type.
+    static_assert(std::same_as<urd::detail::unified_t<Built, const Built&>, Built>);
+    const auto built = Built { 1, 2, 3 };
+    {
+        const auto counted = urd::testing::Counted();
+        const auto range = urd::detail::unify<Range>(built);
+        EXPECT_EQ(range[2], 3);
+    }
+    EXPECT_EQ(urd::testing::counts().allocations, 0);
 }
 
 // A record's flat list of move-only records (a record holding its records in place) is cloned element by element.
 TEST(Builder, AFlatListOfMoveOnlyRecordsIsCloned)
 {
-    static_assert(!urd::CopiedAsIs<urd::flat_vector<urd::data<Node>>>);
-    auto rest = urd::flat_vector<urd::index<Leaf>> {};
+    static_assert(!urd::CopiedAsIs<urd::Store<urd::sequence<urd::data<Node>>, urd::flat>>);
+    auto rest = urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> {};
     rest.push_back(urd::index<Leaf>(2));
-    auto nodes = urd::flat_vector<urd::data<Node>> {};
+    auto nodes = urd::Store<urd::sequence<urd::data<Node>>, urd::flat> {};
     nodes.emplace_back(urd::index<Leaf>(1), std::move(rest), 3);
     const auto copy = urd::clone(nodes);
     ASSERT_EQ(copy.size(), 1U);

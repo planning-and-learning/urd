@@ -21,6 +21,7 @@
 #include "urd/repr/maps/std_map.hpp"
 #include "urd/repr/maps/unordered_flat_map.hpp"
 #include "urd/repr/partitions/disjoint_sets.hpp"
+#include "urd/repr/sequences/flat_sequence.hpp"
 #include "urd/repr/sequences/segmented.hpp"
 #include "urd/repr/sequences/sequence.hpp"
 #include "urd/repr/values/dense_set.hpp"
@@ -289,7 +290,7 @@ TEST(Predicates, CapabilitiesCoverTheVocabularyAndRejectUnsupportedValues)
     static_assert(OrderedByAllPredicates<std::pair<int, int>> && OrderedByAllPredicates<std::tuple<int, int>>);
     static_assert(OrderedByAllPredicates<std::variant<int, unsigned>> && OrderedByAllPredicates<std::optional<int>>);
     static_assert(OrderedByAllPredicates<std::reference_wrapper<int>> && OrderedByAllPredicates<std::span<const int>>);
-    static_assert(OrderedByAllPredicates<urd::flat_string> && OrderedByAllPredicates<urd::flat_vector<int>>);
+    static_assert(OrderedByAllPredicates<urd::flat_string> && OrderedByAllPredicates<urd::Store<urd::sequence<int>, urd::flat>>);
     static_assert(OrderedByAllPredicates<urd::flat_optional<int>> && OrderedByAllPredicates<urd::flat_variant<int, unsigned>>);
     static_assert(urd::OrderedByLess<std::set<int>> && urd::OrderedByLess<std::map<int, int>>);
 
@@ -309,7 +310,7 @@ TEST(Predicates, CapabilitiesCoverTheVocabularyAndRejectUnsupportedValues)
     static_assert(rejected.operator()<std::variant<int, Unsupported>>());
     static_assert(rejected.operator()<std::span<const Unsupported>>());
     static_assert(rejected.operator()<std::reference_wrapper<Unsupported>>());
-    static_assert(rejected.operator()<urd::flat_vector<Unsupported>>());
+    static_assert(rejected.operator()<urd::Store<urd::sequence<Unsupported>, urd::flat>>());
     static_assert(rejected.operator()<urd::flat_pair<int, Unsupported>>());
     static_assert(rejected.operator()<urd::flat_optional<Unsupported>>());
     static_assert(rejected.operator()<urd::flat_variant<int, Unsupported>>());
@@ -349,7 +350,7 @@ TEST(Hashing, RangesHashTheirValuesWhateverHoldsThem)
         {
             SCOPED_TRACE(size);
             auto values = urd::Store<urd::sequence<T>, urd::contiguous> {};
-            auto cista_values = urd::flat_vector<T> {};
+            auto cista_values = urd::Store<urd::sequence<T>, urd::flat> {};
             auto segmented = urd::Store<urd::sequence<T>, urd::stable_refs> {};
             for (auto i = 0U; i < size; ++i)
             {
@@ -475,7 +476,7 @@ TEST(Predicates, ForeignContainersCompareAndHashByTheirValues)
         EXPECT_NE(urd::Hash<T> {}(lhs), urd::Hash<T> {}(rhs));
     };
     ordered(urd::flat_string("ab"), urd::flat_string("ab"), urd::flat_string("ac"));
-    ordered(urd::flat_vector<int> { 1, 2 }, urd::flat_vector<int> { 1, 2 }, urd::flat_vector<int> { 1, 3 });
+    ordered(urd::Store<urd::sequence<int>, urd::flat> { 1, 2 }, urd::Store<urd::sequence<int>, urd::flat> { 1, 2 }, urd::Store<urd::sequence<int>, urd::flat> { 1, 3 });
     ordered(urd::flat_optional<int> { 7 }, urd::flat_optional<int> { 7 }, urd::flat_optional<int> { 8 });
     ordered(Segmented { 1, 2 }, Segmented { 1, 2 }, Segmented { 1, 3 });
     ordered(SortedSet { 1, 2 }, SortedSet { 1, 2 }, SortedSet { 1, 3 });

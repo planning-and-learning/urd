@@ -19,10 +19,6 @@ namespace urd
 namespace detail
 {
 template<typename T>
-inline constexpr bool flat_vector_type = false;
-template<typename T>
-inline constexpr bool flat_vector_type<::cista::offset::vector<T>> = true;
-template<typename T>
 inline constexpr bool flat_variant_type = false;
 template<typename... Ts>
 inline constexpr bool flat_variant_type<::cista::offset::variant<Ts...>> = true;

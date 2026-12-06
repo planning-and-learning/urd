@@ -10,6 +10,7 @@
 #include "urd/elements/children.hpp"
 #include "urd/elements/flat_containers.hpp"
 #include "urd/elements/view.hpp"
+#include "urd/repr/sequences/flat_sequence.hpp"
 #include "urd/repr/slots/slots.hpp"
 #include "urd/store.hpp"
 
@@ -18,6 +19,8 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace
 {
@@ -62,12 +65,12 @@ struct urd::data<Node>
 {
     urd::key<Node> index;
     urd::index<Leaf> first;
-    urd::flat_vector<urd::index<Leaf>> rest;
+    urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> rest;
     int depth = 0;
 
     data() = default;
 
-    data(urd::index<Leaf> first_, urd::flat_vector<urd::index<Leaf>> rest_, int depth_) : index(), first(first_), rest(std::move(rest_)), depth(depth_) {}
+    data(urd::index<Leaf> first_, urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> rest_, int depth_) : index(), first(first_), rest(std::move(rest_)), depth(depth_) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -101,7 +104,7 @@ struct urd::builder<Node, Layer>
 {
     urd::key<Node> index;
     urd::child<Leaf, Layer> first;
-    std::vector<urd::child<Leaf, Layer>> rest;
+    urd::Store<urd::sequence<urd::child<Leaf, Layer>>> rest;
     int depth = 0;
 
     static constexpr auto fields() noexcept

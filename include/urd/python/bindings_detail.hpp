@@ -373,11 +373,11 @@ bool conversions<U, C, K>::to_built(nb::handle value, built_child<U, C>& target)
 
 
 /// Whether a builder's field holds a child, at any depth of its lists, optionals and variants: what nanobind
-/// cannot cast whole (std::vector of a move-only element still says it is copy constructible).
+/// cannot cast whole (a sequence Store of a move-only element still says it is copy constructible).
 template<typename B>
 inline constexpr bool holds_children = Builder<B> || urd::detail::Handle<B>;
-template<typename E, typename A>
-inline constexpr bool holds_children<std::vector<E, A>> = holds_children<E>;
+template<urd::SequenceStore B>
+inline constexpr bool holds_children<B> = holds_children<typename B::value_type>;
 template<typename E>
 inline constexpr bool holds_children<std::optional<E>> = holds_children<E>;
 template<typename... Bs>
@@ -393,11 +393,11 @@ inline constexpr bool is_std_pair = false;
 template<typename F, typename S>
 inline constexpr bool is_std_pair<std::pair<F, S>> = true;
 
-/// A std::vector of what holds children: built element by element; one of values nanobind casts whole.
+/// A list (a sequence Store) of what holds children: built element by element; one of values nanobind casts whole.
 template<typename B>
 inline constexpr bool is_vector_of_children = false;
-template<typename E, typename A>
-inline constexpr bool is_vector_of_children<std::vector<E, A>> = holds_children<E>;
+template<urd::SequenceStore B>
+inline constexpr bool is_vector_of_children<B> = holds_children<typename B::value_type>;
 
 /// Whether the alternative at I of a variant takes the value (then held).
 template<std::size_t I, typename... Bs>
@@ -450,11 +450,8 @@ bool from_python(nb::handle value, B& target)
             return false;
         auto result = B();
         for (const auto element : value)
-        {
-            result.emplace_back();
-            if (!detail::from_python(element, result.back()))
+            if (!detail::from_python(element, result.emplace_back()))
                 return false;
-        }
         target = std::move(result);
         return true;
     }

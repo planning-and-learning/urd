@@ -16,6 +16,7 @@
 #include "urd/repr/pools/pools_fwd.hpp"
 #include "urd/repr/queues/queues_fwd.hpp"
 #include "urd/repr/records/records_fwd.hpp"
+#include "urd/repr/sequences/flat_sequence_fwd.hpp"
 #include "urd/repr/sequences/rows_fwd.hpp"
 #include "urd/repr/sequences/segmented_fwd.hpp"
 #include "urd/repr/sequences/sequence.hpp"
@@ -48,7 +49,7 @@ template<>
 struct declarations_of<sequence_kind>
 {
     using type = boost::mp11::
-        mp_list<jagged_decl, fixed_jagged_decl, tracked_jagged_decl, vector_decl, segmented_vector_decl, concurrent_segmented_vector_decl, row_pool_decl>;
+        mp_list<jagged_decl, fixed_jagged_decl, tracked_jagged_decl, vector_decl, flat_vector_decl, segmented_vector_decl, concurrent_segmented_vector_decl, row_pool_decl>;
 };
 
 /// Sets and multisets: values kept by value, the same containers (a set requires unique, which no multiset container provides).

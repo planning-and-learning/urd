@@ -44,7 +44,7 @@ consteval bool alternatives_copied(std::type_identity<W<As...>> /*variant*/)
 template<typename V>
 consteval bool copied()
 {
-    if constexpr (StdVector<V> || FlatVector<V>)
+    if constexpr (SequenceStore<V> || FlatSequenceStore<V>)
         return detail::copied<typename V::value_type>();
     else if constexpr (StdOptional<V> || FlatOptional<V>)
         return detail::copied<std::remove_cvref_t<decltype(*std::declval<const V&>())>>();
@@ -62,7 +62,7 @@ consteval bool copied()
 
 /// clone's walk: a value that is copied as it is (copied: an interned child, a key, a builder or a record of copyable
 /// members) copied; a handle the copy `draw` makes of it (a function of the handle); a builder or a record that is not,
-/// field by field (its index as it is); std's and the flat containers of what is not, element by element; a variant (a
+/// field by field (its index as it is); sequence Stores and the flat containers of what is not, element by element; a variant (a
 /// child: its form kept) its alternative cloned.
 template<typename V, typename Draw>
 V clone_walk(const V& value, const Draw& draw)
@@ -79,7 +79,7 @@ V clone_walk(const V& value, const Draw& draw)
         for_each_field<V>([&]<typename F>() { result.*F::member = detail::clone_walk(value.*F::member, draw); });
         return result;
     }
-    else if constexpr (StdVector<V> || FlatVector<V>)
+    else if constexpr (SequenceStore<V> || FlatSequenceStore<V>)
     {
         auto result = V();
         result.reserve(value.size());

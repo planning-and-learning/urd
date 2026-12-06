@@ -22,8 +22,8 @@ namespace urd
 {
 
 /// A stored list (indices, records, variants of them): sorted, and deduplicated where asked.
-template<bool Deduplicate = true, typename E>
-bool is_canonical(const flat_vector<E>& list)
+template<bool Deduplicate = true, FlatSequenceStore List>
+bool is_canonical(const List& list)
 {
     if (!std::is_sorted(list.begin(), list.end()))
         return false;

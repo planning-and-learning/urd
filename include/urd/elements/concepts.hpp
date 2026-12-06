@@ -449,10 +449,14 @@ concept OrderedByLess = LessFor<Less<std::remove_cvref_t<T>>, T>;
 template<typename U, typename T>
 concept identity_of = Identifiable<T> && std::same_as<std::remove_cvref_t<U>, identity_t<T>>;
 
-/// Whether T is a std::vector, a std::optional, or a std::variant or derived from one (a child): the containers a
-/// builder holds.
+/// Whether T is a sequence Store (urd::Store<urd::sequence<V>, ...>), a std::optional, or a std::variant or derived from
+/// one (a child): the containers a builder holds. Its lists are sequence Stores only: a std::vector is none.
 template<typename T>
-concept StdVector = detail::std_vector_type<T>;
+concept SequenceStore = detail::sequence_store_type<T>;
+/// Whether T is a flat sequence Store (urd::Store<urd::sequence<V>, urd::flat, ...>): a stored record's list, packed with
+/// it (cista's offset vector). A record's lists are flat sequence Stores only.
+template<typename T>
+concept FlatSequenceStore = detail::flat_sequence_store_type<T>;
 template<typename T>
 concept StdOptional = detail::std_optional_type<T>;
 template<typename T>

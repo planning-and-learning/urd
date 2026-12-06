@@ -231,6 +231,13 @@ public:
 
     friend void swap(Store& lhs, Store& rhs) noexcept { lhs.swap(rhs); }
 
+    /// A Store over a representation serialized whole (detail::serialized_whole: what its declaration says, a flat
+    /// sequence's) is serialized with the record that holds it, as that representation (cista reads a type's members
+    /// from its cista_members()).
+    static constexpr auto cista_members() noexcept
+        requires detail::serialized_whole<R>
+    { return Members<&Store::m_representation> {}; }
+
 private:
     friend struct detail::store_access;
 

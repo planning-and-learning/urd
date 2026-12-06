@@ -14,6 +14,7 @@
 #include "urd/python/bindings.hpp"
 #include "urd/python/containers/bitset_span.hpp"
 #include "urd/python/conversion_instantiations.hpp"
+#include "urd/python/sequences/flat_sequence.hpp"
 
 #include <compare>
 #include <cstddef>
@@ -24,6 +25,9 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include <urd/repr/sequences/flat_sequence.hpp>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace
 {
@@ -55,12 +59,12 @@ struct urd::data<Term>
 {
     urd::key<Term> index;
     int arity = 0;
-    urd::flat_vector<int> objects;
+    urd::Store<urd::sequence<int>, urd::flat> objects;
     urd::flat_optional<int> weight;
 
     data() = default;
 
-    data(int arity_, urd::flat_vector<int> objects_, urd::flat_optional<int> weight_) :
+    data(int arity_, urd::Store<urd::sequence<int>, urd::flat> objects_, urd::flat_optional<int> weight_) :
         index(),
         arity(arity_),
         objects(std::move(objects_)),
@@ -90,7 +94,7 @@ struct urd::builder<Term, Context>
 {
     urd::key<Term> index;
     int arity = 0;
-    std::vector<int> objects;
+    urd::Store<urd::sequence<int>> objects;
     std::optional<int> weight;
 
     static constexpr auto fields() noexcept
@@ -222,7 +226,7 @@ Context& context()
     static auto held = []
     {
         auto made = Context();
-        auto objects = urd::flat_vector<int>();
+        auto objects = urd::Store<urd::sequence<int>, urd::flat>();
         objects.push_back(4);
         objects.push_back(5);
         made.terms.emplace_back(2, std::move(objects), urd::flat_optional<int>());

@@ -188,17 +188,19 @@ struct sequence_kind : detail::any_kind
 
     static constexpr std::string_view page(const property_set& /*stated*/) { return "sequences"; }
 
-    using format = detail::request_format<order, keys, shape>;
+    using format = detail::request_format<order, keys, shape, packing>;
     using facets =
         detail::facet_list<detail::facet::iteration, detail::facet::positions, detail::facet::appending, detail::facet::assigning, detail::facet::removal>;
 
     /// Its elements have positions; appended from several threads, they never move (what another thread reads stays
-    /// where it is).
+    /// where it is); packed flat (a stored record's list), they are one array.
     static constexpr property_set meaning(property_set stated)
     {
         stated = stated.put(position::positional);
         if (stated.has(threading::concurrent))
             stated = stated.put(referencing::stable_refs);
+        if (stated.has(packing::flat))
+            stated = stated.put(layout::contiguous);
         return any_kind::meaning(stated);
     }
 

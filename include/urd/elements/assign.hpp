@@ -62,7 +62,7 @@ concept Assigns = detail::Writes<B, const S, detail::key_as_it_is>;
 ///   field, a move-only record too);
 /// - a child: its key; the view of an interned record or an insert's result (its key); a handle;
 /// - a builder from its record: field by field, each from the record's of the same position;
-/// - a std::vector from a range of what an element takes, element by element in place, its surplus erased;
+/// - a sequence Store from a range of what an element takes, element by element in place, its surplus erased;
 /// - a std::optional from an optional of what its element takes (none: none), or from what its element takes;
 /// - a pair from a pair, part by part;
 /// - a std::variant from a variant of as many alternatives, at the same position; from another variant, the alternative
@@ -78,7 +78,7 @@ void assign(B& into, const S& source)
 
 /// Appends to a builder's list an element written from `source`, as urd::assign writes it into a new element (a view, a
 /// key, a builder, a value of its own type).
-template<StdVector List, typename S>
+template<SequenceStore List, typename S>
     requires Assigns<std::ranges::range_value_t<List>, S>
 void append(List& into, const S& source)
 { urd::assign(into.emplace_back(), source); }

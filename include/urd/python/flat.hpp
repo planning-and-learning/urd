@@ -17,6 +17,7 @@
 
 #include "urd/elements/children.hpp"
 #include "urd/elements/flat_containers.hpp"
+#include "urd/python/sequences/flat_sequence.hpp"
 
 #include <cstddef>
 #include <nanobind/nanobind.h>

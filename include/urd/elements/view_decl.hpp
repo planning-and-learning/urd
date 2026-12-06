@@ -92,8 +92,8 @@ struct resolution
     static M stored(const R& readout)
     { return readout; }
 
-    /// A list of values written from another range of the same values (a builder's std::vector into a record's
-    /// flat_vector), element by element.
+    /// A list of values written from another range of the same values (a builder's sequence Store into a record's
+    /// flat sequence Store), element by element.
     template<std::ranges::input_range R>
         requires(!std::same_as<R, M>) && std::ranges::input_range<M> && std::same_as<std::ranges::range_value_t<R>, std::ranges::range_value_t<M>>
     static M stored(const R& readout)
@@ -286,7 +286,7 @@ public:
         iterator& operator+=(difference_type n)
             requires std::random_access_iterator<base_iterator>
         {
-            m_it += n;  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic): the base iterator, a pointer where the range read is a flat_vector
+            m_it += n;  // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic): the base iterator, a pointer where the range read is a flat sequence Store
             return *this;
         }
 

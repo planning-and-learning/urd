@@ -172,8 +172,8 @@ consteval std::size_t taking_alternative()
 /// Whether B is one of the shapes write takes apart (a child, a record or a builder, a container of either side); any
 /// other value is written as its operator= takes the source.
 template<typename B>
-concept Shaped = Child<B> || Record<B> || Builder<B> || Key<B> || StdVector<B> || StdOptional<B> || pair_value<B> || StdVariant<B>
-                 || FlatVector<B> || FlatOptional<B> || FlatVariant<B>;
+concept Shaped = Child<B> || Record<B> || Builder<B> || Key<B> || SequenceStore<B> || StdOptional<B> || pair_value<B> || StdVariant<B>
+                 || FlatSequenceStore<B> || FlatOptional<B> || FlatVariant<B>;
 
 /// The fields of B written from those of S, in step (the same names, in the same order).
 template<typename B, typename S, typename Map>
@@ -253,9 +253,9 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
     std::visit([&](auto& form) { into = detail::as_key<B>(map(detail::form_of(form))); }, source);
 }
 
-/// A std::vector from a range: element by element in place (its elements, their buffers and handles kept), its surplus
+/// A sequence Store from a range: element by element in place (its elements, their buffers and handles kept), its surplus
 /// erased.
-template<StdVector B, std::ranges::input_range S, typename Map>
+template<SequenceStore B, std::ranges::input_range S, typename Map>
     requires Distinct<B, S> && Writes<typename B::value_type, std::remove_reference_t<std::ranges::range_reference_t<S&>>, Map>
 void write(B& into, S& source, Map& map, writes /*tag*/)
 {
@@ -269,8 +269,8 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
     into.erase(into.begin() + static_cast<std::ptrdiff_t>(size), into.end());
 }
 
-/// A flat_vector from a sized range (a builder's std::vector, a Store of children): element by element.
-template<FlatVector B, std::ranges::sized_range S, typename Map>
+/// A flat sequence Store from a sized range (a builder's sequence Store, a Store of children): element by element.
+template<FlatSequenceStore B, std::ranges::sized_range S, typename Map>
     requires Distinct<B, S> && Writes<typename B::value_type, std::remove_reference_t<std::ranges::range_reference_t<S&>>, Map>
 void write(B& into, S& source, Map& map, writes /*tag*/)
 {

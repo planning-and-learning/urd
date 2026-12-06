@@ -10,12 +10,14 @@
 #include "urd/python/maps/std_map.hpp"
 #include "urd/python/maps/unordered_flat_map.hpp"
 #include "urd/python/ranges.hpp"
+#include "urd/python/sequences/flat_sequence.hpp"
 #include "urd/python/sequences/segmented.hpp"
 #include "urd/python/sequences/sequence.hpp"
 #include "urd/python/values/indexed.hpp"
 #include "urd/python/values/std_set.hpp"
 #include "urd/python/values/unordered_flat_set.hpp"
 #include "urd/repr/maps/postings.hpp"
+#include "urd/repr/sequences/flat_sequence.hpp"
 #include "urd/store.hpp"
 
 #include <cista/containers/array.h>
@@ -94,7 +96,7 @@ NB_MODULE(urd_casters_test, m)
               return std::views::all(data);
           });
     m.def("roundtrip_pair", [](urd::flat_pair<int, int> value) { return value; });
-    m.def("roundtrip_optional_pairs", [](urd::flat_vector<urd::flat_optional<urd::flat_pair<int, int>>> values) { return values; });
+    m.def("roundtrip_optional_pairs", [](urd::Store<urd::sequence<urd::flat_optional<urd::flat_pair<int, int>>>, urd::flat> values) { return values; });
     m.def("roundtrip_variant", [](urd::flat_variant<int, double> value) { return value; });
     // A span parameter reads a Python sequence.
     m.def("span_sum", [](std::span<const int> values) { return std::accumulate(values.begin(), values.end(), 0); });

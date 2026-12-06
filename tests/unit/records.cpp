@@ -15,6 +15,7 @@
 #include "urd/elements/hash.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/format.hpp"
+#include "urd/repr/sequences/flat_sequence.hpp"
 #include "urd/repr/slots/slots.hpp"
 #include "urd/store.hpp"
 #include "urd/tags.hpp"
@@ -28,6 +29,8 @@
 #include <utility>
 #include <variant>
 #include <vector>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 // The forms a child of a stored record takes in these tests: its key and a builder of its own.
 
@@ -86,7 +89,7 @@ struct urd::data<Bough>
 {
     urd::key<Bough> index;
     urd::index<Twig> tip;
-    urd::flat_vector<urd::index<Twig>> twigs;
+    urd::Store<urd::sequence<urd::index<Twig>>, urd::flat> twigs;
     urd::index<Twig> spare;
     int depth = 0;
 
@@ -122,7 +125,7 @@ struct urd::builder<Bough, Trees>
 {
     urd::key<Bough> index;
     urd::child<Twig, Trees> tip;
-    std::vector<urd::child<Twig, Trees>> twigs;
+    urd::Store<urd::sequence<urd::child<Twig, Trees>>> twigs;
     urd::child<Twig, Trees> spare;
     int depth = 0;
 

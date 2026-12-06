@@ -26,7 +26,7 @@ namespace urd
 {
 namespace detail
 {
-/// Whether a builder's field of type B holds a key of a stored kind as it is, at any depth (std's containers): a
+/// Whether a builder's field of type B holds a key of a stored kind as it is, at any depth (its sequence Stores, optionals, pairs and variants): a
 /// builder holds such a key as a child (urd::child), which takes the key or a builder, never as a plain key.
 template<typename B>
 consteval bool holds_stored_key()
@@ -35,7 +35,7 @@ consteval bool holds_stored_key()
         return stored_record<typename B::element_type>;
     else if constexpr (Child<B>)
         return false;
-    else if constexpr (StdVector<B> || StdOptional<B>)
+    else if constexpr (SequenceStore<B> || StdOptional<B>)
         return detail::holds_stored_key<typename B::value_type>();
     else if constexpr (pair_value<B>)
         return detail::holds_stored_key<typename B::first_type>() || detail::holds_stored_key<typename B::second_type>();

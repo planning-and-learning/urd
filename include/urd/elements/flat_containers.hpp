@@ -25,9 +25,8 @@
 namespace urd
 {
 
-/// The containers of a record stored flat: cista's, which serialize as a whole.
-template<typename T>
-using flat_vector = ::cista::offset::vector<T>;
+/// The containers of a record stored flat: cista's, which serialize as a whole. Its lists are flat sequence Stores
+/// (urd::Store<urd::sequence<T>, urd::flat>, over cista's offset vector).
 using flat_string = ::cista::offset::string;
 template<typename... Ts>
 using flat_variant = ::cista::offset::variant<Ts...>;
@@ -37,8 +36,6 @@ template<typename T1, typename T2>
 using flat_pair = ::cista::pair<T1, T2>;
 
 /// Whether T is one of the flat containers above.
-template<typename T>
-concept FlatVector = detail::flat_vector_type<T>;
 template<typename T>
 concept FlatVariant = detail::flat_variant_type<T>;
 template<typename T>
@@ -64,15 +61,16 @@ struct memory_of<flat_string>
     static std::size_t bytes(const flat_string& text) { return text.is_short() ? 0 : text.size(); }
 };
 
-/// A flat vector owns the elements it allocated (none where it reads a buffer it was loaded from), and what they own.
+/// cista's offset vector (a flat sequence Store's) owns the elements it allocated (none where it reads a buffer it was
+/// loaded from), and what they own.
 template<typename T>
-struct memory_of<flat_vector<T>>
+struct memory_of<::cista::offset::vector<T>>
 {
-    static std::size_t bytes(const flat_vector<T>& held)
+    static std::size_t bytes(const ::cista::offset::vector<T>& held)
     { return (held.self_allocated_ ? held.allocated_size_ * sizeof(T) : std::size_t { 0 }) + detail::held_bytes(held); }
 };
 
-/// A flat vector is a value range: hashed, compared and ordered as its elements.
+/// cista's vector is a value range: hashed, compared and ordered as its elements.
 template<typename T, template<typename> typename Ptr, bool IndexPointers, typename SizeType, class Allocator>
 inline constexpr bool value_range<::cista::basic_vector<T, Ptr, IndexPointers, SizeType, Allocator>> = true;
 

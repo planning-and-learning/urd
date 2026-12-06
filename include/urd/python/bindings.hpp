@@ -38,7 +38,7 @@ NAMESPACE_BEGIN(NB_NAMESPACE)
 NAMESPACE_BEGIN(detail)
 
 /// A builder is copied as urd copies it (urd::CopiedAsIs): one holding a child of its own is move-only, which a
-/// std::vector of children does not tell (it reports itself copyable whatever its elements); nanobind would copy it.
+/// sequence Store of children does not tell (it reports itself copyable whatever its elements); nanobind would copy it.
 template<typename T, typename C>
 struct is_copy_constructible<urd::builder<T, C>> : std::bool_constant<urd::CopiedAsIs<urd::builder<T, C>>>
 {
@@ -144,7 +144,7 @@ auto bind_index(nb::module_& m)
 /// Whether Python gives a member of type M as a value: anything but a flat container of move-only records, whose
 /// elements Python lists hand over only by copy (as nanobind's std::vector: a successor's distributions).
 template<typename M>
-inline constexpr bool python_settable = CopiedAsIs<M> || !(FlatVector<M> || FlatOptional<M> || FlatPair<M> || FlatVariant<M>);
+inline constexpr bool python_settable = CopiedAsIs<M> || !(FlatSequenceStore<M> || FlatOptional<M> || FlatPair<M> || FlatVariant<M>);
 
 /// The fields of record Data (urd::Fields), each an attribute under its name (written where Python gives its value),
 /// and an __init__ from their values, in order, where Python gives each.

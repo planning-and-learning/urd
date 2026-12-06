@@ -22,6 +22,8 @@
 #include <utility>
 #include <string_view>
 #include <variant>
+#include <urd/repr/sequences/sequence.hpp>
+#include <urd/store.hpp>
 
 namespace
 {
@@ -55,7 +57,7 @@ template<>
 struct urd::builder<Whole, Parts>
 {
     urd::child<Part, Parts> first;
-    std::vector<urd::child<Part, Parts>> rest;
+    urd::Store<urd::sequence<urd::child<Part, Parts>>> rest;
     int count = 0;
 
     static constexpr auto fields() noexcept

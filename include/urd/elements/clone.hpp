@@ -64,7 +64,7 @@ void clone_into(const V& from, V& into)
             into.index = from.index;
         for_each_field<V>([&]<typename F>() { urd::clone_into(from.*F::member, into.*F::member); });
     }
-    else if constexpr (StdVector<V> || FlatVector<V>)
+    else if constexpr (SequenceStore<V> || FlatSequenceStore<V>)
     {
         const auto kept = std::min(from.size(), into.size());
         for (std::size_t i = 0; i < kept; ++i)

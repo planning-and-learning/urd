@@ -39,7 +39,7 @@
 /// raw indices. urd::map_variant_children instead hands out each variant slot whole (urd::resolve of it), so that a
 /// callback may replace it by another alternative.
 ///
-/// A builder's children are its urd::child members (a key, or a builder), found in std's containers: urd::map_children
+/// A builder's children are its urd::child members (a key, or a builder), found in its containers (sequence Stores, std's optionals and variants): urd::map_children
 /// of a builder writes its record with each child replaced by an index, and urd::insert interns a builder so (its built children first).
 namespace urd
 {
@@ -89,7 +89,7 @@ R& map_children(const S& source, R& scratch, const C& context, F f)
 /// field in step with the builder's (urd::builder: the same names, in the same order), each child (urd::child: interned
 /// or built; a vector's elements one by one, each in its own form) replaced by the key f
 /// gives for what it holds: f(key) for a key, f(builder&) for a builder; f returns a key, a view of one, the pair a
-/// repository's insert returns, or missing_key. std's containers are written as the flat ones.
+/// repository's insert returns, or missing_key. Its sequence Stores are written as flat vectors.
 template<typename T, BuilderOf<T> B, typename F>
 data<T>& map_children(B& source, data<T>& scratch, F f)
 {

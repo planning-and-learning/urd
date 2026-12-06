@@ -71,6 +71,11 @@ struct complete_representation
 {
 };
 
+/// Whether a representation R is serialized whole, with the record that holds its Store (cista's containers): said
+/// beside its declaration (urd/repr/sequences/flat_sequence_detail.hpp).
+template<typename R>
+inline constexpr bool serialized_whole = false;
+
 template<typename S, fixed_string Container, typename Missing>
 struct complete_representation<missing_container<S, Container, Missing>>
 {

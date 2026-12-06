@@ -16,8 +16,8 @@
 namespace urd
 {
 // What canonicalize_field and is_canonical_field call, defined in urd/elements/canonical.hpp.
-template<bool Deduplicate, typename E>
-bool is_canonical(const flat_vector<E>& list);
+template<bool Deduplicate, FlatSequenceStore List>
+bool is_canonical(const List& list);
 
 template<typename T>
 bool is_canonical(const flat_optional<T>& value);

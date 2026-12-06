@@ -171,8 +171,8 @@ void assign_fields_from(R& scratch, const S& source)
                 auto& target = scratch.*Ds::member;
                 if constexpr (std::same_as<std::remove_cvref_t<decltype(value)>, std::remove_cvref_t<decltype(target)>>)
                     detail::assign_value(value, target);
-                else if constexpr (FlatVector<std::remove_cvref_t<decltype(target)>>)
-                    target.set(std::ranges::begin(value), std::ranges::end(value));  // a range read out of a record laid out by its store
+                else if constexpr (FlatSequenceStore<std::remove_cvref_t<decltype(target)>>)
+                    target.assign(std::ranges::begin(value), std::ranges::end(value));  // a range read out of a record laid out by its store
                 else
                     target = value;
             }(),

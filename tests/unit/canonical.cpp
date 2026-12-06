@@ -6,6 +6,8 @@
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/data.hpp"
 #include "urd/elements/index.hpp"
+#include "urd/repr/sequences/flat_sequence.hpp"
+#include "urd/store.hpp"
 
 #include <cstdint>
 #include <gtest/gtest.h>
@@ -57,13 +59,13 @@ struct CanonicalizationSetsTag
 template<>
 struct urd::data<urd::tests::CanonicalizationSetsTag>
 {
-    urd::flat_vector<std::uint32_t> set;
-    urd::flat_vector<std::uint32_t> bag;
-    urd::flat_vector<std::uint32_t> order;
+    urd::Store<urd::sequence<std::uint32_t>, urd::flat> set;
+    urd::Store<urd::sequence<std::uint32_t>, urd::flat> bag;
+    urd::Store<urd::sequence<std::uint32_t>, urd::flat> order;
 
     data() = default;
 
-    data(urd::flat_vector<std::uint32_t> set_, urd::flat_vector<std::uint32_t> bag_, urd::flat_vector<std::uint32_t> order_) :
+    data(urd::Store<urd::sequence<std::uint32_t>, urd::flat> set_, urd::Store<urd::sequence<std::uint32_t>, urd::flat> bag_, urd::Store<urd::sequence<std::uint32_t>, urd::flat> order_) :
         set(std::move(set_)),
         bag(std::move(bag_)),
         order(std::move(order_))
@@ -119,7 +121,7 @@ namespace urd::tests
 
 TEST(UrdCanonical, CommonCanonicalizeIndexListSortsAndDeduplicates)
 {
-    auto list = urd::flat_vector<urd::index<Tag>> {};
+    auto list = urd::Store<urd::sequence<urd::index<Tag>>, urd::flat> {};
     list.push_back(urd::index<Tag>(2));
     list.push_back(urd::index<Tag>(1));
     list.push_back(urd::index<Tag>(2));
@@ -149,7 +151,7 @@ TEST(UrdCanonical, CommonCanonicalizeIndexListSortsAndDeduplicates)
 
 TEST(UrdCanonical, CommonCanonicalizeRecordListSortsAndDeduplicates)
 {
-    auto list = urd::flat_vector<urd::data<Tag>> {};
+    auto list = urd::Store<urd::sequence<urd::data<Tag>>, urd::flat> {};
     list.push_back(urd::data<Tag>(3));
     list.push_back(urd::data<Tag>(1));
     list.push_back(urd::data<Tag>(3));
