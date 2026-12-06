@@ -213,10 +213,12 @@ struct resolution<M>
 /// a struct naming what it reads through, or a function with its context (urd::transform(range, context, f)); each
 /// iterator holds its own copy. A named type, so that it can be spelled (an alias, a parameter) before F can be called
 /// (urd::resolved_range): F is semiregular, but that is checked where one is made (urd::transform), not in the template
-/// head (a context named while incomplete would be instantiated too early).
-template<std::ranges::input_range R, typename F>
+/// head (a context named while incomplete would be instantiated too early); R likewise is checked to be a range in the
+/// class, not in the template head, so that a declarations header can name one over a Store it only declares.
+template<typename R, typename F>
 class transformed_range : public std::ranges::view_interface<transformed_range<R, F>>
 {
+    static_assert(std::ranges::input_range<R>, "urd::transformed_range: R is an input range");
     static_assert(!std::ranges::view<R> || std::ranges::borrowed_range<R>,
                   "urd::transformed_range: a view read through a function must be a borrowed range (its iterators outlive it)");
     using base_iterator = std::ranges::iterator_t<const R>;
@@ -404,11 +406,6 @@ struct resolver
     { return urd::resolve(std::forward<M>(member), *context); }
 };
 
-/// A range of resolving elements read through a context: each element resolved (urd::resolve) when it is read; the
-/// transformed_range whose function is the context's resolver (the context borrowed: context() gives it). A named
-/// type, so that it can be spelled (an alias, a parameter) while the context is still incomplete.
-template<typename M, typename C>
-using resolved_range = transformed_range<M, resolver<C>>;
 
 /// A transformed range is a value range where the range it reads is one (or is a view: a span, a decoded row, iota):
 /// Hash, EqualTo and Less follow from its elements.

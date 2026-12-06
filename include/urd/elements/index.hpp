@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <ranges>
 #include <type_traits>
 
 namespace urd
@@ -201,6 +202,23 @@ template<typename T, typename C = typename context_of<T>::type, typename R = dat
 class owning_view;
 template<typename T, typename C = typename context_of<T>::type, typename R = data<T>>
 class shared_view;
+/// A child read through its context (urd/elements/child.hpp).
+template<DeclaresStorage T, typename C, std::regular K = key_t<T>>
+class child_view;
+
+/// A range read through a function, each element transformed when it is read, and the function that resolves an
+/// element through a context (urd/elements/view_decl.hpp): declared here, so that a declarations header can name a
+/// resolved_range without the views.
+template<typename R, typename F>
+class transformed_range;
+template<typename C>
+struct resolver;
+
+/// A range of resolving elements read through a context: each element resolved (urd::resolve) when it is read; the
+/// transformed_range whose function is the context's resolver (the context borrowed: context() gives it). A named
+/// type, so that it can be spelled (an alias, a parameter) while the context is still incomplete.
+template<typename M, typename C>
+using resolved_range = transformed_range<M, resolver<C>>;
 
 /// Whether a handle names nothing: the one way generic code asks a handle (an index, a tree pool's handle, ...), found by
 /// argument-dependent lookup, so that a handle that is a value (data<T>, no member functions) answers too.

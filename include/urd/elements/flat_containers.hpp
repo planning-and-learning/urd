@@ -8,6 +8,7 @@
 // and range traits. The pools that store flat records are in urd/repr/records/records.hpp and
 // urd/repr/records/arena.hpp, included where such a Store is held.
 
+#include "urd/elements/flat_containers_decl.hpp"
 #include "urd/elements/flat_containers_detail.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/index.hpp"
@@ -28,8 +29,6 @@ namespace urd
 /// The containers of a record stored flat: cista's, which serialize as a whole. Its lists are flat sequence Stores
 /// (urd::Store<urd::sequence<T>, urd::flat>, over cista's offset vector).
 using flat_string = ::cista::offset::string;
-template<typename... Ts>
-using flat_variant = ::cista::offset::variant<Ts...>;
 template<typename T>
 using flat_optional = ::cista::optional<T>;
 template<typename T1, typename T2>
@@ -42,9 +41,6 @@ template<typename T>
 concept FlatOptional = detail::flat_optional_type<T>;
 template<typename T>
 concept FlatPair = detail::flat_pair_type<T>;
-/// The flat_variant of the indices of a type list's tags.
-template<typename L>
-using index_variant = boost::mp11::mp_apply<flat_variant, boost::mp11::mp_transform<index, L>>;
 
 /// Text hashes as its bytes (Hash<std::string_view>), so equal text hashes alike in every representation; it compares
 /// by cista's ==.

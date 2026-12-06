@@ -3,19 +3,19 @@
 
 #pragma once
 
+#include "urd/elements/builder_pools_detail.hpp"
 #include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
 #include "urd/elements/handle.hpp"
 
 #include <boost/mp11.hpp>
-#include <memory>
 
 namespace urd
 {
 
 /// One pool of reusable builders per kind of the list Types (a boost::mp11 list, each kind before the kinds of its parts:
 /// the pools are destroyed in list order, so a builder back in its pool, which holds its parts, goes before them), read
-/// through context C, behind a pointer: a writer checks out a builder of T (checkout<T>()), fills it, and gives it back by dropping its handle (its
+/// through context C, each behind a pointer: a writer checks out a builder of T (checkout<T>()), fills it, and gives it back by dropping its handle (its
 /// slot returns to the pool, its buffers kept). A kind needs only its builder to be pooled, no record. Each builder is
 /// read through the context its records are (child_context of its key: C, or the repository C nests that holds T). It checks out
 /// builders as urd names it (ChecksOutBuilders), so a child is filled with one of its kind by builder_of(child, pools).
@@ -29,7 +29,7 @@ template<typename T, typename C>
 using pooled_builder = builder<T, child_context_t<key_t<T>, C>>;
 
 template<typename C, typename... Ts>
-class BuilderPools<C, boost::mp11::mp_list<Ts...>>
+class BuilderPools<C, boost::mp11::mp_list<Ts...>> : private detail::builder_pool_at<Ts, C>...
 {
 public:
     /// The context the builders' children are read through.
@@ -37,8 +37,6 @@ public:
     using Types = boost::mp11::mp_list<Ts...>;
     /// The pools whose members a library instantiates (builder_pools_instantiations.hpp): these.
     using Base = BuilderPools;
-    /// The pools: defined in builder_pools_impl.hpp.
-    struct Impl;
 
     BuilderPools();
     BuilderPools(const BuilderPools&) = delete;
@@ -60,8 +58,6 @@ private:
     // built by either.
     template<typename T>
     [[nodiscard]] handle<pooled_builder<T, C>> do_checkout();
-
-    std::unique_ptr<Impl> m_impl;
 };
 
 }  // namespace urd

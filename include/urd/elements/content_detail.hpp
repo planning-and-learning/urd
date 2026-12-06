@@ -11,7 +11,6 @@
 #include "urd/elements/hash.hpp"
 #include "urd/elements/view_decl.hpp"
 
-#include <boost/container_hash/hash.hpp>
 #include <cstddef>
 #include <ranges>
 #include <type_traits>
@@ -48,9 +47,7 @@ concept reading_range = std::ranges::input_range<R> && reading<std::ranges::rang
 /// Mixes a hash into `seed`, as urd::hash_combine mixes a value's.
 inline void combine_hash(hash_t& seed, hash_t hash)
 {
-    auto combined = static_cast<std::size_t>(seed);
-    boost::hash_combine(combined, hash);
-    seed = combined;
+    seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(hash));
 }
 
 /// The content hash of what a member reads as: a reading's the content of the view of its form, a range of readings'

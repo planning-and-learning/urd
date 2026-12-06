@@ -194,8 +194,6 @@ template<typename L, typename C>
 using child_variant = boost::mp11::mp_rename<boost::mp11::mp_transform_q<boost::mp11::mp_bind_back<child, C>, L>, std::variant>;
 
 
-template<DeclaresStorage T, typename C, std::regular K = key_t<T>>
-class child_view;
 
 template<typename E, typename... Rs>
 class child_range;

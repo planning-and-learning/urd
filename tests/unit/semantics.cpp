@@ -32,6 +32,7 @@
 #include "urd/store.hpp"
 
 #include <array>
+#include <boost/container_hash/hash.hpp>
 #include <cista/containers/optional.h>
 #include <cista/containers/pair.h>
 #include <cista/containers/string.h>

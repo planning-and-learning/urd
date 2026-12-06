@@ -15,7 +15,6 @@
 #include "urd/elements/hash.hpp"
 #include "urd/elements/view_decl.hpp"
 
-#include <boost/container_hash/hash.hpp>
 #include <cstddef>
 #include <ranges>
 #include <type_traits>

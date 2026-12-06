@@ -7,7 +7,7 @@
 
 #include "urd/elements/concepts.hpp"
 
-#include <boost/container_hash/hash.hpp>
+#include <boost/container_hash/detail/hash_mix.hpp>
 #include <cstddef>
 #include <functional>
 #include <optional>
@@ -28,6 +28,12 @@ inline void hash_combine(hash_t& seed, const T& value);
 
 namespace detail
 {
+/// `seed` with `hash` mixed in, as boost::hash_combine mixes an already-hashed std::size_t (whose boost::hash is the
+/// value itself): without boost/container_hash/hash.hpp, which brings <complex>, <sstream>, Boost.Describe and the
+/// hashes of every standard type into each includer.
+[[nodiscard]] inline std::size_t mix_hash(std::size_t seed, std::size_t hash) noexcept
+{ return boost::hash_detail::hash_mix(seed + 0x9e3779b9 + hash); }
+
 /// The hash of what identifies a type (urd::identity): of one member, that member's own hash, so that a type
 /// wrapping one value (urd::index) hashes as the value does, without mixing it into a seed; of several, the tuple's.
 template<typename M>

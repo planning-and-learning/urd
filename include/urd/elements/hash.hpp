@@ -6,7 +6,9 @@
 #include "urd/elements/hash_detail.hpp"
 #include "urd/elements/concepts.hpp"
 
-#include <boost/container_hash/hash.hpp>
+#include <bit>
+#include <boost/container_hash/detail/hash_range.hpp>
+#include <cstdint>
 #include <cstddef>
 #include <functional>
 #include <optional>
@@ -40,9 +42,7 @@ struct Hash;
 template<Hashable T>
 inline void hash_combine(hash_t& seed, const T& value)
 {
-    auto combined = static_cast<size_t>(seed);
-    boost::hash_combine(combined, Hash<std::remove_cvref_t<T>> {}(value));
-    seed = combined;
+    seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(Hash<std::remove_cvref_t<T>> {}(value)));
 }
 
 /// The hash of a range's elements, in order, each mixed in (hash_combine): alike for every range of the same values,
@@ -87,8 +87,10 @@ struct Hash<T>
 
     hash_t operator()(const T& el) const noexcept
     {
-        // EqualTo treats all NaNs as equal; Boost already normalizes signed zero.
-        return urd::is_nan(el) ? nan_hash : boost::hash<T> {}(el);
+        // EqualTo treats all NaNs as equal; adding zero turns -0.0 into 0.0. Otherwise the value's bits, as boost::hash
+        // gives a float or a double.
+        using Bits = std::conditional_t<std::same_as<T, float>, std::uint32_t, std::uint64_t>;
+        return urd::is_nan(el) ? nan_hash : static_cast<hash_t>(std::bit_cast<Bits>(el + T { 0 }));
     }
 };
 
@@ -99,7 +101,7 @@ template<>
 struct Hash<std::string_view>
 {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic): the end of the text's el.size() bytes at el.data()
-    hash_t operator()(std::string_view el) const noexcept { return boost::hash_range(el.data(), el.data() + el.size()); }
+    hash_t operator()(std::string_view el) const noexcept { return boost::hash_detail::hash_range(0, el.data(), el.data() + el.size()); }
 };
 
 template<>

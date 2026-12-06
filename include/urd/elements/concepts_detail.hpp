@@ -21,9 +21,13 @@
 namespace urd
 {
 
-// Defined in urd/kinds.hpp: a builder's lists are sequence Stores (SequenceStore).
-template<typename V, typename P>
+// Defined in urd/kinds.hpp: a builder's lists are sequence Stores (SequenceStore). Its default is here, on its first
+// declaration, so that a declarations header can name urd::sequence<V> without the kinds.
+template<typename V, typename P = std::size_t>
 struct sequence;
+// Defined in urd/kinds.hpp: a map Store's kind.
+template<typename K, typename V>
+struct map;
 // Defined in urd/tags.hpp: what packs a Store flat.
 struct flat;
 template<auto... Ms>

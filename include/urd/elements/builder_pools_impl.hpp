@@ -3,7 +3,7 @@
 
 #pragma once
 
-// The definitions of BuilderPools (builder_pools.hpp): its pools (Impl, a tuple of slot stores, one per kind) and its
+// The definitions of BuilderPools (builder_pools.hpp): its pools (detail::builder_pool, a slot store of one kind's builders) and its
 // members. Included by the source that instantiates a library's pools (builder_pools_instantiations.hpp), and by code
 // whose pools are not a library's (tests).
 
@@ -14,53 +14,35 @@
 #include "urd/store.hpp"
 
 #include <boost/mp11.hpp>
-#include <memory>
-#include <optional>
-#include <tuple>
 
 namespace urd
 {
 
-template<typename C, typename... Ts>
-struct BuilderPools<C, boost::mp11::mp_list<Ts...>>::Impl
+template<typename T, typename C>
+struct detail::builder_pool
 {
-    std::tuple<std::optional<Store<slots<pooled_builder<Ts, C>>>>...> pools;
-
-    Impl()
-    {
-        std::apply([](auto&... pool) { (pool.emplace(), ...); }, pools);
-    }
-
-    Impl(const Impl&) = delete;
-    Impl& operator=(const Impl&) = delete;
-    Impl(Impl&&) = delete;
-    Impl& operator=(Impl&&) = delete;
-
-    /// Its pools destroyed in list order (std::tuple promises none): a builder that went back to its pool holds its parts
-    /// until it is checked out again, so a list names each kind before the kinds of its parts, whose pools then outlive it.
-    ~Impl()
-    {
-        std::apply([](auto&... pool) { (pool.reset(), ...); }, pools);
-    }
+    Store<slots<pooled_builder<T, C>>> builders;
 };
 
 template<typename C, typename... Ts>
-BuilderPools<C, boost::mp11::mp_list<Ts...>>::BuilderPools() : m_impl(std::make_unique<Impl>())
+BuilderPools<C, boost::mp11::mp_list<Ts...>>::BuilderPools()
 {
+    ((static_cast<detail::builder_pool_at<Ts, C>&>(*this).pool = new detail::builder_pool<Ts, C>()), ...);
 }
 
+/// Its pools destroyed in list order (the fold runs left to right): a builder that went back to its pool holds its parts
+/// until it is checked out again, so a list names each kind before the kinds of its parts, whose pools then outlive it.
 template<typename C, typename... Ts>
-BuilderPools<C, boost::mp11::mp_list<Ts...>>::~BuilderPools()  // NOLINT(modernize-use-equals-default): GCC rejects an explicit instantiation
-                                                               // of an out-of-line = default
+BuilderPools<C, boost::mp11::mp_list<Ts...>>::~BuilderPools()
 {
+    (delete static_cast<detail::builder_pool_at<Ts, C>&>(*this).pool, ...);
 }
 
 template<typename C, typename... Ts>
 template<typename T>
 handle<pooled_builder<T, C>> BuilderPools<C, boost::mp11::mp_list<Ts...>>::do_checkout()
 {
-    constexpr auto at = boost::mp11::mp_find<boost::mp11::mp_list<Ts...>, T>::value;
-    auto built = std::get<at>(m_impl->pools)->make_handle();
+    auto built = static_cast<detail::builder_pool_at<T, C>&>(*this).pool->builders.make_handle();
     clear_fields(*built);
     if constexpr (HoldsIndex<pooled_builder<T, C>>)
         built->index = {};

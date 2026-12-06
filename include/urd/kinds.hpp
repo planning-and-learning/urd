@@ -260,7 +260,7 @@ struct multiset : detail::data_of<multiset_kind, V>
 /// Values of type V by position, addressed by P: a number, or an index (urd::index<T>, any key urd::index_of maps to
 /// 0..n-1), so that a sequence parallel to the Ts a Store numbers is reached by their indices. P names no presence: a
 /// sequence holds an element at every position below its size.
-template<typename V, typename P = std::size_t>
+template<typename V, typename P>
 struct sequence : detail::data_of<sequence_kind, V>
 {
     static_assert(indexable<P>, "urd::sequence<V, P>: P addresses positions 0..n-1 (urd::index_of<P>)");
