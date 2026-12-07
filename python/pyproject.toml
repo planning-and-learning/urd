@@ -1,14 +1,14 @@
 [build-system]
 requires = [
     "scikit-build-core>=1.0.3,<2",
-    "pybrokkr>=0.1.2,<0.2",
+    "pybrokkr>=0.4.0,<0.5",
 ]
 build-backend = "pyurd_native_build_backend"
 backend-path = ["."]
 
 [project]
 name = "pyurd-native"
-version = "0.1.1"
+version = "0.2.0"
 description = "The native dependencies of urd and of Dominik Drexler's planning projects, as one prefix"
 readme = "native/README.md"
 license = "AGPL-3.0-only"
