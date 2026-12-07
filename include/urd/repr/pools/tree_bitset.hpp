@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include "urd/repr/pools/tree_bitset_detail.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/containers/bitset_span.hpp"
 #include "urd/repr/pools/pools.hpp"
 #include "urd/repr/pools/pools_fwd.hpp"
+#include "urd/repr/pools/tree_bitset_detail.hpp"
 #include "urd/repr/pools/tree_vector.hpp"
 #include "urd/repr/values/indexed.hpp"
 #include "urd/traits.hpp"
@@ -675,4 +675,3 @@ struct include<"urd/repr/pools/tree_bitset.hpp">
 };
 
 }  // namespace urd
-

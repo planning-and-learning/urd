@@ -5,12 +5,12 @@
 
 // A set of indices as a sparse set (Briggs and Torczon), for dense keys: stored by position, not hashed.
 
-#include "urd/repr/values/sparse_set_detail.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/values/dense_set_fwd.hpp"
+#include "urd/repr/values/sparse_set_detail.hpp"
 #include "urd/traits.hpp"
 
 #include <algorithm>
@@ -200,4 +200,3 @@ struct include<"urd/repr/values/sparse_set.hpp">
 };
 
 }  // namespace urd
-

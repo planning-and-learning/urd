@@ -7,12 +7,12 @@
 
 #pragma once
 
-#include "urd/elements/pack_detail.hpp"
 #include "urd/elements/assign.hpp"
 #include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/data.hpp"
+#include "urd/elements/pack_detail.hpp"
 #include "urd/elements/view_decl.hpp"
 
 #include <boost/mp11/algorithm.hpp>
@@ -30,7 +30,8 @@ namespace urd
 
 /// A builder filled from the record a view reads, through the view's own context: each field in step with the record's
 /// (urd::builder: the same names, in the same order), each child as the view f gives for the view of the element it
-/// names (f(view of the child): a view in the builder's context, as copying into another repository gives it). The mirror of map_children(builder, scratch, f); target's buffers are reused, its own index stays.
+/// names (f(view of the child): a view in the builder's context, as copying into another repository gives it). The mirror of map_children(builder, scratch, f);
+/// target's buffers are reused, its own index stays.
 template<typename T, typename C, ViewOf<T> V, typename F>
 builder<T, C>& build_from(const V& source, builder<T, C>& target, F f)
 {
@@ -64,7 +65,13 @@ template<Indexed V, LookedUpByFields T, typename C>
 builder<T, C>& build_found_from(const V& source, builder<T, C>& target)
 {
     auto as_it_is = [](const auto& view) { return view; };
-    detail::build_fields<false>(builder<T, C>::fields(), data<T>::fields(), data<T>::fields(), target, detail::view_access::stored(source), source.context(), as_it_is);
+    detail::build_fields<false>(builder<T, C>::fields(),
+                                data<T>::fields(),
+                                data<T>::fields(),
+                                target,
+                                detail::view_access::stored(source),
+                                source.context(),
+                                as_it_is);
     return urd::build_key_from(source, target);
 }
 

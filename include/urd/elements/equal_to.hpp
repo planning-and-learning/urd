@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "urd/elements/equal_to_detail.hpp"
 #include "urd/elements/concepts.hpp"
+#include "urd/elements/equal_to_detail.hpp"
 
 #include <algorithm>
 #include <functional>

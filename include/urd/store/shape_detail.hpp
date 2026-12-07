@@ -5,6 +5,7 @@
 
 #include "urd/cost.hpp"
 #include "urd/store/types.hpp"
+
 #include <cstddef>
 #include <initializer_list>
 #include <utility>

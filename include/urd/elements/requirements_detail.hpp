@@ -17,9 +17,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 /// What order Compare compares elements T by: its projection's result where it projects (urd::by<P>), else T.
 template<typename T, typename Compare>
@@ -55,5 +53,4 @@ struct single_member<Members<M>>
 
 template<typename K>
 concept single_member_identified = Identifiable<K> && requires { single_member<decltype(urd::identifying_members_of<K>())>::pointer; };
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

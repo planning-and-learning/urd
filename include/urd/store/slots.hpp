@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include "urd/repr/slots/slots_fwd.hpp"
-#include "urd/store/slots_detail.hpp"
 #include "urd/config.hpp"
 #include "urd/cost.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/handle.hpp"
+#include "urd/repr/slots/slots_fwd.hpp"
+#include "urd/store/slots_detail.hpp"
 #include "urd/store/types.hpp"
 
 #include <concepts>
@@ -31,4 +31,3 @@ struct slot_release<handle<R>>
 };
 
 }  // namespace urd
-

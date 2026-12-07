@@ -12,6 +12,7 @@
 #include "urd/repr/pools/tree_vector.hpp"
 #include "urd/repr/values/indexed.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <array>
 #include <bit>

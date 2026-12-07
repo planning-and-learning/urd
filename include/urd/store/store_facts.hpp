@@ -8,4 +8,3 @@
 
 #include "urd/store/store_facts_detail.hpp"
 #include "urd/store/types.hpp"
-

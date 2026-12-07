@@ -10,13 +10,12 @@
 #include "urd/repr/core/std_memory.hpp"
 #include "urd/traits.hpp"
 #include "urd/type_traits_of.hpp"
+
 #include <functional>
 #include <set>
 #include <unordered_set>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 struct set_decl
@@ -46,12 +45,9 @@ struct declaration_of<std::set<T, C, A>>
     static constexpr property_set roles = roles_of<urd::set<T>, C>();
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 struct unordered_set_decl
@@ -79,8 +75,7 @@ struct declaration_of<std::unordered_set<T, H, E, A>>
     static constexpr property_set roles = roles_of<urd::set<T>>();
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
 namespace urd::detail
 {

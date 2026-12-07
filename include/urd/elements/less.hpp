@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "urd/elements/less_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/equal_to.hpp"
+#include "urd/elements/less_detail.hpp"
 
 #include <algorithm>
 #include <compare>

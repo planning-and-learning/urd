@@ -78,9 +78,7 @@ struct urd::data<CellTag>
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"id", &data::id>> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::id> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 };
 
 template<typename V>

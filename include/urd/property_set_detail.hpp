@@ -5,6 +5,7 @@
 
 #include "urd/tag.hpp"
 #include "urd/tags.hpp"
+
 #include <algorithm>
 #include <array>
 #include <concepts>
@@ -20,9 +21,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 template<typename List>
@@ -34,12 +33,9 @@ template<typename List>
 consteval tag_list tag_list_of()
 { return { tags_array<List>.data(), std::to_address(tags_array<List>.end()) }; }
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// Whether answer `have` is at least `want`, both of category `of`.
@@ -250,5 +246,4 @@ concept a_tag = requires {
     { P::value } -> std::convertible_to<tag>;
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

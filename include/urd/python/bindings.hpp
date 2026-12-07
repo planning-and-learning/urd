@@ -6,7 +6,6 @@
 // nanobind helpers for urd's elements: records and indices compare and hash as urd says, records are built from views,
 // and a record is bound by bind_data, its builder by bind_builder, its views by bind_view.
 
-#include "urd/python/bindings_detail.hpp"
 #include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
 #include "urd/elements/clone.hpp"
@@ -16,6 +15,7 @@
 #include "urd/elements/hash.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/format.hpp"
+#include "urd/python/bindings_detail.hpp"
 #include "urd/python/flat.hpp"
 
 #include <cstddef>

@@ -4,6 +4,7 @@
 #pragma once
 
 #include "urd/store/types.hpp"
+
 #include <cstddef>
 
 namespace urd::detail::facet

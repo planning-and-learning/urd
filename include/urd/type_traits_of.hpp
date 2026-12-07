@@ -8,7 +8,6 @@
 // (own_order, natural_ordered, …); what rows allow is the row containers' (urd/repr/sequences/rows_fwd.hpp). From them,
 // the roles of a request or a container's template arguments, as facts about roles (urd/property_set.hpp, tag::role).
 
-#include "urd/type_traits_of_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/less.hpp"
 #include "urd/elements/requirements.hpp"
@@ -18,6 +17,7 @@
 #include "urd/registry/facts.hpp"
 #include "urd/tags.hpp"
 #include "urd/traits.hpp"
+#include "urd/type_traits_of_detail.hpp"
 
 #include <concepts>
 #include <ranges>
@@ -151,4 +151,3 @@ struct urd::traits_of_role<urd::role::order>
 {
     using type = boost::mp11::mp_list<trait::own_order, trait::natural_ordered, trait::integral_priority>;
 };
-

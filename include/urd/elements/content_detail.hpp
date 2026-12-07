@@ -45,10 +45,7 @@ template<typename R>
 concept reading_range = std::ranges::input_range<R> && reading<std::ranges::range_value_t<R>>;
 
 /// Mixes a hash into `seed`, as urd::hash_combine mixes a value's.
-inline void combine_hash(hash_t& seed, hash_t hash)
-{
-    seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(hash));
-}
+inline void combine_hash(hash_t& seed, hash_t hash) { seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(hash)); }
 
 /// The content hash of what a member reads as: a reading's the content of the view of its form, a range of readings'
 /// its elements' in order (as urd::hash_range mixes them), any other value its Hash.

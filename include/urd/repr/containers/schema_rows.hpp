@@ -7,7 +7,6 @@
 // request promises urd::by_column_widths lays them out (urd/repr/pools/pools.hpp). A row's padding is zero; equal rows
 // are hashed and compared by their values, whatever the bits of their columns.
 
-#include "urd/repr/containers/schema_rows_detail.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/hash.hpp"
@@ -15,6 +14,7 @@
 #include "urd/elements/requirements.hpp"
 #include "urd/repr/containers/bit.hpp"
 #include "urd/repr/containers/bit_rows.hpp"
+#include "urd/repr/containers/schema_rows_detail.hpp"
 
 #include <algorithm>
 #include <bit>

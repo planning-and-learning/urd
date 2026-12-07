@@ -270,9 +270,7 @@ struct urd::data<Item>
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &data::weight>, urd::field<"owner", &data::owner>> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::index, &data::weight, &data::owner> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
     [[nodiscard]] urd::key<Item> key() const noexcept { return urd::key<Item>(index); }
 };
@@ -385,7 +383,8 @@ TEST(View, StoredInvertsResolve)
         { b, {} },
     };
     // Each part written as the member's type stores it: views as indices, ranges as lists, pairs and optionals as cista's.
-    using Groups = urd::Store<urd::sequence<urd::flat_pair<urd::index<Owner>, urd::Store<urd::sequence<urd::flat_optional<urd::index<Owner>>>, urd::flat>>>, urd::flat>;
+    using Groups =
+        urd::Store<urd::sequence<urd::flat_pair<urd::index<Owner>, urd::Store<urd::sequence<urd::flat_optional<urd::index<Owner>>>, urd::flat>>>, urd::flat>;
     const auto stored = urd::detail::as_member<Groups>(urd::resolve(groups, both));
     ASSERT_EQ(stored.size(), 2U);
     EXPECT_EQ(stored[0].first, a);
@@ -447,7 +446,7 @@ TEST(View, ClearFieldsKeepsBuffers)
 TEST(Fields, NameMembersInOrderReadThroughAView)
 {
     using Data = urd::data<Item>;
-    static_assert(std::same_as<decltype(Data::identifying_members()), urd::Members<&Data::weight, &Data::owner>>);
+    static_assert(std::same_as<decltype(urd::identifying_members_of<Data>()), urd::Members<&Data::weight, &Data::owner>>);
     auto items = Items {};
     const auto owner = items.owners.index(items.owners.insert(Owner { "ada" }).first);
     items.records.emplace_back(3, owner);
@@ -719,9 +718,7 @@ struct urd::data<Inner>
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"value", &data::value>> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::value> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 };
 
 template<>
@@ -763,9 +760,7 @@ struct urd::data<Shown>
                            urd::field<"inner", &data::inner>> {};
     }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::count, &data::limit, &data::choice, &data::choices, &data::inner> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 };
 
 template<>
@@ -781,9 +776,7 @@ struct urd::data<Empty>
 
     static constexpr auto fields() noexcept { return urd::Fields<> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 };
 
 template<typename V>

@@ -8,9 +8,7 @@
 #include <cstdlib>
 #include <new>
 
-namespace urd::testing
-{
-namespace detail
+namespace urd::testing::detail
 {
 
 /// This thread's counts, and whether a Counted counts them.
@@ -27,5 +25,4 @@ inline Counters& counters() noexcept
     return instance;
 }
 
-}  // namespace detail
-}  // namespace urd::testing
+}  // namespace urd::testing::detail

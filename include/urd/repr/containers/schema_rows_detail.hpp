@@ -10,6 +10,7 @@
 #include "urd/elements/requirements.hpp"
 #include "urd/repr/containers/bit.hpp"
 #include "urd/repr/containers/bit_rows.hpp"
+
 #include <algorithm>
 #include <bit>
 #include <boost/container/small_vector.hpp>
@@ -25,9 +26,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace urd::repr
-{
-namespace detail
+namespace urd::repr::detail
 {
 
 /// A random-access iterator over a row's columns, each read as T (row.get<T>(i)); it holds the row, so it outlives
@@ -94,5 +93,4 @@ private:
     std::size_t m_pos = 0;
 };
 
-}  // namespace detail
-}  // namespace urd::repr
+}  // namespace urd::repr::detail

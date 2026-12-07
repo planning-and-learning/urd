@@ -13,9 +13,7 @@
 #include <cstddef>
 #include <utility>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 /// The first part of the key K, and the key without it.
 template<typename K>
@@ -32,5 +30,4 @@ template<typename P, typename... Ts>
 template<typename... Ps, typename... Ts>
 [[nodiscard]] key<Ps..., Ts...> joined_key(key<Ps...> known, key<Ts...> rest) noexcept
 { return key<Ps..., Ts...>(urd::get<Ps>(known)..., urd::get<Ts>(rest)...); }
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

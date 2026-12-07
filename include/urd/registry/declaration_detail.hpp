@@ -5,15 +5,14 @@
 
 #include "urd/kinds.hpp"
 #include "urd/registry/facts.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <span>
 #include <string_view>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// A string literal as a template argument: a header's path, or a container's id.
@@ -30,8 +29,7 @@ struct fixed_string
     [[nodiscard]] constexpr const char* c_str() const noexcept { return text.data(); }
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
 namespace urd::detail
 {

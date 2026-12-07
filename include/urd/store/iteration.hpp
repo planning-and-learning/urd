@@ -3,11 +3,10 @@
 
 #pragma once
 
-#include "urd/store/iteration_detail.hpp"
 #include "urd/cost.hpp"
+#include "urd/store/iteration_detail.hpp"
 #include "urd/store/types.hpp"
 
 #include <concepts>
 #include <iterator>
 #include <ranges>
-

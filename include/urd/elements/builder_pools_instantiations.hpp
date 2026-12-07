@@ -19,23 +19,28 @@
 #include <boost/preprocessor/tuple/elem.hpp>
 #include <cstddef>
 
+// NOLINTBEGIN(cppcoreguidelines-macro-usage,bugprone-macro-parentheses): explicit instantiations are declarations a
+// function cannot write; PREFIX (extern or nothing) and Pools (a type) are spliced in where parentheses cannot go.
+
 /// The checkout of the I-th kind of Pools (ARGS: (PREFIX, Pools)).
-#define URD_BUILDER_POOLS_AT(z, I, ARGS)                                                                                                     \
-    BOOST_PP_TUPLE_ELEM(2, 0, ARGS)                                                                                                          \
-    template ::urd::handle<::urd::pooled_builder<::urd::detail::pooled_type<BOOST_PP_TUPLE_ELEM(2, 1, ARGS), I>,                            \
-                                                 typename BOOST_PP_TUPLE_ELEM(2, 1, ARGS)::Context>>                                         \
+#define URD_BUILDER_POOLS_AT(z, I, ARGS)                                                                                                          \
+    BOOST_PP_TUPLE_ELEM(2, 0, ARGS)                                                                                                               \
+    template ::urd::handle<                                                                                                                       \
+        ::urd::pooled_builder<::urd::detail::pooled_type<BOOST_PP_TUPLE_ELEM(2, 1, ARGS), I>, typename BOOST_PP_TUPLE_ELEM(2, 1, ARGS)::Context>> \
         BOOST_PP_TUPLE_ELEM(2, 1, ARGS)::Base::do_checkout<::urd::detail::pooled_type<BOOST_PP_TUPLE_ELEM(2, 1, ARGS), I>>();
 
 /// The constructor and destructor of Pools.
-#define URD_BUILDER_POOLS_MEMBERS(PREFIX, Pools)  \
+#define URD_BUILDER_POOLS_MEMBERS(PREFIX, Pools) \
     PREFIX template Pools::Base::BuilderPools(); \
     PREFIX template Pools::Base::~Base();
 
 /// Every member of Pools, of its Count kinds.
-#define URD_BUILDER_POOLS(PREFIX, Pools, Count)                                                         \
+#define URD_BUILDER_POOLS(PREFIX, Pools, Count)                                                                 \
     static_assert(::boost::mp11::mp_size<typename Pools::Types>::value == (Count), "URD_BUILDER_POOLS: Count"); \
-    URD_BUILDER_POOLS_MEMBERS(PREFIX, Pools)                                                            \
+    URD_BUILDER_POOLS_MEMBERS(PREFIX, Pools)                                                                    \
     BOOST_PP_REPEAT(Count, URD_BUILDER_POOLS_AT, (PREFIX, Pools))
 
 /// The checkouts of the kinds First to Last of Pools (a library splitting its instantiations over several sources).
 #define URD_BUILDER_POOLS_TYPES(PREFIX, Pools, First, Last) BOOST_PP_REPEAT_FROM_TO(First, Last, URD_BUILDER_POOLS_AT, (PREFIX, Pools))
+
+// NOLINTEND(cppcoreguidelines-macro-usage,bugprone-macro-parentheses)

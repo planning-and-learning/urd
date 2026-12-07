@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include "urd/repr/maps/std_map_detail.hpp"
 #include "urd/cost.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/registry/derived.hpp"
 #include "urd/repr/core/std_memory.hpp"
+#include "urd/repr/maps/std_map_detail.hpp"
 #include "urd/traits.hpp"
 #include "urd/type_traits_of.hpp"
 
@@ -25,9 +25,7 @@ namespace urd
 
 }  // namespace urd
 
-
 template<>
 struct urd::include<"urd/repr/maps/std_map.hpp">
 {
 };
-

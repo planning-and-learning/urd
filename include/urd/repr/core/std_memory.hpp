@@ -9,8 +9,8 @@
 // and, where the library caches it, the hash; a deque's blocks are 512 bytes. The benchmarks check these against what
 // is allocated (benchmarks/tools/record.py).
 
-#include "urd/repr/core/std_memory_detail.hpp"
 #include "urd/memory.hpp"
+#include "urd/repr/core/std_memory_detail.hpp"
 
 #include <algorithm>
 #include <cstddef>

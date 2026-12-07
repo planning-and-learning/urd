@@ -8,9 +8,9 @@
 
 #include "urd/memory.hpp"
 #include "urd/repr/containers/byte_arena.hpp"
-#include "urd/repr/containers/segmented_vector_detail.hpp"
 #include "urd/repr/containers/segment_sizes.hpp"
 #include "urd/repr/containers/segmented_vector.hpp"
+#include "urd/repr/containers/segmented_vector_detail.hpp"
 #include "urd/repr/core/position_iterator.hpp"
 
 #include <array>

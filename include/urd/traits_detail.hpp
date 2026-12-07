@@ -6,6 +6,7 @@
 #include "urd/elements/concepts.hpp"
 #include "urd/property_set.hpp"
 #include "urd/store_decl.hpp"
+
 #include <algorithm>
 #include <array>
 #include <concepts>

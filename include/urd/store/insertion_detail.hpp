@@ -7,6 +7,7 @@
 #include "urd/cost.hpp"
 #include "urd/elements/prehashed.hpp"
 #include "urd/store/types.hpp"
+
 #include <concepts>
 #include <initializer_list>
 #include <iterator>

@@ -7,9 +7,9 @@
 // rule "Derived operations"): the default, and an overload constrained by what promises better. A dense set (a bitset)
 // combines a word at a time inside urd, so that no public interface hands out bits.
 
+#include "urd/repr/values/dense_set.hpp"
 #include "urd/sets_concepts.hpp"
 #include "urd/sets_detail.hpp"
-#include "urd/repr/values/dense_set.hpp"
 #include "urd/store.hpp"
 #include "urd/tags.hpp"
 

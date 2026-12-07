@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "urd/store/ordered_lookup_detail.hpp"
 #include "urd/cost.hpp"
+#include "urd/store/ordered_lookup_detail.hpp"
 #include "urd/store/types.hpp"
-

@@ -6,11 +6,10 @@
 #include "urd/cost.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/traits.hpp"
+
 #include <type_traits>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// Whether R is a registered container: one with a declaration.
@@ -27,5 +26,4 @@ using declaration_t = typename declaration_of<R>::declaration;
 template<declared_container R>
 inline constexpr bool takes_v = promises(declaration_of<R>::roles, facts_where(declaration_t<R>::relies_on, true));
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

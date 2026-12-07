@@ -7,6 +7,7 @@
 // replaces the global operator new and delete with these functions. A Counted counts its own thread's only.
 
 #include "urd/testing/allocations_detail.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>

@@ -5,7 +5,6 @@
 // the key or a builder of its own, and, for a builder-only kind, a builder; read through the context its record is.
 //
 
-
 #pragma once
 
 #include "urd/elements/child_detail.hpp"
@@ -17,18 +16,18 @@
 
 #include <boost/mp11/algorithm.hpp>
 #include <boost/mp11/bind.hpp>
-#include <concepts>
-#include <cstddef>
-#include <utility>
-#include <variant>
 #include <boost/mp11/list.hpp>
 #include <compare>
+#include <concepts>
+#include <cstddef>
 #include <iterator>
 #include <memory>
 #include <optional>
 #include <ranges>
 #include <stdexcept>
 #include <type_traits>
+#include <utility>
+#include <variant>
 
 namespace urd
 {
@@ -192,8 +191,6 @@ using child = basic_child<T, child_context_t<K, C>, K>;
 /// of each kind, in the list's order, held by a builder read through C.
 template<typename L, typename C>
 using child_variant = boost::mp11::mp_rename<boost::mp11::mp_transform_q<boost::mp11::mp_bind_back<child, C>, L>, std::variant>;
-
-
 
 template<typename E, typename... Rs>
 class child_range;
@@ -425,7 +422,9 @@ public:
     [[nodiscard]] E operator[](std::size_t position) const
         requires random_access
     {
-        return std::visit([position](const auto& range) { return detail::unify<E>(std::ranges::begin(range)[static_cast<std::ptrdiff_t>(position)]); }, m_form);
+        return std::visit([position](const auto& range)
+                          { return detail::unify<E>(*std::ranges::next(std::ranges::begin(range), static_cast<std::ptrdiff_t>(position))); },
+                          m_form);
     }
 
 private:

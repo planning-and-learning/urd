@@ -13,6 +13,7 @@
 #include "urd/repr/containers/spin_mutex.hpp"
 #include "urd/repr/maps/dense_map_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <atomic>
 #include <bit>

@@ -11,6 +11,7 @@
 #include "urd/registry/facts.hpp"
 #include "urd/tags.hpp"
 #include "urd/traits.hpp"
+
 #include <array>
 #include <boost/mp11.hpp>
 #include <concepts>
@@ -20,9 +21,7 @@
 #include <utility>
 #include <variant>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// A list of facets (urd/store/): what a kind's Store offers, each where its condition holds.
@@ -219,12 +218,9 @@ struct any_kind
     static constexpr bool builds_from = false;
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// A kind Kind with its data: its elements, of type Element, and for a map its values, of type Mapped (else void).
@@ -255,12 +251,9 @@ struct data_of : Kind
                                         plays<role::row_element, typename held_as<held_type>::elements>>;
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// The questions a request of Kind answers (its own, then every kind's), and its Store's facets (every kind's, then
@@ -275,5 +268,4 @@ using facets_of = typename join_facets<typename any_kind::common_facets, typenam
 template<typename Kind>
 inline constexpr bool appends = listed_facet<facet::appending, facets_of<Kind>>;
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

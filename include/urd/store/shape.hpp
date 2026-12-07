@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include "urd/store/shape_detail.hpp"
 #include "urd/cost.hpp"
+#include "urd/store/shape_detail.hpp"
 #include "urd/store/types.hpp"
 
-#include <cstddef>
 #include <concepts>
+#include <cstddef>
 #include <initializer_list>
 #include <ranges>
 #include <utility>
@@ -41,4 +41,3 @@ struct row_lengths
 };
 
 }  // namespace urd
-

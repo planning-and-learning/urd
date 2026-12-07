@@ -14,10 +14,12 @@
 #include "urd/indent.hpp"
 #include "urd/spec.hpp"
 #include "urd/traits.hpp"
+
 #include <array>
 #include <concepts>
 #include <cstddef>
 #include <cstdlib>
+#include <cxxabi.h>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 #include <memory>
@@ -28,19 +30,15 @@
 #include <utility>
 #include <variant>
 #include <vector>
-#include <cxxabi.h>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 /// A value as a record's field writes it: an optional as its value or `none`, a variant as its alternative, a string as
 /// its characters, a handle as what it holds, a range as `[`, each element written so on a line of its own one level deeper, `]` (`[]` empty), and
 /// anything else as fmt writes it.
 template<typename V>
 std::string field_written(const V& value);
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
 namespace urd
 {
@@ -80,9 +78,7 @@ std::string field_written(const V& value)
 }  // namespace detail
 }  // namespace urd
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// The tag a value with fields is named after: T for a record data<T> or a builder builder<T, C>, the value itself otherwise.
@@ -116,5 +112,4 @@ struct view_formatter
             record_written<typename V::value_type, record_of<V>>([&]<typename F>() -> decltype(auto) { return view.template member<F::member>(); }));
     }
 };
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

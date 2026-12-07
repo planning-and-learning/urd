@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include "urd/spec_detail.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/kinds.hpp"
 #include "urd/property_set.hpp"
+#include "urd/spec_detail.hpp"
 #include "urd/traits.hpp"
 
 #include <algorithm>

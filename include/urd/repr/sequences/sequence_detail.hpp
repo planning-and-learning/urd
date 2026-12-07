@@ -8,6 +8,7 @@
 #include "urd/registry/derived.hpp"
 #include "urd/traits.hpp"
 #include "urd/type_traits_of.hpp"
+
 #include <vector>
 
 namespace urd::detail

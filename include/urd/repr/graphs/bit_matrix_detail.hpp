@@ -13,6 +13,7 @@
 #include "urd/repr/sequences/jagged.hpp"
 #include "urd/repr/values/dense_set.hpp"
 #include "urd/store.hpp"
+
 #include <cstddef>
 #include <span>
 #include <stdexcept>

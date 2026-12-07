@@ -7,6 +7,7 @@
 #include "urd/kinds.hpp"
 #include "urd/property_set.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <array>
 #include <boost/mp11.hpp>
@@ -86,9 +87,7 @@ consteval bool compares()
 }  // namespace detail
 }  // namespace urd
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// Whether at most one listed tag answers each category.
@@ -205,5 +204,4 @@ struct to_spec<Kind, Tags...> : boost::mp11::mp_apply<to_spec, boost::mp11::mp_r
 {
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

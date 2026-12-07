@@ -7,8 +7,8 @@
 // record), its key as it is; otherwise each child copied first (through the fields, as build_from builds them), the
 // values as they are, and the record interned into the target. Included only by the sources that copy.
 #include "urd/elements/children.hpp"
-#include "urd/elements/pack.hpp"
 #include "urd/elements/index.hpp"
+#include "urd/elements/pack.hpp"
 #include "urd/elements/view.hpp"
 
 #include <concepts>

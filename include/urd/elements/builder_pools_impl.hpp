@@ -27,6 +27,7 @@ struct detail::builder_pool
 template<typename C, typename... Ts>
 BuilderPools<C, boost::mp11::mp_list<Ts...>>::BuilderPools()
 {
+    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): each base owns its pool; the destructor deletes them in list order
     ((static_cast<detail::builder_pool_at<Ts, C>&>(*this).pool = new detail::builder_pool<Ts, C>()), ...);
 }
 
@@ -34,9 +35,7 @@ BuilderPools<C, boost::mp11::mp_list<Ts...>>::BuilderPools()
 /// until it is checked out again, so a list names each kind before the kinds of its parts, whose pools then outlive it.
 template<typename C, typename... Ts>
 BuilderPools<C, boost::mp11::mp_list<Ts...>>::~BuilderPools()
-{
-    (delete static_cast<detail::builder_pool_at<Ts, C>&>(*this).pool, ...);
-}
+{ (delete static_cast<detail::builder_pool_at<Ts, C>&>(*this).pool, ...); }
 
 template<typename C, typename... Ts>
 template<typename T>

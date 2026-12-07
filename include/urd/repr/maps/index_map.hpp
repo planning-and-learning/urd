@@ -5,7 +5,6 @@
 
 // A map from indices to values, a slot per index, for dense keys: stored by position, not hashed.
 
-#include "urd/repr/maps/index_map_detail.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/hash.hpp"
@@ -15,6 +14,7 @@
 #include "urd/repr/containers/segmented_vector.hpp"
 #include "urd/repr/containers/spin_mutex.hpp"
 #include "urd/repr/maps/dense_map_fwd.hpp"
+#include "urd/repr/maps/index_map_detail.hpp"
 #include "urd/traits.hpp"
 
 #include <algorithm>
@@ -566,4 +566,3 @@ template<>
 struct urd::include<"urd/repr/maps/index_map.hpp">
 {
 };
-

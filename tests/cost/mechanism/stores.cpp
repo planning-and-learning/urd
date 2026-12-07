@@ -132,9 +132,7 @@ struct urd::data<mechanism::A<I>>
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"row", &data::row>> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::index, &data::row> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
     [[nodiscard]] urd::key<mechanism::A<I>> key() const noexcept { return urd::key<mechanism::A<I>>(index); }
 };
@@ -163,9 +161,7 @@ struct urd::data<mechanism::B<I>>
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"head", &data::head>, urd::field<"arguments", &data::arguments>> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::index, &data::head, &data::arguments> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
     [[nodiscard]] urd::key<mechanism::B<I>> key() const noexcept { return urd::key<mechanism::B<I>>(index); }
 };

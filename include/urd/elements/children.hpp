@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "urd/elements/children_detail.hpp"
 #include "urd/elements/assign.hpp"
 #include "urd/elements/child.hpp"
+#include "urd/elements/children_detail.hpp"
 #include "urd/elements/clone.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/flat_containers.hpp"
@@ -19,19 +19,19 @@
 #include <boost/mp11/bind.hpp>
 #include <concepts>
 #include <cstddef>
+#include <initializer_list>
 #include <optional>
 #include <ranges>
 #include <stdexcept>
 #include <tuple>
-#include <initializer_list>
 #include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
 
 /// The children of a record of element type T, read through a context C: every key<U> of a kind C holds itself (its
-/// view read through C: not a kind of a repository C nests; detail::child_of), found anywhere in the record's cista members: directly, in (nested) flat vectors, as a variant's alternative, in an
-/// optional or a pair (std's or cista's, as urd::resolution reads them), or inside a member that names cista members
+/// view read through C: not a kind of a repository C nests; detail::child_of), found anywhere in the record's cista members: directly, in (nested) flat
+/// vectors, as a variant's alternative, in an optional or a pair (std's or cista's, as urd::resolution reads them), or inside a member that names cista members
 /// itself (urd::Serializable). U may be T: a key<T> nested in any of these shapes is a child (an (and (and ...))).
 /// Only a direct member of type key<T> is not: that is the record's own handle. A direct key<T> member that links
 /// to another record of type T (a parent) is therefore not a child either; nest it (an optional, say) to make it one.
@@ -39,8 +39,8 @@
 /// raw indices. urd::map_variant_children instead hands out each variant slot whole (urd::resolve of it), so that a
 /// callback may replace it by another alternative.
 ///
-/// A builder's children are its urd::child members (a key, or a builder), found in its containers (sequence Stores, std's optionals and variants): urd::map_children
-/// of a builder writes its record with each child replaced by an index, and urd::insert interns a builder so (its built children first).
+/// A builder's children are its urd::child members (a key, or a builder), found in its containers (sequence Stores, std's optionals and variants):
+/// urd::map_children of a builder writes its record with each child replaced by an index, and urd::insert interns a builder so (its built children first).
 namespace urd
 {
 
@@ -54,8 +54,7 @@ concept BuilderOf = Builder<std::remove_const_t<B>> && std::same_as<kind_of_t<st
 /// type key<P> for each part P but the last). What a lookup writes of a builder (map_lookup_children) and leaves to read
 /// back into it (build_found_from).
 template<typename T>
-concept LookedUpByFields = HasFields<data<T>> && Identifiable<data<T>>
-                           && detail::members_are_fields(urd::identifying_members_of<data<T>>(), data<T>::fields())
+concept LookedUpByFields = HasFields<data<T>> && Identifiable<data<T>> && detail::members_are_fields(urd::identifying_members_of<data<T>>(), data<T>::fields())
                            && detail::writes_known_parts<data<T>>(detail::known_parts_of<T> {});
 
 /// Calls f(context.view(child)) for every child of a record of T (in any stored form: data<T>, its stored_ref), field by
@@ -181,4 +180,3 @@ R& map_variant_children(const V& source, R& scratch, F f)
 { return urd::map_variant_children<T>(detail::view_access::record(source), scratch, source.context(), std::move(f)); }
 
 }  // namespace urd
-

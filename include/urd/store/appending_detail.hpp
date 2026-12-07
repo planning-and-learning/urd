@@ -7,6 +7,7 @@
 #include "urd/cost.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/store/types.hpp"
+
 #include <concepts>
 #include <cstddef>
 #include <iterator>

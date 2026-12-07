@@ -8,6 +8,7 @@
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/store/types.hpp"
+
 #include <concepts>
 #include <optional>
 #include <type_traits>

@@ -79,7 +79,6 @@ inline constexpr const trait_info* trait_v = &trait_table_v<Trait>;
 template<typename Trait>
 inline constexpr tag trait_tag { trait_v<Trait>, 1 };
 
-
 /// The role Role (a struct with its name and description): what of a Store's data a fact is about (urd/property_set.hpp,
 /// tag::role).
 template<typename Role>

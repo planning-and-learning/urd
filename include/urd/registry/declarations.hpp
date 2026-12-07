@@ -14,8 +14,8 @@
 // insertion order or positions. Frozen rows are flattened first; rows are kept for reuse only where their memory must
 // be.
 
-#include "urd/registry/declarations_detail.hpp"
 #include "urd/registry/declaration.hpp"
+#include "urd/registry/declarations_detail.hpp"
 #include "urd/repr/graphs/graphs_fwd.hpp"
 #include "urd/repr/maps/dense_map_fwd.hpp"
 #include "urd/repr/maps/flat_map_fwd.hpp"
@@ -45,4 +45,3 @@
 #include "urd/repr/wrappers/scoped_fwd.hpp"
 
 #include <array>
-

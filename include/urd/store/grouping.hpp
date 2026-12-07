@@ -3,9 +3,8 @@
 
 #pragma once
 
-#include "urd/store/grouping_detail.hpp"
 #include "urd/cost.hpp"
+#include "urd/store/grouping_detail.hpp"
 #include "urd/store/types.hpp"
 
 #include <cstddef>
-

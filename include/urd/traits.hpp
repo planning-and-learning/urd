@@ -7,10 +7,10 @@
 // questions asked of a container, a Store or a request's spec alike (has). For a registered container they
 // are derived from its declaration (urd/registry/derived.hpp); the tags are in urd/tags.hpp.
 
-#include "urd/traits_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/property_set.hpp"
 #include "urd/store_decl.hpp"
+#include "urd/traits_detail.hpp"
 
 #include <algorithm>
 #include <array>

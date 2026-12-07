@@ -9,6 +9,7 @@
 #include "urd/elements/index.hpp"
 #include "urd/elements/prehashed.hpp"
 #include "urd/store/types.hpp"
+
 #include <algorithm>
 #include <cassert>
 #include <cstddef>

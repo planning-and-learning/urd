@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "urd/store/store_facts.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/handle.hpp"
@@ -42,9 +41,11 @@
 #include "urd/store/shape.hpp"
 #include "urd/store/sizing.hpp"
 #include "urd/store/slots.hpp"
+#include "urd/store/store_facts.hpp"
 #include "urd/store/types.hpp"
 #include "urd/store/values_by_key.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <cassert>
 #include <compare>
@@ -58,9 +59,7 @@
 #include <utility>
 #include <vector>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// The first base of a Store: its container's headers are included here. Where they are not, the request resolved
@@ -115,5 +114,4 @@ struct store_parts
     using representation = typename representation_over<spec, typename over_in<Tags...>::type>::type;
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

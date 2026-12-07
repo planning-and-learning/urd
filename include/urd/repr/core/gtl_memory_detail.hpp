@@ -4,6 +4,7 @@
 #pragma once
 
 #include "urd/memory.hpp"
+
 #include <cstddef>
 #include <gtl/phmap.hpp>
 #include <type_traits>

@@ -3,24 +3,23 @@
 
 #pragma once
 
-#include "urd/repr/records/records_fwd.hpp"
 #include "urd/access.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/elements/prehashed.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
+#include "urd/repr/records/records_fwd.hpp"
 #include "urd/repr/values/indexed.hpp"
 #include "urd/traits.hpp"
+
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
 #include <utility>
 
-namespace urd::repr
-{
-namespace detail
+namespace urd::repr::detail
 {
 
 /// A pool over an indexed set: each distinct element once, under the index H of its position. What the interners here
@@ -92,8 +91,7 @@ public:
     static constexpr auto memory_members() noexcept { return Members<&Interner::m_records> {}; }
 };
 
-}  // namespace detail
-}  // namespace urd::repr
+}  // namespace urd::repr::detail
 
 namespace urd::detail
 {

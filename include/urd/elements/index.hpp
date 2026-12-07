@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "urd/elements/index_detail.hpp"
 #include "urd/elements/concepts.hpp"
+#include "urd/elements/index_detail.hpp"
 #include "urd/elements/requirements.hpp"
 
 #include <boost/mp11.hpp>
@@ -100,7 +100,8 @@ struct key : detail::key_value_part<Ts>...
     { return key<T>(static_cast<const detail::key_value_part<T>&>(*this).value); }
 
     /// Whether it names nothing: every part none.
-    [[nodiscard]] constexpr bool is_none() const noexcept { return ((static_cast<const detail::key_value_part<Ts>&>(*this).value == key_value_of<Ts>::none) && ...); }
+    [[nodiscard]] constexpr bool is_none() const noexcept
+    { return ((static_cast<const detail::key_value_part<Ts>&>(*this).value == key_value_of<Ts>::none) && ...); }
 
     /// Part by part, in order, on the parts' values: not defaulted, which would compare the detail::key_value_part<Ts> bases
     /// and so look their operators up by ADL over Ts, completing each tag (a Store named as a pool's value).

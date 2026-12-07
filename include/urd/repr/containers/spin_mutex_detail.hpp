@@ -7,9 +7,7 @@
 #include <cstdint>
 #include <sched.h>
 
-namespace urd::repr
-{
-namespace detail
+namespace urd::repr::detail
 {
 /// Pauses 1, 2, 4, ..., 16 times, then yields to the scheduler.
 class SpinBackoff
@@ -42,5 +40,4 @@ public:
         }
     }
 };
-}  // namespace detail
-}  // namespace urd::repr
+}  // namespace urd::repr::detail

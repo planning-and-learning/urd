@@ -7,4 +7,3 @@
 #include "urd/store/types.hpp"
 
 #include <cstddef>
-

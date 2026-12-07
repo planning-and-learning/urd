@@ -95,9 +95,9 @@ assert read.objects() == [7, 8]
 assert read.weight() == 3
 # A parameter a function writes into, a list Python passes as a copy, is returned: alone where it is the only value,
 # after the function's result otherwise.
-assert built.append_objects_to(taken=[1]) == [1, 7, 8]
-assert built.split_objects(at=8, low=[], high=[0]) == (True, [7], [0, 8])
-assert m.TermBuilder().split_objects(at=0, low=[], high=[]) == (False, [], [])
+assert read.append_objects_to(taken=[1]) == [1, 7, 8]
+assert read.split_objects(at=8, low=[], high=[0]) == (True, [7], [0, 8])
+assert m.TermBuilder().view(context).split_objects(at=0, low=[], high=[]) == (False, [], [])
 # bind_data_views: a record read through view(context), its borrowed data view, as a builder's is.
 data_view = m.TermData(2, [4, 5], None).view(context)
 assert type(data_view) is m.TermDataView

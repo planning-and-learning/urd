@@ -5,9 +5,9 @@
 
 // The flat sequence: cista's offset vector, declared with its traits in urd/repr/sequences/flat_sequence_fwd.hpp.
 
+#include "urd/registry/declaration.hpp"
 #include "urd/repr/sequences/flat_sequence_detail.hpp"
 #include "urd/repr/sequences/flat_sequence_fwd.hpp"
-#include "urd/registry/declaration.hpp"
 #include "urd/traits.hpp"
 
 template<>

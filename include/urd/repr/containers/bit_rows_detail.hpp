@@ -8,6 +8,7 @@
 #include "urd/repr/containers/bit.hpp"
 #include "urd/repr/containers/uniform_rows.hpp"
 #include "urd/tags.hpp"
+
 #include <cassert>
 #include <compare>
 #include <cstddef>
@@ -18,9 +19,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-namespace urd::repr
-{
-namespace detail
+namespace urd::repr::detail
 {
 
 /// The packed values of rows (urd/repr/containers/bit.hpp): read and written at an absolute bit, through relaxed atomics
@@ -55,5 +54,4 @@ struct packed_words
     }
 };
 
-}  // namespace detail
-}  // namespace urd::repr
+}  // namespace urd::repr::detail

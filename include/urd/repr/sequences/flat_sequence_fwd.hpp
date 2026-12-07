@@ -20,8 +20,8 @@ struct flat_vector_decl
     static constexpr std::string_view id = "flat_vector";
     static constexpr auto headers = header_list<1> { "urd/repr/sequences/flat_sequence.hpp" };
     using kind = sequence_kind;
-    static constexpr property_set provides = property_set::of(
-        { position::positional, layout::contiguous, packing::flat, memory::retains, clearing::proportional_clear, room::reservable });
+    static constexpr property_set provides =
+        property_set::of({ position::positional, layout::contiguous, packing::flat, memory::retains, clearing::proportional_clear, room::reservable });
     static constexpr property_set relies_on = relies(stated({ packing::flat }));  // only where a request packs it flat
     static constexpr std::array<tag, 1> gives_elements { memory::reclaims };
     using operation_costs = cost_table<cost_entry<operation::insert, costs::one_a>,

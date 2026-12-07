@@ -3,15 +3,16 @@
 
 #pragma once
 
-#include "urd/graphs_concepts.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/graph_types.hpp"
+#include "urd/graphs_concepts.hpp"
 #include "urd/repr/graphs/bit_matrix.hpp"
 #include "urd/repr/graphs/part_rows.hpp"
 #include "urd/repr/values/dense_set.hpp"
 #include "urd/store.hpp"
 #include "urd/tags.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <concepts>
 #include <cstddef>
@@ -23,9 +24,7 @@
 #include <utility>
 #include <vector>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// Whether G keeps rows of bits and Set the words of a bitset: then they combine a word at a time.
@@ -221,5 +220,4 @@ template<typename To, typename G>
 concept same_rows = has<To, constant_adjacency> && has<G, constant_adjacency> && (has<To, partitioned> == has<G, partitioned>)
                     && (has<To, undirected> == has<G, undirected>) && (!has<To, bidirectional> || has<G, bidirectional> || has<G, undirected>);
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

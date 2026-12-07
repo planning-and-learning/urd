@@ -3,14 +3,14 @@
 
 #pragma once
 
-#include "urd/repr/wrappers/recycling_detail.hpp"
-#include "urd/repr/wrappers/recycling_fwd.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/core/std_memory.hpp"
 #include "urd/repr/maps/std_map.hpp"
 #include "urd/repr/values/std_set.hpp"
+#include "urd/repr/wrappers/recycling_detail.hpp"
+#include "urd/repr/wrappers/recycling_fwd.hpp"
 #include "urd/traits.hpp"
 
 #include <algorithm>
@@ -198,4 +198,3 @@ struct include<"urd/repr/wrappers/recycling.hpp">
 };
 
 }  // namespace urd
-

@@ -7,24 +7,23 @@
 // Which positions of a container were written since its last reset, so that a reset takes time in proportion to them:
 // what the dense set (its words) and the jagged rows (their rows) track on request.
 
-#include "urd/memory.hpp"
-#include "urd/repr/values/sparse_set.hpp"
-
-#include <cstddef>
-#include <type_traits>
-#include "urd/repr/values/dense_set_fwd.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/key_range.hpp"
+#include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/containers/bit.hpp"
 #include "urd/repr/containers/bitset_span.hpp"
+#include "urd/repr/values/dense_set_fwd.hpp"
+#include "urd/repr/values/sparse_set.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <atomic>
 #include <bit>
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <limits>
@@ -32,6 +31,7 @@
 #include <optional>
 #include <span>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <vector>
 

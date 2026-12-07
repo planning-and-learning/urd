@@ -22,9 +22,7 @@
 #include <utility>
 #include <variant>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 /// Whether a builder's field of type B holds a key of a stored kind as it is, at any depth (its sequence Stores, optionals, pairs and variants): a
 /// builder holds such a key as a child (urd::child), which takes the key or a builder, never as a plain key.
@@ -33,8 +31,9 @@ consteval bool holds_stored_key()
 {
     if constexpr (Key<B>)
         return stored_record<typename B::element_type>;
+    // A child is a variant too: it holds a key as a child, never plainly, so it stops here, before the variants.
     else if constexpr (Child<B>)
-        return false;
+        return false;  // NOLINT(bugprone-branch-clone): it stops here, before the variants, as the last branch stops any other type
     else if constexpr (SequenceStore<B> || StdOptional<B>)
         return detail::holds_stored_key<typename B::value_type>();
     else if constexpr (pair_value<B>)
@@ -127,5 +126,4 @@ concept HoldsOwnKey = HoldsIndexOf<B, key<kind_of_t<B>>>;
 
 [[noreturn]] inline missing_key child_without_key()
 { throw std::invalid_argument("urd::pack: a child that is no key and holds no index that is its whole key (a row's) is interned first"); }
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

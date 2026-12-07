@@ -13,4 +13,3 @@
 #include "urd/registry/table.hpp"
 
 #include <cstddef>
-

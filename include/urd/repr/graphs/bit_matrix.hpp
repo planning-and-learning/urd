@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include "urd/repr/graphs/bit_matrix_detail.hpp"
 #include "urd/bits.hpp"
 #include "urd/config.hpp"
 #include "urd/graph_types.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
+#include "urd/repr/graphs/bit_matrix_detail.hpp"
 #include "urd/repr/graphs/graphs_fwd.hpp"
 #include "urd/repr/graphs/part_rows.hpp"
 #include "urd/repr/sequences/jagged.hpp"
@@ -132,4 +132,3 @@ template<>
 struct urd::include<"urd/repr/graphs/bit_matrix.hpp">
 {
 };
-

@@ -17,10 +17,9 @@
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <type_traits>
+#include <urd/repr/sequences/sequence.hpp>
 #include <utility>
 #include <vector>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/store.hpp>
 
 namespace
 {
@@ -28,6 +27,7 @@ struct Leaf
 {
     using storage = urd::interned;
 };
+
 struct Node
 {
     using storage = urd::interned;
@@ -53,9 +53,7 @@ struct urd::data<Leaf>
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &data::weight>> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::index, &data::weight> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
     [[nodiscard]] urd::key<Leaf> key() const noexcept { return urd::key<Leaf>(index); }
 };
@@ -70,7 +68,13 @@ struct urd::data<Node>
 
     data() = default;
 
-    data(urd::index<Leaf> first_, urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> rest_, int depth_) : index(), first(first_), rest(std::move(rest_)), depth(depth_) {}
+    data(urd::index<Leaf> first_, urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> rest_, int depth_) :
+        index(),
+        first(first_),
+        rest(std::move(rest_)),
+        depth(depth_)
+    {
+    }
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -81,9 +85,7 @@ struct urd::data<Node>
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"first", &data::first>, urd::field<"rest", &data::rest>, urd::field<"depth", &data::depth>> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::index, &data::first, &data::rest, &data::depth> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
     [[nodiscard]] urd::key<Node> key() const noexcept { return urd::key<Node>(index); }
 };
@@ -92,11 +94,9 @@ template<>
 struct urd::builder<Leaf, Layer>
 {
     urd::key<Leaf> index;
-    int weight = 0;
+    int weight {};
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>> {}; }
-
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 };
 
 template<>
@@ -105,12 +105,10 @@ struct urd::builder<Node, Layer>
     urd::key<Node> index;
     urd::child<Leaf, Layer> first;
     urd::Store<urd::sequence<urd::child<Leaf, Layer>>> rest;
-    int depth = 0;
+    int depth {};
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"depth", &builder::depth>> {}; }
-
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
 };
 
 template<typename V>

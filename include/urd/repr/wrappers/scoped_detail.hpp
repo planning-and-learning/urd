@@ -3,13 +3,14 @@
 
 #pragma once
 
-#include "urd/repr/wrappers/scoped_fwd.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/core/gtl_memory.hpp"
 #include "urd/repr/core/std_memory.hpp"
+#include "urd/repr/wrappers/scoped_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <cassert>
 #include <concepts>

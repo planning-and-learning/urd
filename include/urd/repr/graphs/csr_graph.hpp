@@ -3,11 +3,11 @@
 
 #pragma once
 
-#include "urd/repr/graphs/csr_graph_detail.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/graph_types.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
+#include "urd/repr/graphs/csr_graph_detail.hpp"
 #include "urd/repr/graphs/edge_values.hpp"
 #include "urd/repr/graphs/graphs_fwd.hpp"
 
@@ -225,4 +225,3 @@ template<>
 struct urd::include<"urd/repr/graphs/csr_graph.hpp">
 {
 };
-

@@ -10,11 +10,11 @@
 // is a struct and a template like these; its containers are added by specializing urd::detail::declarations_of
 // (urd/registry/declarations.hpp).
 
-#include "urd/kinds_detail.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/graph_types.hpp"
 #include "urd/key_range.hpp"
+#include "urd/kinds_detail.hpp"
 #include "urd/property_set.hpp"
 #include "urd/registry/facts.hpp"
 #include "urd/tags.hpp"

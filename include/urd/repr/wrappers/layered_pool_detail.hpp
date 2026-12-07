@@ -14,6 +14,7 @@
 #include "urd/repr/slots/slots_fwd.hpp"
 #include "urd/repr/wrappers/layered_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <cassert>
 #include <concepts>
@@ -29,9 +30,7 @@
 #include <variant>
 #include <vector>
 
-namespace urd::repr
-{
-namespace detail
+namespace urd::repr::detail
 {
 
 template<typename R>
@@ -61,12 +60,9 @@ struct row_builder_of<R>
     using type = typename R::row_builder_type;
 };
 
-}  // namespace detail
-}  // namespace urd::repr
+}  // namespace urd::repr::detail
 
-namespace urd::repr
-{
-namespace detail
+namespace urd::repr::detail
 {
 /// Whether a pool R was built with a bit width (width()).
 template<typename R>
@@ -94,8 +90,7 @@ concept ReadsFrozen = requires(const R& pool, const K& key) { pool.find(key, fro
 /// Whether a pool R inserts a row as another row with some of its elements written (insert(base, writes)).
 template<typename R, typename Handle, typename Write>
 concept InsertsWrites = requires(R& pool, Handle base, std::span<const Write> writes) { pool.insert(base, writes); };
-}  // namespace detail
-}  // namespace urd::repr
+}  // namespace urd::repr::detail
 
 namespace urd::detail
 {

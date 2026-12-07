@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "urd/store/set_algebra_detail.hpp"
 #include "urd/config.hpp"
+#include "urd/store/set_algebra_detail.hpp"
 #include "urd/store/types.hpp"
 
 #include <algorithm>
@@ -14,4 +14,3 @@
 #include <ranges>
 #include <span>
 #include <utility>
-

@@ -7,8 +7,8 @@
 // into a slot of its own of the same pool, and the builder's other members as they are. A child's copy constructor and
 // copy assignment are these (urd/elements/child.hpp), so a builder is copied as its members are: assigned, it copies
 // into what it holds, allocating nothing once it has grown and its pools have slots.
-#include "urd/elements/clone_detail.hpp"
 #include "urd/elements/child.hpp"
+#include "urd/elements/clone_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/flat_containers.hpp"
 #include "urd/elements/handle.hpp"
@@ -41,7 +41,9 @@ owning_view<T, C, R> clone(const borrowed_view<T, C, R>& view);
 /// of its handle).
 template<typename V>
 V clone(const V& value)
-{ return detail::clone_walk(value, [](const auto& held) { return urd::clone(held); }); }
+{
+    return detail::clone_walk(value, [](const auto& held) { return urd::clone(held); });
+}
 
 /// A handle's builder copied into the one `into` holds (in place: urd::clone_into), or, where `into` holds none, a clone
 /// of it drawn from the source's Store (urd::clone); none where `from` holds none (`into`'s builder back to its Store).
@@ -134,15 +136,17 @@ handle<R> clone(const handle<R>& held)
 }
 
 /// A deep copy whose builders are drawn from `storage` (a storage that checks out builders of their kinds: another
-/// context's pools of the same type), not from the pools the source's come from: what moves a builder to pools that outlive the source's (a worker's result kept by its caller). A built
-/// child of a kind the storage does not pool is std::invalid_argument (an empty one stays empty). Everything else as
-/// clone copies it.
+/// context's pools of the same type), not from the pools the source's come from: what moves a builder to pools that outlive the source's (a worker's result
+/// kept by its caller). A built child of a kind the storage does not pool is std::invalid_argument (an empty one stays empty). Everything else as clone copies
+/// it.
 template<typename T, typename C, typename Storage>
 handle<builder<T, C>> clone(const handle<builder<T, C>>& held, Storage& storage);
 
 template<typename V, typename Storage>
 V clone(const V& value, Storage& storage)
-{ return detail::clone_walk(value, [&](const auto& held) { return urd::clone(held, storage); }); }
+{
+    return detail::clone_walk(value, [&](const auto& held) { return urd::clone(held, storage); });
+}
 
 template<typename T, typename C, typename Storage>
 handle<builder<T, C>> clone(const handle<builder<T, C>>& held, Storage& storage)

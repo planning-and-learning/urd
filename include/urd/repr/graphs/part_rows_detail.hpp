@@ -9,6 +9,7 @@
 #include "urd/memory.hpp"
 #include "urd/store/types.hpp"
 #include "urd/traits.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <numeric>

@@ -12,6 +12,7 @@
 #include "urd/registry/facts.hpp"
 #include "urd/tags.hpp"
 #include "urd/traits.hpp"
+
 #include <concepts>
 #include <ranges>
 #include <type_traits>

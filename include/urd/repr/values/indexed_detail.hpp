@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "urd/repr/values/indexed_fwd.hpp"
 #include "urd/access.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/hash.hpp"
@@ -18,7 +17,9 @@
 #include "urd/repr/containers/spin_mutex.hpp"
 #include "urd/repr/core/gtl_memory.hpp"
 #include "urd/repr/core/gtl_spin_lock.hpp"
+#include "urd/repr/values/indexed_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
@@ -38,9 +39,7 @@ namespace urd::detail
 struct indexed_access;
 }  // namespace urd::detail
 
-namespace urd::repr
-{
-namespace detail
+namespace urd::repr::detail
 {
 
 /// How an indexed set's table is searched: the hash of a key, and whether a stored element equals a key. An element is
@@ -230,8 +229,7 @@ concept row_of =
 template<typename X, typename Stored>
 concept row_input = row_of<X, Stored> || (is_prehashed<X> && row_of<std::remove_cvref_t<decltype(std::declval<const X&>().key)>, Stored>);
 
-}  // namespace detail
-}  // namespace urd::repr
+}  // namespace urd::repr::detail
 
 namespace urd::detail
 {

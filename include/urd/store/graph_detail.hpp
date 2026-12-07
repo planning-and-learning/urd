@@ -3,10 +3,11 @@
 
 #pragma once
 
-#include "urd/graph_types.hpp"
 #include "urd/config.hpp"
 #include "urd/cost.hpp"
+#include "urd/graph_types.hpp"
 #include "urd/store/types.hpp"
+
 #include <concepts>
 #include <cstddef>
 #include <optional>

@@ -13,6 +13,7 @@
 #include "urd/repr/values/dense_set_detail.hpp"
 #include "urd/repr/values/sparse_set.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <cassert>
 #include <compare>

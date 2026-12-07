@@ -3,12 +3,13 @@
 
 #pragma once
 
-#include "urd/repr/slots/slots_fwd.hpp"
 #include "urd/config.hpp"
 #include "urd/cost.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/handle.hpp"
+#include "urd/repr/slots/slots_fwd.hpp"
 #include "urd/store/types.hpp"
+
 #include <concepts>
 #include <cstddef>
 #include <cstdint>

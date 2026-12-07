@@ -5,11 +5,11 @@
 
 // A map over a parent: its own values, and lookups that fall through to the parent's.
 
-#include "urd/repr/wrappers/layer_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
+#include "urd/repr/wrappers/layer_detail.hpp"
 #include "urd/repr/wrappers/layered_fwd.hpp"
 #include "urd/traits.hpp"
 
@@ -285,4 +285,3 @@ struct include<"urd/repr/wrappers/layer.hpp">
 };
 
 }  // namespace urd
-

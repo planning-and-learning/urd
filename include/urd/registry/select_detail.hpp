@@ -9,6 +9,7 @@
 #include "urd/store/types.hpp"
 #include "urd/traits.hpp"
 #include "urd/type_traits_of.hpp"
+
 #include <array>
 #include <boost/mp11.hpp>
 #include <cstddef>

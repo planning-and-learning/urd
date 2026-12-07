@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "urd/store/positions_detail.hpp"
 #include "urd/cost.hpp"
 #include "urd/elements/index.hpp"
+#include "urd/store/positions_detail.hpp"
 #include "urd/store/types.hpp"
 
 #include <cassert>
@@ -13,4 +13,3 @@
 #include <cstdint>
 #include <iterator>
 #include <stdexcept>
-

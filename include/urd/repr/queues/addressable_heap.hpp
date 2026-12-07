@@ -5,12 +5,12 @@
 
 // The least first, each element reachable by the handle push gave: an indexed binary heap.
 
-#include "urd/repr/queues/addressable_heap_detail.hpp"
 #include "urd/elements/less.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/core/position_iterator.hpp"
+#include "urd/repr/queues/addressable_heap_detail.hpp"
 #include "urd/repr/queues/queues_fwd.hpp"
 #include "urd/traits.hpp"
 

@@ -12,10 +12,10 @@
 // an operation on part p costs the part's words, as hand-written rows of bits do. The defaults are in urd::detail, so
 // that tests compare each override with them.
 
-#include "urd/graphs_concepts.hpp"
-#include "urd/graphs_detail.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/graph_types.hpp"
+#include "urd/graphs_concepts.hpp"
+#include "urd/graphs_detail.hpp"
 #include "urd/repr/graphs/bit_matrix.hpp"
 #include "urd/repr/graphs/part_rows.hpp"
 #include "urd/repr/values/dense_set.hpp"

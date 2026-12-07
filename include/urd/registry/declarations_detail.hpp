@@ -32,6 +32,7 @@
 #include "urd/repr/wrappers/multi_index_fwd.hpp"
 #include "urd/repr/wrappers/recycling_fwd.hpp"
 #include "urd/repr/wrappers/scoped_fwd.hpp"
+
 #include <array>
 
 namespace urd::detail
@@ -48,8 +49,14 @@ using declarations_t = typename declarations_of<Kind>::type;
 template<>
 struct declarations_of<sequence_kind>
 {
-    using type = boost::mp11::
-        mp_list<jagged_decl, fixed_jagged_decl, tracked_jagged_decl, vector_decl, flat_vector_decl, segmented_vector_decl, concurrent_segmented_vector_decl, row_pool_decl>;
+    using type = boost::mp11::mp_list<jagged_decl,
+                                      fixed_jagged_decl,
+                                      tracked_jagged_decl,
+                                      vector_decl,
+                                      flat_vector_decl,
+                                      segmented_vector_decl,
+                                      concurrent_segmented_vector_decl,
+                                      row_pool_decl>;
 };
 
 /// Sets and multisets: values kept by value, the same containers (a set requires unique, which no multiset container provides).

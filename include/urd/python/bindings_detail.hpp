@@ -13,6 +13,7 @@
 #include "urd/elements/view.hpp"
 #include "urd/format.hpp"
 #include "urd/python/flat.hpp"
+
 #include <cstddef>
 #include <fmt/format.h>
 #include <nanobind/nanobind.h>
@@ -117,9 +118,7 @@ struct key_binder<urd::key<T, Ts...>>
 }  // namespace detail
 }  // namespace urd::python
 
-namespace urd::python
-{
-namespace detail
+namespace urd::python::detail
 {
 /// Whether a view owns its record (owning_view): bound beside a view of the same record that does not.
 template<typename View>
@@ -139,12 +138,9 @@ template<typename View>
 inline constexpr bool shares_record = false;
 template<typename T, typename C, typename R>
 inline constexpr bool shares_record<shared_view<T, C, R>> = true;
-}  // namespace detail
-}  // namespace urd::python
+}  // namespace urd::python::detail
 
-namespace urd::python
-{
-namespace detail
+namespace urd::python::detail
 {
 /// A parameter a function writes into that Python passes as a copy: a non-const lvalue reference to a type a caster
 /// converts (a list, a dict, a set), not to a bound class (which Python shares, so that its writes are seen already).
@@ -290,12 +286,9 @@ template<typename R, typename... Args>
 R returned(R (* /*function*/)(Args...));
 template<typename R, typename... Args>
 R returned(R (* /*function*/)(Args...) noexcept);
-}  // namespace detail
-}  // namespace urd::python
+}  // namespace urd::python::detail
 
-namespace urd::python
-{
-namespace detail
+namespace urd::python::detail
 {
 template<typename B>
 bool from_python(nb::handle value, B& target);
@@ -370,7 +363,6 @@ bool conversions<U, C, K>::to_built(nb::handle value, built_child<U, C>& target)
     target = urd::make_owned<builder<U, C>>(std::move(built));
     return true;
 }
-
 
 /// Whether a builder's field holds a child, at any depth of its lists, optionals and variants: what nanobind
 /// cannot cast whole (a sequence Store of a move-only element still says it is copy constructible).
@@ -460,5 +452,4 @@ bool from_python(nb::handle value, B& target)
     else
         return false;  // a form with no Python value (a relation's ordered rows): its builder's mutators make it
 }
-}  // namespace detail
-}  // namespace urd::python
+}  // namespace urd::python::detail

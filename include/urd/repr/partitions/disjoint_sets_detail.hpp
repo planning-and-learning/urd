@@ -3,11 +3,12 @@
 
 #pragma once
 
-#include "urd/repr/partitions/disjoint_sets_fwd.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
+#include "urd/repr/partitions/disjoint_sets_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <cstddef>
 #include <iterator>

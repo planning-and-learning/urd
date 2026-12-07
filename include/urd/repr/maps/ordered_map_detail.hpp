@@ -3,15 +3,16 @@
 
 #pragma once
 
-#include "urd/repr/maps/ordered_map_fwd.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/core/position_iterator.hpp"
 #include "urd/repr/maps/dense_map_fwd.hpp"
+#include "urd/repr/maps/ordered_map_fwd.hpp"
 #include "urd/repr/values/dense_set_fwd.hpp"
 #include "urd/repr/values/indexed_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <concepts>
 #include <cstddef>

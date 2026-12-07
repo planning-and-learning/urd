@@ -8,9 +8,9 @@
 // the forms of one kind (a builder, a record held in place, an interned record) with the same content hash and compare
 // alike, read through any contexts.
 
-#include "urd/elements/content_detail.hpp"
 #include "urd/elements/child.hpp"
 #include "urd/elements/concepts.hpp"
+#include "urd/elements/content_detail.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/view_decl.hpp"

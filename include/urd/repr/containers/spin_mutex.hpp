@@ -6,6 +6,7 @@
 // SpinMutex and its backoff: a lock of one byte, for locks per element.
 
 #include "urd/repr/containers/spin_mutex_detail.hpp"
+
 #include <atomic>
 #include <cstdint>
 #include <sched.h>

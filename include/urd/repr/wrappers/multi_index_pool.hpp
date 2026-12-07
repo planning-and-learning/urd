@@ -5,7 +5,6 @@
 
 // A pool of rows with hashed non-unique indexes on sets of columns, added at run time.
 
-#include "urd/repr/wrappers/multi_index_pool_detail.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/prehashed.hpp"
 #include "urd/memory.hpp"
@@ -13,6 +12,7 @@
 #include "urd/repr/core/gtl_memory.hpp"
 #include "urd/repr/pools/pools_fwd.hpp"
 #include "urd/repr/wrappers/multi_index_fwd.hpp"
+#include "urd/repr/wrappers/multi_index_pool_detail.hpp"
 #include "urd/traits.hpp"
 
 #include <algorithm>
@@ -424,4 +424,3 @@ struct include<"urd/repr/wrappers/multi_index_pool.hpp">
 };
 
 }  // namespace urd
-

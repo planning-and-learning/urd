@@ -5,12 +5,12 @@
 
 // A queue whose elements leave in the order it says: first in, last in, or the least by a comparator.
 
-#include "urd/repr/queues/queue_detail.hpp"
 #include "urd/elements/less.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/core/std_memory.hpp"
+#include "urd/repr/queues/queue_detail.hpp"
 #include "urd/repr/queues/queues_fwd.hpp"
 #include "urd/traits.hpp"
 
@@ -124,4 +124,3 @@ template<>
 struct urd::include<"urd/repr/queues/queue.hpp">
 {
 };
-

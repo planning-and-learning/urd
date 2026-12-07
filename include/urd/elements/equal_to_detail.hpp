@@ -16,9 +16,7 @@
 #include <utility>
 #include <variant>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 /// Whether T has its own operator== (what std::equal_to uses).
 template<typename T>
@@ -36,5 +34,4 @@ constexpr bool equal_members(const T& lhs, const T& rhs, Members<Ms...> /*member
 template<typename T, auto... Ms>
 consteval bool members_equality_comparable(Members<Ms...> /*members*/)
 { return (EqualityComparableByEqualTo<member_read_t<T, Ms>> && ...); }
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

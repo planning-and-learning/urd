@@ -6,8 +6,8 @@
 // The memory of gtl's hash tables (urd/memory.hpp, memory_of): the single tables urd's unordered sets and maps are, and
 // the sharded ones its parallel sets and maps are, counted by gtl itself, so their layout is gtl's.
 
-#include "urd/repr/core/gtl_memory_detail.hpp"
 #include "urd/memory.hpp"
+#include "urd/repr/core/gtl_memory_detail.hpp"
 
 #include <cstddef>
 #include <gtl/phmap.hpp>

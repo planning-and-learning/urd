@@ -5,6 +5,7 @@
 
 #include "urd/config.hpp"
 #include "urd/store/types.hpp"
+
 #include <algorithm>
 #include <concepts>
 #include <cstddef>

@@ -18,9 +18,7 @@
 #include <utility>
 #include <variant>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 /// Whether T has its own operator< (what std::less uses).
 template<typename T>
@@ -62,5 +60,4 @@ using order_of = Less<std::conditional_t<std::is_void_v<T>, std::remove_cvref_t<
 template<typename T, auto... Ms>
 consteval bool members_ordered(Members<Ms...> /*members*/)
 { return (OrderedByLess<member_read_t<T, Ms>> && ...); }
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

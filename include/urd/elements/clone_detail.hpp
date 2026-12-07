@@ -22,9 +22,7 @@
 #include <variant>
 #include <vector>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 template<typename V>
 consteval bool copied();
@@ -102,5 +100,4 @@ V clone_walk(const V& value, const Draw& draw)
     else
         static_assert(false, "urd::clone: a value is copied as it is, or cloned member by member (a record, a builder, a container, a handle)");
 }
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

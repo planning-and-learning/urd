@@ -15,6 +15,7 @@
 #include "urd/repr/values/dense_set.hpp"
 #include "urd/store.hpp"
 #include "urd/traits.hpp"
+
 #include <cstddef>
 #include <variant>
 #include <vector>

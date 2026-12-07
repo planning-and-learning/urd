@@ -5,9 +5,9 @@
 
 // A frozen multimap by dense key that answers by value too: compressed sparse rows both ways.
 
-#include "urd/repr/maps/bidirectional_csr_detail.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/registry/declaration.hpp"
+#include "urd/repr/maps/bidirectional_csr_detail.hpp"
 #include "urd/repr/maps/grouped_fwd.hpp"
 #include "urd/repr/maps/grouped_multimap.hpp"
 #include "urd/repr/maps/index_groups.hpp"
@@ -73,4 +73,3 @@ template<>
 struct urd::include<"urd/repr/maps/bidirectional_csr.hpp">
 {
 };
-

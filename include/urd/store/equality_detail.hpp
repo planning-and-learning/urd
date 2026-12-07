@@ -5,6 +5,7 @@
 
 #include "urd/store/store_facts.hpp"
 #include "urd/store/types.hpp"
+
 #include <concepts>
 #include <type_traits>
 

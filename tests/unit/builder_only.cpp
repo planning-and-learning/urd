@@ -5,9 +5,9 @@
 // search's nodes and plans are. It is pooled by urd::BuilderPools, a child of it is named by its tag and takes only the
 // builder (urd::child), and it is cleared, filled, viewed, formatted, taken and cloned as any builder.
 
-#include "urd/elements/child.hpp"
 #include "urd/elements/builder_pools.hpp"
 #include "urd/elements/builder_pools_impl.hpp"
+#include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
 #include "urd/elements/clone.hpp"
 #include "urd/elements/concepts.hpp"
@@ -19,11 +19,11 @@
 #include <concepts>
 #include <fmt/format.h>
 #include <gtest/gtest.h>
-#include <utility>
 #include <string_view>
-#include <variant>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <utility>
+#include <variant>
 
 namespace
 {
@@ -48,7 +48,7 @@ struct Parts
 template<>
 struct urd::builder<Part, Parts>
 {
-    int weight = 0;
+    int weight {};
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>> {}; }
 };
@@ -58,7 +58,7 @@ struct urd::builder<Whole, Parts>
 {
     urd::child<Part, Parts> first;
     urd::Store<urd::sequence<urd::child<Part, Parts>>> rest;
-    int count = 0;
+    int count {};
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"count", &builder::count>> {}; }
@@ -82,7 +82,9 @@ private:
 
 public:
     [[nodiscard]] decltype(auto) first() const { return self().template member<&urd::record_of<V>::first>(); }
+
     [[nodiscard]] decltype(auto) rest() const { return self().template member<&urd::record_of<V>::rest>(); }
+
     [[nodiscard]] decltype(auto) count() const { return self().template member<&urd::record_of<V>::count>(); }
 };
 
@@ -100,7 +102,9 @@ static_assert(urd::ChecksOutBuilders<Pools, Part, Parts>);
 
 /// The weight of a part child, read through its view.
 int weight_of(const auto& child)
-{ return urd::visit_view(child, [](const auto& part) { return static_cast<int>(part.weight()); }); }
+{
+    return urd::visit_view(child, [](const auto& part) { return static_cast<int>(part.weight()); });
+}
 }  // namespace
 
 TEST(BuilderOnly, IsPooledFilledAndViewedWithoutARecord)
@@ -119,7 +123,8 @@ TEST(BuilderOnly, IsPooledFilledAndViewedWithoutARecord)
     EXPECT_EQ(weight_of(view.rest()[0]), 5);
     EXPECT_EQ(view.count(), 2);
     // Formatted from its fields, a built child as the builder it is.
-    EXPECT_EQ(fmt::format("{}", view), "Whole(\n    first=Part(\n        weight=3\n    )\n    rest=[\n        Part(\n            weight=5\n        )\n    ]\n    count=2\n)");
+    EXPECT_EQ(fmt::format("{}", view),
+              "Whole(\n    first=Part(\n        weight=3\n    )\n    rest=[\n        Part(\n            weight=5\n        )\n    ]\n    count=2\n)");
 }
 
 TEST(BuilderOnly, IsTakenAndClonedWithItsChildren)

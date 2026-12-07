@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "urd/repr/pools/pools_fwd.hpp"
 #include "urd/access.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/index.hpp"
@@ -12,8 +11,10 @@
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/containers/bit.hpp"
 #include "urd/repr/containers/bitset_span.hpp"
+#include "urd/repr/pools/pools_fwd.hpp"
 #include "urd/repr/values/indexed.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
@@ -25,9 +26,7 @@
 #include <utility>
 #include <vector>
 
-namespace urd::repr
-{
-namespace detail
+namespace urd::repr::detail
 {
 
 /// How a pool keeps a row of Row. As the elements the Row holds, in its order (element_rows), or, for a set of dense
@@ -181,8 +180,7 @@ private:
 template<typename Row>
 concept sequence_store = is_store<Row> && std::same_as<typename traits_t<Row>::kind, sequence_kind>;
 
-}  // namespace detail
-}  // namespace urd::repr
+}  // namespace urd::repr::detail
 
 namespace urd::detail
 {

@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "urd/repr/slots/slots_fwd.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/index.hpp"
@@ -12,7 +11,9 @@
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/containers/segmented_vector.hpp"
 #include "urd/repr/containers/spin_mutex.hpp"
+#include "urd/repr/slots/slots_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <atomic>
 #include <cassert>
 #include <concepts>

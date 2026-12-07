@@ -90,6 +90,7 @@ is never left out.
            return urd::Fields<urd::field<"predicate", &Atom::predicate>, urd::field<"objects", &Atom::objects>> {};
        }
        static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
+
    };
 
 .. cpp:struct:: template<fixed_string Name, auto Member> field

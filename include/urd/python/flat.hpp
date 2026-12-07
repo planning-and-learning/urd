@@ -39,7 +39,6 @@ struct type_caster<::cista::basic_vector<Type, Ptr, IndexPointers, TemplateSizeT
 {
 };
 
-
 // Taken From nanobind/stl/string.h
 template<typename Ptr>
 struct type_caster<cista::basic_string<Ptr>>

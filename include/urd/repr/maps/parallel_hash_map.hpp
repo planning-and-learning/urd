@@ -5,11 +5,11 @@
 
 // gtl's sharded hash maps (flat, or a node per element), defined. Include it where a Store resolves to one.
 
-#include "urd/repr/maps/parallel_hash_map_detail.hpp"
-#include "urd/repr/maps/parallel_hash_map_fwd.hpp"
 #include "urd/elements/prehashed.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/core/gtl_memory.hpp"
+#include "urd/repr/maps/parallel_hash_map_detail.hpp"
+#include "urd/repr/maps/parallel_hash_map_fwd.hpp"
 #include "urd/traits.hpp"
 
 #include <concepts>
@@ -157,4 +157,3 @@ struct urd::memory_of<urd::repr::ParallelNodeHashMap<K, V>>
 {
     static std::size_t bytes(const repr::ParallelNodeHashMap<K, V>& held) { return detail::sharded_table_bytes(held.table()); }
 };
-

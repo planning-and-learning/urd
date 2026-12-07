@@ -7,11 +7,11 @@
 // (Derived::row), and with InRows the vertices it is a neighbour of (Derived::in_row). A graph that is not partitioned
 // is one part of all its vertices. The full matrix and the rows stored once differ only in how they hold rows.
 
-#include "urd/repr/graphs/part_rows_detail.hpp"
 #include "urd/bits.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
+#include "urd/repr/graphs/part_rows_detail.hpp"
 #include "urd/store/types.hpp"
 #include "urd/traits.hpp"
 

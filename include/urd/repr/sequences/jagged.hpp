@@ -5,13 +5,13 @@
 
 // Rows of rows: one offsets array per level and the values in one array, rows changed in place.
 
-#include "urd/repr/sequences/jagged_detail.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/containers/bitset_span.hpp"
 #include "urd/repr/core/position_iterator.hpp"
+#include "urd/repr/sequences/jagged_detail.hpp"
 #include "urd/repr/sequences/rows_fwd.hpp"
 #include "urd/repr/values/dense_set_detail.hpp"
 #include "urd/repr/values/sparse_set.hpp"
@@ -328,4 +328,3 @@ template<>
 struct urd::include<"urd/repr/sequences/jagged.hpp">
 {
 };
-

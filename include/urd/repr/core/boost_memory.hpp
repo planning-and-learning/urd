@@ -6,8 +6,8 @@
 // The memory of Boost's sorted vectors (boost::container::flat_*), which urd resolves to (urd/memory.hpp, memory_of).
 // Declared on Boost's forward declarations, so this header costs no Boost container's compile.
 
-#include "urd/repr/core/boost_memory_detail.hpp"
 #include "urd/memory.hpp"
+#include "urd/repr/core/boost_memory_detail.hpp"
 
 #include <boost/container/container_fwd.hpp>
 #include <cstddef>

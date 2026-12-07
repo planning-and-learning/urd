@@ -4,6 +4,7 @@
 #pragma once
 
 #include "urd/registry/declarations.hpp"
+
 #include <array>
 
 namespace urd::detail

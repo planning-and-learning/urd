@@ -4,6 +4,7 @@
 #pragma once
 
 #include "urd/tags.hpp"
+
 #include <algorithm>
 #include <array>
 #include <concepts>
@@ -25,9 +26,7 @@ namespace urd
 struct tag;
 }  // namespace urd
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// The most answers a category has, its none included.
@@ -102,5 +101,4 @@ consteval category_table table_of_tags(boost::mp11::mp_list<Root, Ts...> /*tags*
 template<category_enum E>
 inline constexpr category_table category_table_v = table_of_tags(typename tags_of<E>::type {});
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

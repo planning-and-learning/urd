@@ -20,25 +20,22 @@
 #include <boost/mp11/bind.hpp>
 #include <concepts>
 #include <cstddef>
+#include <initializer_list>
 #include <optional>
 #include <ranges>
 #include <stdexcept>
 #include <tuple>
-#include <initializer_list>
 #include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 /// Whether a slot of type S is a child of a walk through context C: a key of a kind C holds itself, its view read
 /// through C (child_context: not a kind of a repository C nests, nor of another).
 template<typename S, typename C>
-concept child_of = Key<std::remove_const_t<S>> && ViewsKeys<C, std::remove_const_t<S>>
-                   && std::same_as<child_context_t<std::remove_const_t<S>, C>, C>;
+concept child_of = Key<std::remove_const_t<S>> && ViewsKeys<C, std::remove_const_t<S>> && std::same_as<child_context_t<std::remove_const_t<S>, C>, C>;
 
 /// Whether members M and N are the same member (of the same type, the same pointer).
 template<auto M, auto N>
@@ -181,5 +178,4 @@ void assign_fields_from(R& scratch, const S& source)
 }
 
 [[noreturn]] inline missing_key child_not_interned() { throw std::invalid_argument("urd::child_record: a built child's own children are interned first"); }
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

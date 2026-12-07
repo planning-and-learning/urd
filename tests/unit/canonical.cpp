@@ -20,10 +20,14 @@
 
 namespace urd::tests
 {
+namespace
+{
 struct CanonicalizationTestTag
 {
     using storage = urd::interned;
 };
+}  // namespace
+
 using Tag = CanonicalizationTestTag;
 }  // namespace urd::tests
 
@@ -49,10 +53,13 @@ struct urd::data<urd::tests::CanonicalizationTestTag>
 
 namespace urd::tests
 {
+namespace
+{
 struct CanonicalizationSetsTag
 {
     using storage = urd::interned;
 };
+}  // namespace
 }  // namespace urd::tests
 
 /// A record that holds one list as a set, one as a bag, and one in the order it was given.
@@ -65,7 +72,9 @@ struct urd::data<urd::tests::CanonicalizationSetsTag>
 
     data() = default;
 
-    data(urd::Store<urd::sequence<std::uint32_t>, urd::flat> set_, urd::Store<urd::sequence<std::uint32_t>, urd::flat> bag_, urd::Store<urd::sequence<std::uint32_t>, urd::flat> order_) :
+    data(urd::Store<urd::sequence<std::uint32_t>, urd::flat> set_,
+         urd::Store<urd::sequence<std::uint32_t>, urd::flat> bag_,
+         urd::Store<urd::sequence<std::uint32_t>, urd::flat> order_) :
         set(std::move(set_)),
         bag(std::move(bag_)),
         order(std::move(order_))
@@ -89,10 +98,13 @@ struct urd::data<urd::tests::CanonicalizationSetsTag>
 
 namespace urd::tests
 {
+namespace
+{
 struct CanonicalizationNestedTag
 {
     using storage = urd::interned;
 };
+}  // namespace
 }  // namespace urd::tests
 
 /// A record that holds a record of sets in place.
@@ -100,6 +112,16 @@ template<>
 struct urd::data<urd::tests::CanonicalizationNestedTag>
 {
     urd::data<urd::tests::CanonicalizationSetsTag> inner;
+
+    data() = default;
+
+    explicit data(urd::data<urd::tests::CanonicalizationSetsTag> inner_) : inner(std::move(inner_)) {}
+
+    data(const data& other) = delete;
+    data& operator=(const data& other) = delete;
+    data(data&& other) = default;
+    data& operator=(data&& other) = default;
+    ~data() = default;
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"inner", &data::inner>> {}; }
 

@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include "urd/repr/sequences/sequence_detail.hpp"
 #include "urd/cost.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/registry/derived.hpp"
+#include "urd/repr/sequences/sequence_detail.hpp"
 #include "urd/traits.hpp"
 #include "urd/type_traits_of.hpp"
 
@@ -16,4 +16,3 @@ template<>
 struct urd::include<"urd/repr/sequences/sequence.hpp">
 {
 };
-

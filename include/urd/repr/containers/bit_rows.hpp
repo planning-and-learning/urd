@@ -6,10 +6,10 @@
 // Rows of index-like elements stored in a few bits each: how the element storage of a pool of rows whose request
 // promises urd::bit lays them out (urd/repr/pools/pools.hpp).
 
-#include "urd/repr/containers/bit_rows_detail.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/repr/containers/bit.hpp"
+#include "urd/repr/containers/bit_rows_detail.hpp"
 #include "urd/repr/containers/uniform_rows.hpp"
 #include "urd/tags.hpp"
 

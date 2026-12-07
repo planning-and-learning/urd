@@ -14,9 +14,7 @@
 #include <cista/containers/variant.h>
 #include <cista/containers/vector.h>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 template<typename T>
 inline constexpr bool flat_variant_type = false;
@@ -30,5 +28,4 @@ template<typename T>
 inline constexpr bool flat_pair_type = false;
 template<typename T1, typename T2>
 inline constexpr bool flat_pair_type<::cista::pair<T1, T2>> = true;
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail

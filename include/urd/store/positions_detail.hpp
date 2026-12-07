@@ -6,6 +6,7 @@
 #include "urd/cost.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/store/types.hpp"
+
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -29,11 +30,11 @@ class positions
 public:
     using position_type = typename S::position_type;
 
-    [[nodiscard]] const_reference_type operator[](position_type pos) const { return self().begin()[offset(pos)]; }
+    [[nodiscard]] const_reference_type operator[](position_type pos) const { return *std::ranges::next(self().begin(), offset(pos)); }
 
     [[nodiscard]] reference_type operator[](position_type pos)
         requires writable
-    { return self().begin()[offset(pos)]; }
+    { return *std::ranges::next(self().begin(), offset(pos)); }
 
     [[nodiscard]] const_reference_type at(position_type pos) const
     {

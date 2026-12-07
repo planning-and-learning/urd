@@ -5,10 +5,10 @@
 
 // gtl's sharded hash sets (flat, or a node per element), defined. Include it where a Store resolves to one.
 
-#include "urd/repr/values/parallel_hash_set_detail.hpp"
-#include "urd/repr/values/parallel_hash_set_fwd.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/core/gtl_memory.hpp"
+#include "urd/repr/values/parallel_hash_set_detail.hpp"
+#include "urd/repr/values/parallel_hash_set_fwd.hpp"
 #include "urd/traits.hpp"
 
 #include <cstddef>
@@ -18,4 +18,3 @@ template<>
 struct urd::include<"urd/repr/values/parallel_hash_set.hpp">
 {
 };
-

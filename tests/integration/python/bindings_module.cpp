@@ -23,11 +23,11 @@
 #include <nanobind/nanobind.h>
 #include <string_view>
 #include <type_traits>
-#include <utility>
-#include <vector>
 #include <urd/repr/sequences/flat_sequence.hpp>
 #include <urd/repr/sequences/sequence.hpp>
 #include <urd/store.hpp>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -81,9 +81,7 @@ struct urd::data<Term>
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"arity", &data::arity>, urd::field<"objects", &data::objects>, urd::field<"weight", &data::weight>> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::index, &data::arity, &data::objects, &data::weight> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 
     [[nodiscard]] urd::key<Term> key() const noexcept { return urd::key<Term>(index); }
 };
@@ -93,40 +91,17 @@ template<>
 struct urd::builder<Term, Context>
 {
     urd::key<Term> index;
-    int arity = 0;
+    int arity {};
     urd::Store<urd::sequence<int>> objects;
     std::optional<int> weight;
 
     static constexpr auto fields() noexcept
     { return urd::Fields<urd::field<"arity", &builder::arity>, urd::field<"objects", &builder::objects>, urd::field<"weight", &builder::weight>> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
     /// Adds an object (a mutator, bound by bind_builder as its functions() lists it).
     void add_object(int object) { objects.push_back(object); }
 
-    /// Appends its objects to `taken` (a parameter it writes into: Python gets it back).
-    void append_objects_to(std::vector<int>& taken) const { taken.insert(taken.end(), objects.begin(), objects.end()); }
-
-    /// Whether it has objects; those below `at` appended to `low`, the others to `high` (two parameters it writes into).
-    bool split_objects(int at, std::vector<int>& low, std::vector<int>& high) const
-    {
-        for (const auto object : objects)
-        {
-            if (object < at)
-                low.push_back(object);
-            else
-                high.push_back(object);
-        }
-        return !objects.empty();
-    }
-
-    static constexpr auto functions() noexcept
-    {
-        return urd::Functions<urd::function<"add_object", &builder::add_object, urd::arg<"object">>,
-                              urd::function<"append_objects_to", &builder::append_objects_to, urd::arg<"taken">>,
-                              urd::function<"split_objects", &builder::split_objects, urd::arg<"at">, urd::arg<"low">, urd::arg<"high">>> {};
-    }
+    static constexpr auto functions() noexcept { return urd::Functions<urd::function<"add_object", &builder::add_object, urd::arg<"object">>> {}; }
 };
 
 /// The block a term's flags read (flags): it outlives every call.
@@ -156,12 +131,34 @@ public:
     // A bitset_span (urd/python/containers/bitset_span.hpp): two bits over a block that outlives the call, the first set.
     [[nodiscard]] urd::bitset_span<const std::uint64_t> flags() const noexcept { return { &term_flag_block, 2 }; }
 
+    /// Appends its objects to `taken` (a parameter it writes into: Python gets it back).
+    void append_objects_to(std::vector<int>& taken) const
+    {
+        for (const auto object : objects())
+            taken.push_back(object);
+    }
+
+    /// Whether it has objects; those below `at` appended to `low`, the others to `high` (two parameters it writes into).
+    bool split_objects(int at, std::vector<int>& low, std::vector<int>& high) const
+    {
+        for (const auto object : objects())
+        {
+            if (object < at)
+                low.push_back(object);
+            else
+                high.push_back(object);
+        }
+        return !objects().empty();
+    }
+
     static constexpr auto functions() noexcept
     {
         return urd::Functions<urd::function<"is_empty", &view_mixin::is_empty>,
                               urd::function<"has_more_objects_than", &view_mixin::has_more_objects_than, urd::arg<"count">>,
                               urd::function<"arity_plus_one", &view_mixin::arity_plus_one>,
-                              urd::function<"flags", &view_mixin::flags>> {};
+                              urd::function<"flags", &view_mixin::flags>,
+                              urd::function<"append_objects_to", &view_mixin::append_objects_to, urd::arg<"taken">>,
+                              urd::function<"split_objects", &view_mixin::split_objects, urd::arg<"at">, urd::arg<"low">, urd::arg<"high">>> {};
     }
 };
 
@@ -193,9 +190,7 @@ struct urd::data<Point>
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"x", &data::x>, urd::field<"y", &data::y>> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::x, &data::y> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 };
 
 namespace
@@ -268,7 +263,7 @@ NB_MODULE(urd_bindings_test, m)
     [[maybe_unused]] const auto context_class = nb::class_<Context>(m, "Context");
     urd::python::bind_index<Atom>(m);
     urd::python::bind_data<Point>(m);
-    urd::python::bind_record<Term, Context>(m);        // its index, record, builder and interned view
+    urd::python::bind_record<Term, Context>(m);      // its index, record, builder and interned view
     urd::python::bind_data_views<Term, Context>(m);  // its data's borrowed view, and the data's view(context)
     urd::python::bind_view<TermOwnedView>(m);
     m.def("pair_name", [] { return urd::name<Pair<Term, Pair<Atom, Term>>>(); });

@@ -5,12 +5,12 @@
 
 // The least first, for integral priorities: a vector of elements per priority.
 
-#include "urd/repr/queues/bucket_queue_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/less.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
+#include "urd/repr/queues/bucket_queue_detail.hpp"
 #include "urd/repr/queues/queues_fwd.hpp"
 #include "urd/traits.hpp"
 
@@ -112,4 +112,3 @@ template<>
 struct urd::include<"urd/repr/queues/bucket_queue.hpp">
 {
 };
-

@@ -32,8 +32,8 @@
 // with the facts its template arguments give). urd::container_traits, container_costs, container_synopsis and
 // defined_in are derived from them (urd/registry/derived.hpp).
 
-#include "urd/registry/declaration_detail.hpp"
 #include "urd/kinds.hpp"
+#include "urd/registry/declaration_detail.hpp"
 #include "urd/registry/facts.hpp"
 
 #include <algorithm>
@@ -83,4 +83,3 @@ template<typename R>
 inline constexpr auto defined_in = detail::fixed_string("urd/repr/<unnamed>.hpp");
 
 }  // namespace urd
-

@@ -13,7 +13,6 @@
 // Types are written by functions (urd::spelling<T>(), urd::spelling_of_spec<S>()), not by formatting an object: an
 // object whose type names a Store would complete that Store, and writing a request completes nothing.
 
-#include "urd/format_detail.hpp"
 #include "urd/bits.hpp"
 #include "urd/cost.hpp"
 #include "urd/elements/child.hpp"
@@ -22,6 +21,7 @@
 #include "urd/elements/flat_containers.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/elements/view.hpp"
+#include "urd/format_detail.hpp"
 #include "urd/indent.hpp"
 #include "urd/spec.hpp"
 #include "urd/traits.hpp"

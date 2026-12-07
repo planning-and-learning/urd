@@ -9,6 +9,7 @@
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/values/dense_set_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <atomic>
 #include <bit>

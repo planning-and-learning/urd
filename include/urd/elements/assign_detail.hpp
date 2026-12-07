@@ -45,7 +45,7 @@ namespace detail
 struct key_as_it_is
 {
     template<typename K>
-    const K& operator()(const K& key) const noexcept
+    K operator()(const K& key) const noexcept
     { return key; }
 };
 
@@ -172,8 +172,8 @@ consteval std::size_t taking_alternative()
 /// Whether B is one of the shapes write takes apart (a child, a record or a builder, a container of either side); any
 /// other value is written as its operator= takes the source.
 template<typename B>
-concept Shaped = Child<B> || Record<B> || Builder<B> || Key<B> || SequenceStore<B> || StdOptional<B> || pair_value<B> || StdVariant<B>
-                 || FlatSequenceStore<B> || FlatOptional<B> || FlatVariant<B>;
+concept Shaped = Child<B> || Record<B> || Builder<B> || Key<B> || SequenceStore<B> || StdOptional<B> || pair_value<B> || StdVariant<B> || FlatSequenceStore<B>
+                 || FlatOptional<B> || FlatVariant<B>;
 
 /// The fields of B written from those of S, in step (the same names, in the same order).
 template<typename B, typename S, typename Map>
@@ -214,16 +214,14 @@ void write(B& into, K& source, Map& map, writes /*tag*/)
 
 /// A child from a child of the same kind and key read through another context: its key (a builder is its holder's).
 template<Child B, typename S, typename Map>
-    requires Child<std::remove_const_t<S>> && Distinct<B, S>
-             && std::same_as<typename B::kind_type, typename std::remove_const_t<S>::kind_type>
+    requires Child<std::remove_const_t<S>> && Distinct<B, S> && std::same_as<typename B::kind_type, typename std::remove_const_t<S>::kind_type>
              && std::same_as<typename B::key_type, typename std::remove_const_t<S>::key_type>
 void write(B& into, S& source, Map& map, writes /*tag*/)
 { write(into, std::get<typename B::key_type>(source), map, writes {}); }
 
 /// A child from anything else it is assigned: the view of an interned record or an insert's result (its key), a handle.
 template<Child B, typename S, typename Map>
-    requires Distinct<B, S> && (!Key<std::remove_const_t<S>>) && (!Child<std::remove_const_t<S>>)
-             && requires(B& into, S& source) { into = source; }
+    requires Distinct<B, S> && (!Key<std::remove_const_t<S>>) && (!Child<std::remove_const_t<S>>) && requires(B& into, S& source) { into = source; }
 void write(B& into, S& source, Map& /*map*/, writes /*tag*/)
 { into = source; }
 
@@ -347,8 +345,9 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
         write(std::get<I>(into), detail::alternative_at<I>(source), map, writes {});
     };
     [&]<std::size_t... I>(std::index_sequence<I...> /*alternatives*/)
-    { static_cast<void>(((source.index() == I && (at(std::integral_constant<std::size_t, I> {}), true)) || ...)); }(
-        std::make_index_sequence<std::variant_size_v<B>> {});
+    {
+        static_cast<void>(((source.index() == I && (at(std::integral_constant<std::size_t, I> {}), true)) || ...));
+    }(std::make_index_sequence<std::variant_size_v<B>> {});
 }
 
 /// A std::variant from a variant of other alternatives: the alternative the source holds, as one source.
@@ -382,8 +381,9 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
         into = std::move(value);
     };
     [&]<std::size_t... I>(std::index_sequence<I...> /*alternatives*/)
-    { static_cast<void>(((source.index() == I && (at(std::integral_constant<std::size_t, I> {}), true)) || ...)); }(
-        std::make_index_sequence<boost::mp11::mp_size<alternatives_of<B>>::value> {});
+    {
+        static_cast<void>(((source.index() == I && (at(std::integral_constant<std::size_t, I> {}), true)) || ...));
+    }(std::make_index_sequence<boost::mp11::mp_size<alternatives_of<B>>::value> {});
 }
 
 /// Any other value, as its operator= takes the source (a library's own type says what it takes by its operator=).

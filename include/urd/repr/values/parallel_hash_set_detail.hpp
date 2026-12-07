@@ -3,10 +3,11 @@
 
 #pragma once
 
-#include "urd/repr/values/parallel_hash_set_fwd.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/core/gtl_memory.hpp"
+#include "urd/repr/values/parallel_hash_set_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <cstddef>
 #include <gtl/phmap.hpp>
 

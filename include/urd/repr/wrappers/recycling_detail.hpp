@@ -3,14 +3,15 @@
 
 #pragma once
 
-#include "urd/repr/wrappers/recycling_fwd.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/core/std_memory.hpp"
 #include "urd/repr/maps/std_map.hpp"
 #include "urd/repr/values/std_set.hpp"
+#include "urd/repr/wrappers/recycling_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <concepts>
 #include <cstddef>
@@ -23,9 +24,7 @@
 #include <utility>
 #include <vector>
 
-namespace urd::repr
-{
-namespace detail
+namespace urd::repr::detail
 {
 
 /// What a recycling map and set share: Container (a std map or set, whose nodes can be taken out and put back), the
@@ -134,12 +133,9 @@ protected:
     [[nodiscard]] const Container& container() const noexcept { return *this; }
 };
 
-}  // namespace detail
-}  // namespace urd::repr
+}  // namespace urd::repr::detail
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 /// The kept nodes: the table of them, each node, and what its value still owns.
@@ -158,8 +154,7 @@ std::size_t kept_bytes(const Free& free)
     return result;
 }
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
 namespace urd::detail
 {

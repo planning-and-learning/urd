@@ -9,6 +9,7 @@
 #include "urd/repr/containers/bitset_span.hpp"
 #include "urd/repr/sequences/rows_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <cassert>
 #include <compare>

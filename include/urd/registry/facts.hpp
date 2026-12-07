@@ -7,8 +7,8 @@
 // states, and what its data is (urd/type_traits_of.hpp), its elements, order, values and rows. Type traits and roles
 // are open, as categories are: each is a struct with its words.
 
-#include "urd/registry/facts_detail.hpp"
 #include "urd/property_set.hpp"
+#include "urd/registry/facts_detail.hpp"
 #include "urd/traits.hpp"
 
 #include <algorithm>
@@ -81,4 +81,3 @@ struct row_element
 using roles = boost::mp11::mp_list<role::element, role::order, role::rows, role::mapped, role::row, role::row_element>;
 
 }  // namespace urd
-

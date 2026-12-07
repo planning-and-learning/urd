@@ -32,7 +32,11 @@ namespace detail
 /// value itself): without boost/container_hash/hash.hpp, which brings <complex>, <sstream>, Boost.Describe and the
 /// hashes of every standard type into each includer.
 [[nodiscard]] inline std::size_t mix_hash(std::size_t seed, std::size_t hash) noexcept
-{ return boost::hash_detail::hash_mix(seed + 0x9e3779b9 + hash); }
+{
+    // boost::hash_combine's offset: the fractional bits of the golden ratio.
+    constexpr auto golden_ratio_bits = std::size_t { 0x9e3779b9 };
+    return boost::hash_detail::hash_mix(seed + golden_ratio_bits + hash);
+}
 
 /// The hash of what identifies a type (urd::identity): of one member, that member's own hash, so that a type
 /// wrapping one value (urd::index) hashes as the value does, without mixing it into a seed; of several, the tuple's.

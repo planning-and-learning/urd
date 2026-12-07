@@ -11,6 +11,7 @@
 #include "urd/repr/pools/pools_fwd.hpp"
 #include "urd/repr/wrappers/multi_index_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <cassert>
 #include <concepts>
@@ -23,9 +24,7 @@
 #include <utility>
 #include <vector>
 
-namespace urd::repr
-{
-namespace detail
+namespace urd::repr::detail
 {
 
 template<typename R>
@@ -54,8 +53,7 @@ struct multi_index_row_builder_of<R>
     using type = typename R::row_builder_type;
 };
 
-}  // namespace detail
-}  // namespace urd::repr
+}  // namespace urd::repr::detail
 
 namespace urd::detail
 {

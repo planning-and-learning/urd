@@ -4,6 +4,7 @@
 #pragma once
 
 #include "urd/store/types.hpp"
+
 #include <cassert>
 #include <cstddef>
 

@@ -3,8 +3,6 @@
 
 #pragma once
 
-#include "urd/repr/values/indexed_detail.hpp"
-#include "urd/repr/values/indexed_fwd.hpp"
 #include "urd/access.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/hash.hpp"
@@ -19,6 +17,8 @@
 #include "urd/repr/containers/spin_mutex.hpp"
 #include "urd/repr/core/gtl_memory.hpp"
 #include "urd/repr/core/gtl_spin_lock.hpp"
+#include "urd/repr/values/indexed_detail.hpp"
+#include "urd/repr/values/indexed_fwd.hpp"
 #include "urd/traits.hpp"
 
 #include <algorithm>
@@ -596,4 +596,3 @@ struct include<"urd/repr/values/indexed.hpp">
 };
 
 }  // namespace urd
-

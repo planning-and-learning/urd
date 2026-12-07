@@ -7,9 +7,9 @@
 // the innermost container (a pool of data<T> handing out key<T>); a family of stores (one per record type) first
 // selects the store of the key's kind. One fold for any number of parts and any store: an index, key<T>, is its
 // store's own lookup. A context's operator[](key) folds through here.
-#include "urd/elements/keyed_detail.hpp"
 #include "urd/elements/data.hpp"
 #include "urd/elements/index.hpp"
+#include "urd/elements/keyed_detail.hpp"
 
 #include <boost/mp11.hpp>
 #include <concepts>

@@ -4,8 +4,8 @@
 #pragma once
 
 #include "urd/elements/flat_containers.hpp"
-#include "urd/repr/sequences/flat_sequence_fwd.hpp"
 #include "urd/registry/declaration.hpp"
+#include "urd/repr/sequences/flat_sequence_fwd.hpp"
 #include "urd/store_detail.hpp"
 #include "urd/traits.hpp"
 

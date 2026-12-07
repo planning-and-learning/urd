@@ -8,9 +8,9 @@
 // per key of its range, or slot of its capacity: words_per, urd/registry/declaration.hpp), which the benchmarks judge
 // against what is allocated (benchmarks/tools/record.py). Its declared words are urd/cost.hpp's.
 
-#include "urd/memory_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/handle.hpp"
+#include "urd/memory_detail.hpp"
 
 #include <bit>
 #include <cstddef>

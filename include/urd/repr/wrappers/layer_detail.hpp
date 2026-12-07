@@ -9,6 +9,7 @@
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/wrappers/layered_fwd.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <cassert>
 #include <concepts>
@@ -24,9 +25,7 @@
 #include <variant>
 #include <vector>
 
-namespace urd::repr
-{
-namespace detail
+namespace urd::repr::detail
 {
 /// Whether a pool V was built with a bit width an Arg gives (width()).
 template<typename V, typename Arg>
@@ -39,8 +38,7 @@ template<typename V, typename Arg>
 concept BuiltWithColumnWidths = requires(const V& value, const Arg& arg) {
     { value.column_widths() == arg } -> std::convertible_to<bool>;
 };
-}  // namespace detail
-}  // namespace urd::repr
+}  // namespace urd::repr::detail
 
 namespace urd::detail
 {

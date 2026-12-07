@@ -3,8 +3,6 @@
 
 #pragma once
 
-#include "urd/store/store_facts.hpp"
-#include "urd/store_detail.hpp"
 #include "urd/config.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/handle.hpp"
@@ -43,8 +41,10 @@
 #include "urd/store/shape.hpp"
 #include "urd/store/sizing.hpp"
 #include "urd/store/slots.hpp"
+#include "urd/store/store_facts.hpp"
 #include "urd/store/types.hpp"
 #include "urd/store/values_by_key.hpp"
+#include "urd/store_detail.hpp"
 #include "urd/traits.hpp"
 
 #include <algorithm>
@@ -203,9 +203,11 @@ public:
     }
 
     /// An ordered Store built with an instance of its order (order_by<C>'s C: a comparator that holds state, such as the
-    /// context it reads its elements through), as std::set(compare); its representation keeps the instance.
+    /// context it reads its elements through), as std::set(compare); its representation keeps the instance. Only a Store
+    /// that states order_by<C> has it: the flag is checked first, so another Store's copy never looks at urd::Less of its
+    /// elements (which for a child of a record whose builder holds this Store would ask for that builder again).
     explicit Store(const typename S::order_type& order)
-        requires(!std::is_void_v<typename S::order_type>) && std::constructible_from<R, const typename S::order_type&>
+        requires(S::urd_properties.has(comparison::given)) && std::constructible_from<R, const typename S::order_type&>
         : m_representation(order)
     {
     }

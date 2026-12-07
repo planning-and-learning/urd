@@ -3,14 +3,14 @@
 
 #pragma once
 
-#include "urd/repr/records/records_detail.hpp"
-#include "urd/repr/records/records_fwd.hpp"
 #include "urd/access.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/elements/prehashed.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
+#include "urd/repr/records/records_detail.hpp"
+#include "urd/repr/records/records_fwd.hpp"
 #include "urd/repr/values/indexed.hpp"
 #include "urd/traits.hpp"
 
@@ -44,4 +44,3 @@ template<>
 struct urd::include<"urd/repr/records/records.hpp">
 {
 };
-

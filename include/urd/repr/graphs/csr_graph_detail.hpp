@@ -9,6 +9,7 @@
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/graphs/edge_values.hpp"
 #include "urd/repr/graphs/graphs_fwd.hpp"
+
 #include <algorithm>
 #include <cstddef>
 #include <iterator>

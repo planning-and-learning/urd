@@ -5,4 +5,3 @@
 
 #include "urd/store/inverse_detail.hpp"
 #include "urd/store/types.hpp"
-

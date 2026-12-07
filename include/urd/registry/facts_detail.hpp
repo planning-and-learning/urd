@@ -5,6 +5,7 @@
 
 #include "urd/property_set.hpp"
 #include "urd/traits.hpp"
+
 #include <algorithm>
 #include <array>
 #include <boost/mp11.hpp>

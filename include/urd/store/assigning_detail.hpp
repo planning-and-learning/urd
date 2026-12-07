@@ -5,6 +5,7 @@
 
 #include "urd/config.hpp"
 #include "urd/store/types.hpp"
+
 #include <cassert>
 #include <concepts>
 #include <cstddef>

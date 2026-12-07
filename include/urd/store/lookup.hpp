@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include "urd/store/lookup_detail.hpp"
 #include "urd/cost.hpp"
+#include "urd/store/lookup_detail.hpp"
 #include "urd/store/types.hpp"
 
 #include <concepts>
@@ -12,4 +12,3 @@
 #include <ranges>
 #include <type_traits>
 #include <utility>
-

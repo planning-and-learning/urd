@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include "urd/repr/pools/tree_vector_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/data.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/pools/pools.hpp"
 #include "urd/repr/pools/pools_fwd.hpp"
+#include "urd/repr/pools/tree_vector_detail.hpp"
 #include "urd/repr/values/indexed.hpp"
 #include "urd/traits.hpp"
 
@@ -109,9 +109,7 @@ struct urd::data<urd::repr::TreeHandle>
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"root", &data::root>, urd::field<"size", &data::size>> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
-
-    static constexpr auto cista_members() noexcept { return urd::Members<&data::root, &data::size> {}; }
+    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
 };
 
 namespace urd::repr
@@ -427,4 +425,3 @@ struct include<"urd/repr/pools/tree_vector.hpp">
 };
 
 }  // namespace urd
-

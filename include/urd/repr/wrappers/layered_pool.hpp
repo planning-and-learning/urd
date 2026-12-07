@@ -5,7 +5,6 @@
 
 // A pool over a parent pool: its own rows, numbered after the parent's.
 
-#include "urd/repr/wrappers/layered_pool_detail.hpp"
 #include "urd/access.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/index.hpp"
@@ -16,6 +15,7 @@
 #include "urd/repr/records/records_fwd.hpp"
 #include "urd/repr/slots/slots_fwd.hpp"
 #include "urd/repr/wrappers/layered_fwd.hpp"
+#include "urd/repr/wrappers/layered_pool_detail.hpp"
 #include "urd/traits.hpp"
 
 #include <algorithm>
@@ -376,4 +376,3 @@ struct include<"urd/repr/wrappers/layered_pool.hpp">
 };
 
 }  // namespace urd
-

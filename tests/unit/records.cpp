@@ -7,12 +7,12 @@
 // (urd::built_child) is cleared, interned, packed, formatted and taken with the builder that holds it.
 #include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
-#include "urd/elements/pack.hpp"
 #include "urd/elements/clone.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/flat_containers.hpp"
 #include "urd/elements/hash.hpp"
+#include "urd/elements/pack.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/format.hpp"
 #include "urd/repr/sequences/flat_sequence.hpp"
@@ -26,11 +26,10 @@
 #include <gtest/gtest.h>
 #include <string>
 #include <string_view>
+#include <urd/repr/sequences/sequence.hpp>
 #include <utility>
 #include <variant>
 #include <vector>
-#include <urd/repr/sequences/sequence.hpp>
-#include <urd/store.hpp>
 
 // The forms a child of a stored record takes in these tests: its key and a builder of its own.
 
@@ -48,6 +47,7 @@ struct Bough
     using storage = urd::interned;
 };
 struct Grid;
+
 struct Cell
 {
     using storage = urd::interned;
@@ -68,9 +68,21 @@ struct urd::data<Twig>
     urd::key<Twig> index;
     int weight = 0;
 
+    data() = default;
+
+    explicit data(int weight_) : index(), weight(weight_) {}
+
+    data(const data& other) = delete;
+    data& operator=(const data& other) = delete;
+    data(data&& other) = default;
+    data& operator=(data&& other) = default;
+    ~data() = default;
+
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &data::weight>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+
+    [[nodiscard]] urd::key<Twig> key() const noexcept { return urd::key<Twig>(index); }
 };
 
 template<>
@@ -79,9 +91,21 @@ struct urd::data<Cell>
     urd::key<Grid, Cell> index;
     int value = 0;
 
+    data() = default;
+
+    explicit data(int value_) : index(), value(value_) {}
+
+    data(const data& other) = delete;
+    data& operator=(const data& other) = delete;
+    data(data&& other) = default;
+    data& operator=(data&& other) = default;
+    ~data() = default;
+
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"value", &data::value>> {}; }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+
+    [[nodiscard]] urd::key<Grid, Cell> key() const noexcept { return index; }
 };
 
 template<>
@@ -94,6 +118,16 @@ struct urd::data<Bough>
     int depth = 0;
 
     data() = default;
+
+    data(urd::index<Twig> tip_, urd::Store<urd::sequence<urd::index<Twig>>, urd::flat> twigs_, urd::index<Twig> spare_, int depth_) :
+        index(),
+        tip(tip_),
+        twigs(std::move(twigs_)),
+        spare(spare_),
+        depth(depth_)
+    {
+    }
+
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
     data(data&& other) = default;
@@ -109,13 +143,15 @@ struct urd::data<Bough>
     }
 
     static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+
+    [[nodiscard]] urd::key<Bough> key() const noexcept { return urd::key<Bough>(index); }
 };
 
 template<>
 struct urd::builder<Twig, Trees>
 {
     urd::key<Twig> index;
-    int weight = 0;
+    int weight {};
 
     static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>> {}; }
 };
@@ -127,7 +163,7 @@ struct urd::builder<Bough, Trees>
     urd::child<Twig, Trees> tip;
     urd::Store<urd::sequence<urd::child<Twig, Trees>>> twigs;
     urd::child<Twig, Trees> spare;
-    int depth = 0;
+    int depth {};
 
     static constexpr auto fields() noexcept
     {
@@ -145,7 +181,33 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] auto get_weight() const { return self().template member<&urd::record_of<V>::weight>(); }
+    [[nodiscard]] decltype(auto) weight() const noexcept { return self().template member<&urd::record_of<V>::weight>(); }
+};
+
+template<typename V>
+struct urd::view_mixin<Cell, V>
+{
+private:
+    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+
+public:
+    [[nodiscard]] decltype(auto) value() const noexcept { return self().template member<&urd::record_of<V>::value>(); }
+};
+
+template<typename V>
+struct urd::view_mixin<Bough, V>
+{
+private:
+    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+
+public:
+    [[nodiscard]] decltype(auto) tip() const noexcept { return self().template member<&urd::record_of<V>::tip>(); }
+
+    [[nodiscard]] decltype(auto) twigs() const noexcept { return self().template member<&urd::record_of<V>::twigs>(); }
+
+    [[nodiscard]] decltype(auto) spare() const noexcept { return self().template member<&urd::record_of<V>::spare>(); }
+
+    [[nodiscard]] decltype(auto) depth() const noexcept { return self().template member<&urd::record_of<V>::depth>(); }
 };
 
 namespace

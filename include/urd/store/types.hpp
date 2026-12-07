@@ -3,11 +3,11 @@
 
 #pragma once
 
-#include "urd/store/types_detail.hpp"
 #include "urd/cost.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/kinds.hpp"
 #include "urd/repr/core/numbered.hpp"
+#include "urd/store/types_detail.hpp"
 #include "urd/traits.hpp"
 #include "urd/type_traits_of.hpp"
 
@@ -20,4 +20,3 @@
 #include <ranges>
 #include <type_traits>
 #include <utility>
-

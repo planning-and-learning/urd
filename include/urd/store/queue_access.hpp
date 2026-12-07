@@ -3,11 +3,10 @@
 
 #pragma once
 
-#include "urd/store/queue_access_detail.hpp"
 #include "urd/config.hpp"
 #include "urd/cost.hpp"
+#include "urd/store/queue_access_detail.hpp"
 #include "urd/store/types.hpp"
 
 #include <concepts>
 #include <utility>
-

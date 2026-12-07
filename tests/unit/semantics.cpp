@@ -477,7 +477,9 @@ TEST(Predicates, ForeignContainersCompareAndHashByTheirValues)
         EXPECT_NE(urd::Hash<T> {}(lhs), urd::Hash<T> {}(rhs));
     };
     ordered(urd::flat_string("ab"), urd::flat_string("ab"), urd::flat_string("ac"));
-    ordered(urd::Store<urd::sequence<int>, urd::flat> { 1, 2 }, urd::Store<urd::sequence<int>, urd::flat> { 1, 2 }, urd::Store<urd::sequence<int>, urd::flat> { 1, 3 });
+    ordered(urd::Store<urd::sequence<int>, urd::flat> { 1, 2 },
+            urd::Store<urd::sequence<int>, urd::flat> { 1, 2 },
+            urd::Store<urd::sequence<int>, urd::flat> { 1, 3 });
     ordered(urd::flat_optional<int> { 7 }, urd::flat_optional<int> { 7 }, urd::flat_optional<int> { 8 });
     ordered(Segmented { 1, 2 }, Segmented { 1, 2 }, Segmented { 1, 3 });
     ordered(SortedSet { 1, 2 }, SortedSet { 1, 2 }, SortedSet { 1, 3 });

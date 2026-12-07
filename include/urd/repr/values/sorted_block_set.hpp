@@ -11,13 +11,13 @@
 // an iterator is random-access, reaching a position in O(log n) through the tree. Blocks emptied or left by clear()
 // are kept for the next elements (retains).
 
-#include "urd/repr/values/sorted_block_set_detail.hpp"
-#include "urd/repr/values/sorted_block_set_fwd.hpp"
 #include "urd/elements/equal_to.hpp"
 #include "urd/elements/hash.hpp"
 #include "urd/elements/less.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
+#include "urd/repr/values/sorted_block_set_detail.hpp"
+#include "urd/repr/values/sorted_block_set_fwd.hpp"
 #include "urd/traits.hpp"
 
 #include <algorithm>

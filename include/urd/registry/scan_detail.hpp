@@ -4,6 +4,7 @@
 #pragma once
 
 #include "urd/registry/table.hpp"
+
 #include <cstddef>
 
 namespace urd::detail

@@ -8,10 +8,10 @@
 // (graph_parts). Each member forwards to one member of the container (rules
 // F1, F6).
 
-#include "urd/graph_types.hpp"
-#include "urd/store/graph_detail.hpp"
 #include "urd/config.hpp"
 #include "urd/cost.hpp"
+#include "urd/graph_types.hpp"
+#include "urd/store/graph_detail.hpp"
 #include "urd/store/types.hpp"
 
 #include <concepts>
@@ -19,4 +19,3 @@
 #include <optional>
 #include <type_traits>
 #include <utility>
-

@@ -3,12 +3,12 @@
 
 #pragma once
 
-#include "urd/elements/view_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/data.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/elements/keyed.hpp"
 #include "urd/elements/less.hpp"
+#include "urd/elements/view_detail.hpp"
 #include "urd/memory.hpp"
 
 #include <algorithm>
@@ -406,7 +406,6 @@ struct resolver
     { return urd::resolve(std::forward<M>(member), *context); }
 };
 
-
 /// A transformed range is a value range where the range it reads is one (or is a view: a span, a decoded row, iota):
 /// Hash, EqualTo and Less follow from its elements.
 template<typename R, typename F>
@@ -698,9 +697,9 @@ template<typename T>
 concept DeclaresViewMixin = !std::is_base_of_v<detail::no_view_mixin, view_mixin<T, detail::any_view>>;
 
 /// Whether data<T> is a plain value: a record (a kind of no record, a builder only, is none), with no index (no Store
-/// holds it), no child in its fields, and no view mixin of its own (a column's label and type, a pool's handle). Nothing in it is built or read through a context: it is held in a builder
-/// and read through a view as it is (urd::resolution), with no builder and no view of its own. A
-/// value that is read through its context (a state's storage, its pool's handle in it) declares a mixin.
+/// holds it), no child in its fields, and no view mixin of its own (a column's label and type, a pool's handle). Nothing in it is built or read through a
+/// context: it is held in a builder and read through a view as it is (urd::resolution), with no builder and no view of its own. A value that is read through
+/// its context (a state's storage, its pool's handle in it) declares a mixin.
 template<typename T>
 concept PlainValue = RecordFields<T> && !SelfIndexed<T> && !detail::record_holds_child<T>() && !DeclaresViewMixin<T>;
 

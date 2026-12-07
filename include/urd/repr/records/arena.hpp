@@ -5,7 +5,6 @@
 
 // The arena interner: records serialized by cista into a byte arena, interned by an indexed set over them.
 
-#include "urd/repr/records/arena_detail.hpp"
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/memory.hpp"
@@ -13,6 +12,7 @@
 #include "urd/repr/containers/byte_arena.hpp"
 #include "urd/repr/containers/segmented_vector.hpp"
 #include "urd/repr/core/position_iterator.hpp"
+#include "urd/repr/records/arena_detail.hpp"
 #include "urd/repr/records/records.hpp"
 #include "urd/repr/records/records_fwd.hpp"
 #include "urd/traits.hpp"
@@ -122,4 +122,3 @@ struct include<"urd/repr/records/arena.hpp">
 };
 
 }  // namespace urd
-

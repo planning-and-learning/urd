@@ -3,13 +3,13 @@
 
 #pragma once
 
-#include "urd/elements/hash_detail.hpp"
 #include "urd/elements/concepts.hpp"
+#include "urd/elements/hash_detail.hpp"
 
 #include <bit>
 #include <boost/container_hash/detail/hash_range.hpp>
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <ranges>
@@ -41,9 +41,7 @@ struct Hash;
 /// Mixes the hash of `value` into `seed`.
 template<Hashable T>
 inline void hash_combine(hash_t& seed, const T& value)
-{
-    seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(Hash<std::remove_cvref_t<T>> {}(value)));
-}
+{ seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(Hash<std::remove_cvref_t<T>> {}(value))); }
 
 /// The hash of a range's elements, in order, each mixed in (hash_combine): alike for every range of the same values,
 /// whatever holds them (contiguous, segmented, decoded).

@@ -5,8 +5,8 @@
 #define URD_REPR_CONTAINERS_SEGMENTED_VECTOR_HPP_
 
 #include "urd/memory.hpp"
-#include "urd/repr/containers/segmented_vector_detail.hpp"
 #include "urd/repr/containers/segment_sizes.hpp"
+#include "urd/repr/containers/segmented_vector_detail.hpp"
 #include "urd/repr/core/position_iterator.hpp"
 #include "urd/repr/sequences/segmented_fwd.hpp"
 

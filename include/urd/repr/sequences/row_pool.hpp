@@ -5,11 +5,11 @@
 
 // Rows that keep their storage for reuse: a vector of row Stores whose erased rows wait to be refilled.
 
-#include "urd/repr/sequences/row_pool_detail.hpp"
 #include "urd/elements/requirements.hpp"
 #include "urd/memory.hpp"
 #include "urd/registry/declaration.hpp"
 #include "urd/repr/containers/bitset_span.hpp"
+#include "urd/repr/sequences/row_pool_detail.hpp"
 #include "urd/repr/sequences/rows_fwd.hpp"
 #include "urd/traits.hpp"
 
@@ -181,4 +181,3 @@ template<>
 struct urd::include<"urd/repr/sequences/row_pool.hpp">
 {
 };
-

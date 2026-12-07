@@ -10,13 +10,12 @@
 #include "urd/repr/core/std_memory.hpp"
 #include "urd/traits.hpp"
 #include "urd/type_traits_of.hpp"
+
 #include <functional>
 #include <map>
 #include <unordered_map>
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 struct map_decl
@@ -46,12 +45,9 @@ struct declaration_of<std::map<K, V, C, A>>
     static constexpr property_set roles = roles_of<urd::map<K, V>, C>();
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 struct multimap_decl
@@ -81,12 +77,9 @@ struct declaration_of<std::multimap<K, V, C, A>>
     static constexpr property_set roles = roles_of<urd::map<K, V>, C>();
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 struct unordered_map_decl
@@ -114,12 +107,9 @@ struct declaration_of<std::unordered_map<K, V, H, E, A>>
     static constexpr property_set roles = roles_of<urd::map<K, V>>();
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
-namespace urd
-{
-namespace detail
+namespace urd::detail
 {
 
 struct unordered_multimap_decl
@@ -147,8 +137,7 @@ struct declaration_of<std::unordered_multimap<K, V, H, E, A>>
     static constexpr property_set roles = roles_of<urd::map<K, V>>();
 };
 
-}  // namespace detail
-}  // namespace urd
+}  // namespace urd::detail
 
 namespace urd::detail
 {

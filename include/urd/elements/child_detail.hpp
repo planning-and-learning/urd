@@ -13,18 +13,18 @@
 
 #include <boost/mp11/algorithm.hpp>
 #include <boost/mp11/bind.hpp>
-#include <concepts>
-#include <cstddef>
-#include <utility>
-#include <variant>
 #include <boost/mp11/list.hpp>
 #include <compare>
+#include <concepts>
+#include <cstddef>
 #include <iterator>
 #include <memory>
 #include <optional>
 #include <ranges>
 #include <stdexcept>
 #include <type_traits>
+#include <utility>
+#include <variant>
 
 namespace urd
 {
@@ -138,11 +138,11 @@ struct reading_traits<child_view<T, C, K>>
 
 /// The key readings Rs name their kind by: the first one's that names one, else the kind's.
 template<typename... Rs>
-using reading_key_t = boost::mp11::mp_eval_if_c<
-    boost::mp11::mp_empty<boost::mp11::mp_remove<boost::mp11::mp_list<typename reading_traits<Rs>::key...>, void>>::value,
-    key_t<typename reading_traits<boost::mp11::mp_front<boost::mp11::mp_list<Rs...>>>::kind>,
-    boost::mp11::mp_front,
-    boost::mp11::mp_remove<boost::mp11::mp_list<typename reading_traits<Rs>::key...>, void>>;
+using reading_key_t =
+    boost::mp11::mp_eval_if_c<boost::mp11::mp_empty<boost::mp11::mp_remove<boost::mp11::mp_list<typename reading_traits<Rs>::key...>, void>>::value,
+                              key_t<typename reading_traits<boost::mp11::mp_front<boost::mp11::mp_list<Rs...>>>::kind>,
+                              boost::mp11::mp_front,
+                              boost::mp11::mp_remove<boost::mp11::mp_list<typename reading_traits<Rs>::key...>, void>>;
 
 /// The type that unifies what the forms of a child give for one of their members (Rs, one per form): their type where
 /// all give the same; the child view of the kind where all read elements of one kind through one context; an optional of the unified
@@ -326,12 +326,9 @@ struct child_resolution<basic_child<U, C, K>, std::variant<Fs...>> : variant_res
 
     template<typename P>
     static auto of(const basic_child<U, C, K>& member, const P& context)
-    {
-        return child_view<U, C, K>(Base::of(member, context));
-    }
+    { return child_view<U, C, K>(Base::of(member, context)); }
 
-    static basic_child<U, C, K> stored(const child_view<U, C, K>& readout)
-    { return Base::stored(readout.form()); }
+    static basic_child<U, C, K> stored(const child_view<U, C, K>& readout) { return Base::stored(readout.form()); }
 };
 
 /// Whether a view reads a builder; whether it is an interned view (index_view): the form of a reading that has a key.
