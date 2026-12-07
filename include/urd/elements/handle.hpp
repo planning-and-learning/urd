@@ -9,6 +9,7 @@
 #include "urd/elements/handle_decl.hpp"
 #include "urd/elements/handle_detail.hpp"
 #include "urd/elements/hash.hpp"
+#include "urd/elements/out_of_line.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -64,6 +65,54 @@ template<typename R>
 struct Hash<handle<R>>
 {
     hash_t operator()(const handle<R>& held) const { return Hash<R> {}(*held); }
+};
+
+namespace detail
+{
+/// How a handle of builder B kept out of line (urd::out_of_line) is compared and hashed: by members declared here, defined
+/// in urd/out_of_line_impl.hpp and instantiated with B's kinds (urd/out_of_line_instantiations.hpp), where B is compared
+/// (hashed) at all. Whether it is, is read when a handle of it is compared, not in the handle's own constraint: a record
+/// may hold handles of its own kind, whose comparability would then depend on itself.
+template<typename B, bool = EqualityComparableByEqualTo<B>>
+struct handle_equality
+{
+};
+
+template<typename B>
+struct handle_equality<B, true>
+{
+    static bool equal(const handle<B>& lhs, const handle<B>& rhs);
+};
+
+template<typename B, bool = Hashable<B>>
+struct handle_hash
+{
+};
+
+template<typename B>
+struct handle_hash<B, true>
+{
+    static hash_t hashed(const handle<B>& held);
+};
+}  // namespace detail
+
+/// A builder of a kind its context's library compares out of line (urd::out_of_line<C>), held by its handle: compared
+/// and hashed as above, by the members of detail::handle_equality and detail::handle_hash, which only the sources that
+/// instantiate them define (urd/out_of_line_instantiations.hpp).
+template<typename T, typename C>
+    requires OutOfLine<T, C>
+struct EqualTo<handle<builder<T, C>>>
+{
+    // Unconstrained, as above.
+    bool operator()(const handle<builder<T, C>>& lhs, const handle<builder<T, C>>& rhs) const
+    { return detail::handle_equality<builder<T, C>>::equal(lhs, rhs); }
+};
+
+template<typename T, typename C>
+    requires OutOfLine<T, C>
+struct Hash<handle<builder<T, C>>>
+{
+    hash_t operator()(const handle<builder<T, C>>& held) const { return detail::handle_hash<builder<T, C>>::hashed(held); }
 };
 
 template<HasFields T>

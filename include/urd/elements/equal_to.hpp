@@ -94,17 +94,10 @@ struct EqualTo<V<Ts...>>
     {
         if (lhs.index() != rhs.index())
             return false;
-        return lhs.index() >= sizeof...(Ts)
-               || visit(
-                   []<typename L, typename R>(const L& l, const R& r)
-                   {
-                       if constexpr (std::is_same_v<L, R>)
-                           return EqualTo<L> {}(l, r);
-                       else
-                           return false;
-                   },
-                   lhs,
-                   rhs);
+        // Over the one index both hold (std's get or cista's, found by argument-dependent lookup): a visit of both
+        // variants instantiates a dispatch table of every pair of alternatives, of which only those of one index meet.
+        return lhs.index() >= sizeof...(Ts) || [&]<std::size_t... I>(std::index_sequence<I...> /*alternatives*/)
+        { return ((lhs.index() == I && EqualTo<Ts> {}(get<I>(lhs), get<I>(rhs))) || ...); }(std::index_sequence_for<Ts...> {});
     }
 };
 

@@ -10,12 +10,14 @@
 #include "urd/elements/data.hpp"
 #include "urd/elements/flat_containers.hpp"
 #include "urd/elements/index.hpp"
+#include "urd/elements/out_of_line.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/indent.hpp"
 #include "urd/spec.hpp"
 #include "urd/traits.hpp"
 
 #include <array>
+#include <boost/mp11.hpp>
 #include <concepts>
 #include <cstddef>
 #include <cstdlib>
@@ -81,6 +83,55 @@ std::string field_written(const V& value)
 namespace urd::detail
 {
 
+/// Whether field_written writes a V, branch by branch as it does: an optional's value, each of a variant's alternatives,
+/// a string, what a handle holds, a range's elements, and anything else where fmt has a formatter for it (a builder kept
+/// out of line has one, whose writing decides for its own fields).
+template<typename V>
+consteval bool field_writable();
+
+template<typename V>
+consteval bool alternatives_writable()
+{
+    if constexpr (DerivedFromStdVariant<V> && !std_variant_type<V>)
+        return alternatives_writable<typename V::variant_type>();
+    else
+        return []<template<typename...> typename U, typename... Ts>(std::type_identity<U<Ts...>> /*variant*/)
+        { return (field_writable<Ts>() && ...); }(std::type_identity<V> {});
+}
+
+template<typename V>
+consteval bool field_writable()
+{
+    if constexpr (optional_value<V>)
+        return field_writable<optional_value_t<V>>();
+    else if constexpr (variant_value<V>)
+        return alternatives_writable<V>();
+    else if constexpr (std::convertible_to<const V&, std::string_view>)
+        return true;
+    else if constexpr (Handle<V>)
+        return field_writable<std::remove_cvref_t<decltype(*std::declval<const V&>())>>();
+    else if constexpr (std::ranges::input_range<const V>)
+        return field_writable<std::remove_cvref_t<std::ranges::range_reference_t<const V>>>();
+    else
+        return fmt::is_formattable<V>::value;
+}
+
+/// Whether every field of a value with fields V is writable (field_writable), as V holds it.
+template<typename V>
+consteval bool fields_writable()
+{
+    return []<typename... Fs>(Fields<Fs...> /*fields*/)
+    { return (field_writable<std::remove_cvref_t<decltype(std::declval<const V&>().*Fs::member)>>() && ...); }(V::fields());
+}
+
+/// Whether every field of a view V is writable (field_writable), as the view reads it.
+template<typename V>
+consteval bool view_fields_writable()
+{
+    return []<typename... Fs>(Fields<Fs...> /*fields*/)
+    { return (field_writable<std::remove_cvref_t<decltype(std::declval<const V&>().template member<Fs::member>())>>() && ...); }(record_of<V>::fields());
+}
+
 /// The tag a value with fields is named after: T for a record data<T> or a builder builder<T, C>, the value itself otherwise.
 template<typename V>
 struct named
@@ -110,6 +161,18 @@ struct view_formatter
             context.out(),
             "{}",
             record_written<typename V::value_type, record_of<V>>([&]<typename F>() -> decltype(auto) { return view.template member<F::member>(); }));
+    }
+};
+
+/// A value with fields V (a record, a builder) written as its fields (record_written), under the name of its tag.
+template<typename V>
+struct fields_formatter
+{
+    constexpr auto parse(fmt::format_parse_context& context) { return context.begin(); }
+
+    auto format(const V& value, fmt::format_context& context) const
+    {
+        return fmt::format_to(context.out(), "{}", record_written<named_t<V>, V>([&]<typename F>() -> decltype(auto) { return value.*F::member; }));
     }
 };
 }  // namespace urd::detail

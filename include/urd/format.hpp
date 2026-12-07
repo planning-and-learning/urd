@@ -20,6 +20,7 @@
 #include "urd/elements/data.hpp"
 #include "urd/elements/flat_containers.hpp"
 #include "urd/elements/index.hpp"
+#include "urd/elements/out_of_line.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/format_detail.hpp"
 #include "urd/indent.hpp"
@@ -174,16 +175,48 @@ std::string record_written(Read read)
 /// library that writes such a value otherwise specializes this for it.
 template<typename V>
     requires urd::HasFields<V>
-struct fmt::formatter<V>
+struct fmt::formatter<V> : urd::detail::fields_formatter<V>
+{
+};
+
+namespace urd::detail
+{
+/// How a builder B of a kind kept out of line (urd::out_of_line), and a view V of one, are written: by members declared
+/// here, defined in urd/out_of_line_impl.hpp and instantiated with the kinds (urd/out_of_line_instantiations.hpp).
+template<typename B>
+struct builder_writing
+{
+    static fmt::format_context::iterator format(const B& value, fmt::format_context& context);
+};
+
+template<typename V>
+struct view_writing
+{
+    static fmt::format_context::iterator format(const V& view, fmt::format_context& context);
+};
+}  // namespace urd::detail
+
+/// A builder of a kind its context's library writes out of line (urd::out_of_line<C>), and a view of one: written as
+/// above, by the members of urd::detail::builder_writing and view_writing, which only the sources that instantiate them
+/// define (urd/out_of_line_instantiations.hpp).
+template<typename T, typename C>
+    requires urd::OutOfLine<T, C>
+struct fmt::formatter<urd::builder<T, C>>
 {
     constexpr auto parse(fmt::format_parse_context& context) { return context.begin(); }
 
-    auto format(const V& value, fmt::format_context& context) const
-    {
-        return fmt::format_to(context.out(),
-                              "{}",
-                              urd::record_written<urd::detail::named_t<V>, V>([&]<typename F>() -> decltype(auto) { return value.*F::member; }));
-    }
+    fmt::format_context::iterator format(const urd::builder<T, C>& value, fmt::format_context& context) const
+    { return urd::detail::builder_writing<urd::builder<T, C>>::format(value, context); }
+};
+
+template<typename T, typename C>
+    requires urd::OutOfLine<T, C>
+struct fmt::formatter<urd::borrowed_view<T, C, urd::builder<T, C>>>
+{
+    constexpr auto parse(fmt::format_parse_context& context) { return context.begin(); }
+
+    fmt::format_context::iterator format(const urd::borrowed_view<T, C, urd::builder<T, C>>& view, fmt::format_context& context) const
+    { return urd::detail::view_writing<urd::borrowed_view<T, C, urd::builder<T, C>>>::format(view, context); }
 };
 
 /// A view of a record or a builder whose fields its record names, written as that record (each field resolved through
