@@ -30,6 +30,20 @@ denotation while it is computed, a row before it is looked up) is a *builder* (`
    (``child = repository.view(index)``) or a repository's insert result (``child = repository.insert(*b, storage)``)
    its key; a built or held child (a handle, moved in) that form.
 
+   A child record ``T`` of a builder, in one of three forms:
+
+   - interned: its key ``K`` (``key<T>``, or a key of its own such as a row's: its relation and its id); the none key
+     until one is given: a child default-constructs empty;
+   - built: a builder of its own, owned by its :cpp:type:`handle`;
+   - held: a record of its own not interned yet, owned by its :cpp:type:`handle`.
+
+   No form carries a context: a child is read through the context of the view that reads its builder, resolved as any
+   variant member (:cpp:struct:`resolution`): a key as the :cpp:class:`index_view` its context makes, a handle as its
+   record's ``borrowed_view`` (``borrowed_view<T, C, builder<T, C>>``, ``borrowed_view<T, C, data<T>>``). The resolved
+   child is a ``child_view``: read with ``T``'s getters whatever its form, compared and hashed as the view of its form.
+   A built or held child becomes interned only when its parent is (:cpp:func:`insert`); its handle gives it back to its
+   pool when the child drops it.
+
 The other built forms of a builder's fields are std containers with the same assignments, element by element:
 
 .. cpp:class:: template<typename M, typename C> children : public std::vector<built_t<M, C>>
@@ -53,20 +67,6 @@ So a builder is filled by assignment::
    binary->left_operand = translate(element.left());    // a flat_variant of keys
    binary->right_operand = translate(element.right());
    return context.insert(*binary, builder).first;
-
-   A child record ``T`` of a builder, in one of three forms:
-
-   - interned: its key ``K`` (``key<T>``, or a key of its own such as a row's: its relation and its id); the none key
-     until one is given: a child default-constructs empty;
-   - built: a builder of its own, owned by its :cpp:type:`handle`;
-   - held: a record of its own not interned yet, owned by its :cpp:type:`handle`.
-
-   No form carries a context: a child is read through the context of the view that reads its builder, resolved as any
-   variant member (:cpp:struct:`resolution`): a key as the :cpp:class:`index_view` its context makes, a handle as its
-   record's ``borrowed_view`` (``borrowed_view<T, C, builder<T, C>>``, ``borrowed_view<T, C, data<T>>``). The resolved
-   child is a ``child_view``: read with ``T``'s getters whatever its form, compared and hashed as the view of its form.
-   A built or held child becomes interned only when its parent is (:cpp:func:`insert`); its handle gives it back to its
-   pool when the child drops it.
 
 .. cpp:type:: template<typename R> handle = std::unique_ptr<R, release>
 
