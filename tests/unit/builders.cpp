@@ -284,18 +284,6 @@ struct urd::builder<Leaf, Nodes>
 };
 
 template<>
-struct urd::builder<Node, Nodes>
-{
-    urd::key<Node> index;
-    urd::child<Leaf, Nodes> first;
-    urd::Store<urd::sequence<urd::child<Leaf, Nodes>>> rest;
-    int depth {};
-
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"depth", &builder::depth>> {}; }
-};
-
-template<>
 struct urd::builder<Tagged, Nodes>
 {
     urd::key<Tagged> index;
@@ -369,6 +357,25 @@ struct Nodes
     mutable int key_unpacks = 0;
     mutable std::weak_ptr<const urd::builder<Leaf, Nodes>> last_unpacked;
 };
+
+}  // namespace
+
+// After Nodes: a child<Leaf, Nodes> asks whether Nodes views a leaf's key (urd::child_context), and a concept's answer
+// on an incomplete Nodes would stay false.
+template<>
+struct urd::builder<Node, Nodes>
+{
+    urd::key<Node> index;
+    urd::child<Leaf, Nodes> first;
+    urd::Store<urd::sequence<urd::child<Leaf, Nodes>>> rest;
+    int depth {};
+
+    static constexpr auto fields() noexcept
+    { return urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"depth", &builder::depth>> {}; }
+};
+
+namespace
+{
 
 using LeafBuilder = urd::builder<Leaf, Nodes>;
 using NodeBuilder = urd::builder<Node, Nodes>;

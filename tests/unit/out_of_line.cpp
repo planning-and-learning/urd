@@ -39,7 +39,6 @@ struct Whole
 
 struct Sealed
 {
-    static constexpr std::string_view name = "Sealed";
     using storage = urd::builder_only;
 };
 
@@ -146,7 +145,21 @@ TEST(OutOfLine, ComparesAndHashesHandlesAsTheirBuilders)
 TEST(OutOfLine, RaisesWritingAFieldWithNoFormatter)
 {
     auto pools = Pools {};
+    const auto kept = Kept {};
     const auto sealed = pools.checkout<Sealed>();
+    const auto view = urd::borrowed_view<Sealed, Kept, urd::builder<Sealed, Kept>>(sealed.get(), &kept);
 
     EXPECT_THROW(static_cast<void>(fmt::format("{}", *sealed)), std::logic_error);
+    EXPECT_THROW(static_cast<void>(fmt::format("{}", view)), std::logic_error);
+}
+
+// A builder that cannot be written still compares by its fields.
+TEST(OutOfLine, ComparesABuilderItCannotWrite)
+{
+    auto pools = Pools {};
+    using SealedHandle = urd::handle<urd::builder<Sealed, Kept>>;
+    const SealedHandle one = pools.checkout<Sealed>();
+    const SealedHandle same = pools.checkout<Sealed>();
+
+    EXPECT_TRUE(urd::EqualTo<SealedHandle> {}(one, same));
 }
