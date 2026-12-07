@@ -53,7 +53,7 @@ endforeach()
 # The native prefix, pruned to what consumers need at build and run time. googletest and benchmark are bundled:
 # downstream test and benchmark suites find them here, pinned with the rest. Pruned: static archives other than fmt's
 # installed C target, libtool files, command line tools other than the minimal MPI toolchain, and all but one copy of
-# each Boost shared library. urd's own files are pyurd's, not this wheel's.
+# each shared library (pyurd_native_single_copy_libraries, below). urd's own files are pyurd's, not this wheel's.
 foreach(native_dir IN ITEMS include lib lib64)
     if(EXISTS "${URD_NATIVE_PREFIX}/${native_dir}")
         install(DIRECTORY "${URD_NATIVE_PREFIX}/${native_dir}"
@@ -65,21 +65,8 @@ foreach(native_dir IN ITEMS include lib lib64)
             REGEX "/cmake/yggdrasil$" EXCLUDE
             REGEX "/pkgconfig$" EXCLUDE
             REGEX "\\.(a|la)$" EXCLUDE
-            REGEX "/libboost_[^/]*\\.(so|dylib)[^/]*$" EXCLUDE
             REGEX "/lib(mpi|mpl|opa)[^/]*\\.(so|dylib)[^/]*$" EXCLUDE
         )
-        file(GLOB boost_runtime_libraries
-            LIST_DIRECTORIES false
-            "${URD_NATIVE_PREFIX}/${native_dir}/libboost_*${shared_library_suffix}*"
-        )
-        foreach(boost_runtime_library IN LISTS boost_runtime_libraries)
-            if(NOT IS_SYMLINK "${boost_runtime_library}")
-                install(FILES "${boost_runtime_library}"
-                    DESTINATION "${URD_NATIVE_INSTALL_PACKAGEDIR}/${native_dir}"
-                    COMPONENT pyurd_native
-                )
-            endif()
-        endforeach()
     endif()
 endforeach()
 
@@ -141,6 +128,11 @@ if(WIN32 AND EXISTS "${URD_NATIVE_PREFIX}/bin")
     )
 endif()
 
+install(CODE
+    "include(\"${CMAKE_CURRENT_SOURCE_DIR}/single_copy_libraries.cmake\")
+         pyurd_native_single_copy_libraries(\"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${URD_NATIVE_INSTALL_PACKAGEDIR}/${CMAKE_INSTALL_LIBDIR}\")"
+    COMPONENT pyurd_native
+)
 install(CODE
     "include(\"${brokkr_DIR}/brokkrFixRuntimePaths.cmake\")
          brokkr_fix_runtime_paths(LIB_DIR_GLOB \"pyurd_native/lib*\")"

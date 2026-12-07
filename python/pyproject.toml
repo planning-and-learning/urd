@@ -11,7 +11,7 @@ backend-path = ["."]
 
 [project]
 name = "pyurd-native"
-version = "0.2.0"
+version = "0.2.1"
 description = "The native dependencies of urd and of Dominik Drexler's planning projects, as one prefix"
 readme = "native/README.md"
 license = "AGPL-3.0-only"

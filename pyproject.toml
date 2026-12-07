@@ -2,7 +2,7 @@
 requires = [
     "scikit-build-core>=1.0.3,<2",
     "pybrokkr>=0.4.0,<0.5",
-    "pyurd-native==0.2.0",
+    "pyurd-native==0.2.1",
 ]
 build-backend = "pyurd_build_backend"
 backend-path = ["python"]
@@ -21,7 +21,7 @@ authors = [
 # The dependencies urd's headers include (Boost, cista, gtl, fmt) and those of the libraries built on urd: one
 # prefix, pinned exactly, released only when a dependency changes.
 dependencies = [
-    "pyurd-native==0.2.0",
+    "pyurd-native==0.2.1",
 ]
 
 [project.optional-dependencies]
