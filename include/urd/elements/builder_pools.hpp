@@ -35,6 +35,7 @@ public:
     /// The context the builders' children are read through.
     using Context = C;
     using Types = boost::mp11::mp_list<Ts...>;
+    static_assert(boost::mp11::mp_is_set<Types>::value, "urd::BuilderPools: each type once");
     /// The pools whose members a library instantiates (builder_pools_instantiations.hpp): these.
     using Base = BuilderPools;
 
@@ -48,7 +49,7 @@ public:
     /// A pooled builder of T, emptied field by field (clear_fields), its own key none where it has one (a builder reused
     /// is a new one), its buffers kept: what a writer fills.
     template<typename T>
-        requires(boost::mp11::mp_contains<boost::mp11::mp_list<Ts...>, T>::value)
+        requires(boost::mp11::mp_set_contains<Types, T>::value)
     [[nodiscard]] handle<pooled_builder<T, C>> checkout()
     { return do_checkout<T>(); }
 

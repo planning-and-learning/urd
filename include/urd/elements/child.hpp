@@ -17,6 +17,7 @@
 #include <boost/mp11/algorithm.hpp>
 #include <boost/mp11/bind.hpp>
 #include <boost/mp11/list.hpp>
+#include <boost/mp11/set.hpp>
 #include <compare>
 #include <concepts>
 #include <cstddef>
@@ -208,6 +209,7 @@ public:
     using value_type = T;
     using record_type = std::conditional_t<RecordFields<T>, data<T>, builder<T, C>>;
     using form_type = typename detail::child_views<T, C, K>::type;
+    static_assert(boost::mp11::mp_is_set<form_type>::value, "urd::child_view: each form once");
 
     explicit child_view(form_type form) : m_form(std::move(form)) {}
 
@@ -264,7 +266,7 @@ public:
 
     /// Whether it holds the form `view` is a view of, and reads what that view reads.
     template<typename V>
-        requires boost::mp11::mp_contains<boost::mp11::mp_rename<form_type, boost::mp11::mp_list>, V>::value
+        requires boost::mp11::mp_set_contains<form_type, V>::value
     [[nodiscard]] friend bool operator==(const child_view& child, const V& view)
     {
         const auto* held = std::get_if<V>(&child.m_form);
