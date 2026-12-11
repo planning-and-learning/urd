@@ -99,6 +99,7 @@ nb::class_<V>& add_comparison(nb::class_<V>& cls)
     // Nanobind adds __eq__ after type creation, so mirror Python's default: unhashable unless add_hash() opts back in.
     cls.attr("__hash__") = nb::none();
 
+    // NOLINTNEXTLINE(misc-redundant-expression): nanobind's operator syntax names the operator to bind, it compares nothing
     return cls.def(nb::self == nb::self).def(nb::self < nb::self).def(nb::self <= nb::self).def(nb::self > nb::self).def(nb::self >= nb::self);
 }
 
@@ -186,9 +187,7 @@ void bind_field_getters(nb::class_<View>& cls)
     // A field read in place (a reference into the view's record or context: a plan, a value of fields) is returned as
     // that reference, kept alive by the view (reference_internal), never copied: a move-only value has no copy; one
     // resolved (a view) is returned by value, moved.
-    for_each_field<record_of<View>>(
-        [&]<typename F>()
-        { cls.def(F::c_name, &View::template member<F::member>, nb::rv_policy::reference_internal); });
+    for_each_field<record_of<View>>([&]<typename F>() { cls.def(F::c_name, &View::template member<F::member>, nb::rv_policy::reference_internal); });
 }
 
 /// Binds the record T as <name>Data (urd::name<T>()), the one way a record is bound: an __init__ from its fields in
