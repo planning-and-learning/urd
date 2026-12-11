@@ -9,7 +9,7 @@ backend-path = ["python"]
 
 [project]
 name = "pyurd"
-version = "0.7.0"
+version = "0.7.1"
 description = "urd: containers described by what the data is, as headers and a CMake package"
 readme = "README.md"
 license = "AGPL-3.0-only"
