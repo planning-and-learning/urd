@@ -56,6 +56,15 @@ template<typename Kind, typename... Tags>
     requires urd::python::castable<urd::Store<Kind, Tags...>> && std::same_as<typename urd::traits_t<urd::Store<Kind, Tags...>>::kind, urd::set_kind>
 struct type_caster<urd::Store<Kind, Tags...>> : set_caster<urd::Store<Kind, Tags...>, typename urd::Store<Kind, Tags...>::key_type>
 {
+    /// A pointer: None where it is null (the overload NB_TYPE_CASTER gives, hidden by the one below).
+    template<typename T>
+    static handle from_cpp(T* src, rv_policy policy, cleanup_list* cleanup) noexcept
+    {
+        if (src == nullptr)
+            return none().release();
+        return from_cpp(*src, policy, cleanup);
+    }
+
     template<typename T>
     static handle from_cpp(T&& src, rv_policy policy, cleanup_list* cleanup) noexcept
     {
@@ -82,6 +91,15 @@ struct type_caster<urd::Store<Kind, Tags...>> :
 {
     /// Its entries, each a key and its value as the Store hands them out (a pair made per entry, not one it holds: so
     /// taken by auto&&, which nanobind's dict_caster does not, for a Store given as an rvalue).
+    /// A pointer: None where it is null (the overload NB_TYPE_CASTER gives, hidden by the one below).
+    template<typename T>
+    static handle from_cpp(T* src, rv_policy policy, cleanup_list* cleanup) noexcept
+    {
+        if (src == nullptr)
+            return none().release();
+        return from_cpp(*src, policy, cleanup);
+    }
+
     template<typename T>
     static handle from_cpp(T&& src, rv_policy policy, cleanup_list* cleanup) noexcept
     {

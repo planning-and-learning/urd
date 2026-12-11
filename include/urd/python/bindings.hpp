@@ -19,8 +19,10 @@
 #include "urd/python/flat.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <fmt/format.h>
 #include <nanobind/nanobind.h>
+#include <nanobind/operators.h>
 // A builder's fields are std's containers (the counterparts of its record's): its view's getters return them
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/pair.h>
@@ -97,30 +99,32 @@ nb::class_<V>& add_comparison(nb::class_<V>& cls)
     // Nanobind adds __eq__ after type creation, so mirror Python's default: unhashable unless add_hash() opts back in.
     cls.attr("__hash__") = nb::none();
 
-    return cls  //
-        .def(
-            "__eq__",
-            [](const V& lhs, const V& rhs) { return lhs == rhs; },
-            nb::is_operator())
-        .def(
-            "__lt__",
-            [](const V& lhs, const V& rhs) { return lhs < rhs; },
-            nb::is_operator())
-        .def(
-            "__le__",
-            [](const V& lhs, const V& rhs) { return lhs <= rhs; },
-            nb::is_operator())
-        .def(
-            "__gt__",
-            [](const V& lhs, const V& rhs) { return lhs > rhs; },
-            nb::is_operator())
-        .def("__ge__", [](const V& lhs, const V& rhs) { return lhs >= rhs; }, nb::is_operator());
+    return cls.def(nb::self == nb::self).def(nb::self < nb::self).def(nb::self <= nb::self).def(nb::self > nb::self).def(nb::self >= nb::self);
 }
 
 template<typename V>
 nb::class_<V>& add_hash(nb::class_<V>& cls)
 {
     return cls.def("__hash__", [](const V& self) { return urd::Hash<V> {}(self); });
+}
+
+/// __str__ and __repr__, each V written with fmt.
+template<typename V>
+nb::class_<V>& add_print(nb::class_<V>& cls)
+{
+    static_assert(fmt::is_formattable<V>::value, "urd::python::add_print: V is written with fmt: specialize fmt::formatter for it");
+    return cls.def("__str__", [](const V& self) { return fmt::format("{}", self); }).def("__repr__", [](const V& self) { return fmt::format("{}", self); });
+}
+
+/// An integer of its own type (a struct of one unsigned `value`): int(), index() and value give it, written as
+/// <name>(<value>).
+template<typename T>
+nb::class_<T>& add_integer(nb::class_<T>& cls, std::string name)
+{
+    return cls.def("__int__", [](const T& i) { return i.value; })
+        .def("__index__", [](const T& i) { return i.value; })
+        .def_ro("value", &T::value)
+        .def("__repr__", [name = std::move(name)](const T& i) { return name + "(" + std::to_string(static_cast<std::uint64_t>(i.value)) + ")"; });
 }
 
 /// The fields of a record or key (urd::Fields), each read and written under its name, and an __init__ from them (below).
@@ -165,7 +169,7 @@ void bind_fields(nb::class_<Data>& cls)
                     [](Data& data, const member_type_t<F::member>& value) { urd::clone_into(value, data.*F::member); },
                     nb::rv_policy::reference_internal);
             else
-                cls.def_prop_ro(F::c_name, get, nb::rv_policy::reference_internal);
+                cls.def_ro(F::c_name, F::member);
         });
     [&]<typename... Fs>(Fields<Fs...> /*fields*/)
     {
@@ -184,7 +188,7 @@ void bind_field_getters(nb::class_<View>& cls)
     // resolved (a view) is returned by value, moved.
     for_each_field<record_of<View>>(
         [&]<typename F>()
-        { cls.def(F::c_name, [](const View& view) -> decltype(auto) { return view.template member<F::member>(); }, nb::rv_policy::reference_internal); });
+        { cls.def(F::c_name, &View::template member<F::member>, nb::rv_policy::reference_internal); });
 }
 
 /// Binds the record T as <name>Data (urd::name<T>()), the one way a record is bound: an __init__ from its fields in
@@ -204,7 +208,7 @@ nb::class_<urd::data<T>> bind_data(nb::module_& m)
     auto data = nb::class_<urd::data<T>>(m, (name + "Data").c_str()).def(nb::init<>());
     bind_fields(data);
     add_comparison(data);
-    data.def("__str__", [](const urd::data<T>& d) { return fmt::format("{}", d); }).def("__repr__", [](const urd::data<T>& d) { return fmt::format("{}", d); });
+    add_print(data);
     return data;
 }
 
@@ -327,8 +331,7 @@ void bind_view(nb::module_& m)
     view.def("context", &View::context, nb::rv_policy::reference_internal);
     add_comparison(view);
     add_hash(view);
-    static_assert(fmt::is_formattable<View>::value, "urd::python::bind_view: a view is written with fmt: specialize fmt::formatter for it");
-    view.def("__str__", [](const View& v) { return fmt::format("{}", v); }).def("__repr__", [](const View& v) { return fmt::format("{}", v); });
+    add_print(view);
     if constexpr (urd::Indexed<View>)
     {
         using Handle = std::remove_cvref_t<decltype(std::declval<const View&>().index())>;

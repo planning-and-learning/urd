@@ -34,12 +34,14 @@ namespace urd::python
 {
 namespace nb = nanobind;
 
-// The comparison and hash a bound class takes (urd/python/bindings.hpp).
+// The comparison, hash and integer protocol a bound class takes (urd/python/bindings.hpp).
 template<typename V>
     requires urd::Identifiable<V>
 nb::class_<V>& add_comparison(nb::class_<V>& cls);
 template<typename V>
 nb::class_<V>& add_hash(nb::class_<V>& cls);
+template<typename T>
+nb::class_<T>& add_integer(nb::class_<T>& cls, std::string name);
 
 namespace detail
 {
@@ -70,12 +72,8 @@ nb::class_<urd::key<Tag>> bind_index_of(nb::module_& m)
     if constexpr (NumberedKind<Tag>)
     {
         // urd::index's own names: the default is none, value is the integer, int() and index() give it too.
-        cls.def(nb::init<typename T::value_type>(), nb::arg("index"))
-            .def("__int__", [](const T& i) { return i.value; })
-            .def("__index__", [](const T& i) { return i.value; })
-            .def_ro("value", &T::value)
-            .def_ro_static("none_value", &T::none_value)
-            .def("__repr__", [name](const T& i) { return name + "(" + std::to_string(static_cast<typename T::value_type>(i.value)) + ")"; });
+        cls.def(nb::init<typename T::value_type>(), nb::arg("index")).def_ro_static("none_value", &T::none_value);
+        add_integer(cls, name);
     }
     else
         // A key whose value is its store's handle (urd::key_value_of): written, as a key is, with fmt.
@@ -219,40 +217,10 @@ constexpr auto method(R (C::* /*member*/)(Args...) const)
         return +[](const View& view, Args... args) -> R { return (view.*F)(std::forward<Args>(args)...); };
 }
 
-template<typename View, auto F, typename R, typename C, typename... Args>
-constexpr auto method(R (C::* /*member*/)(Args...) const noexcept)
-{
-    if constexpr (writes_any<Args...>)
-        return +[](const View& view, taken_t<Args>... args)
-        { return call_writing<R, Args...>([&]() -> R { return (view.*F)(std::forward<Args>(args)...); }, args...); };
-    else
-        return +[](const View& view, Args... args) -> R { return (view.*F)(std::forward<Args>(args)...); };
-}
-
-template<typename View, auto F, typename R, typename... Args>
-constexpr auto method(R (* /*function*/)(const View&, Args...) noexcept)
-{
-    if constexpr (writes_any<Args...>)
-        return +[](const View& view, taken_t<Args>... args)
-        { return call_writing<R, Args...>([&]() -> R { return F(view, std::forward<Args>(args)...); }, args...); };
-    else
-        return F;
-}
-
 /// A builder's mutator (bind_builder): a member that changes it, called on it; a parameter it writes into that Python
 /// passes as a copy is returned after its result (call_writing).
 template<typename View, auto F, typename R, typename C, typename... Args>
 constexpr auto method(R (C::* /*member*/)(Args...))
-{
-    if constexpr (writes_any<Args...>)
-        return +[](View& built, taken_t<Args>... args)
-        { return call_writing<R, Args...>([&]() -> R { return (built.*F)(std::forward<Args>(args)...); }, args...); };
-    else
-        return +[](View& built, Args... args) -> R { return (built.*F)(std::forward<Args>(args)...); };
-}
-
-template<typename View, auto F, typename R, typename C, typename... Args>
-constexpr auto method(R (C::* /*member*/)(Args...) noexcept)
 {
     if constexpr (writes_any<Args...>)
         return +[](View& built, taken_t<Args>... args)
@@ -277,15 +245,9 @@ template<typename R, typename Self, typename... Args>
 constexpr auto kept_of(R (* /*function*/)(Self, Args...))
 { return kept<Self, Args...>(std::index_sequence_for<Args...>()); }
 
-template<typename R, typename Self, typename... Args>
-constexpr auto kept_of(R (* /*function*/)(Self, Args...) noexcept)
-{ return kept<Self, Args...>(std::index_sequence_for<Args...>()); }
-
 /// What a function returns.
 template<typename R, typename... Args>
 R returned(R (* /*function*/)(Args...));
-template<typename R, typename... Args>
-R returned(R (* /*function*/)(Args...) noexcept);
 }  // namespace urd::python::detail
 
 namespace urd::python::detail

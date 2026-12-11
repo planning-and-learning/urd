@@ -29,53 +29,25 @@ template<graph_like G>
 void bind_graph(nb::class_<G>& cls)
 {
     using namespace nb::literals;
-    using V = typename G::vertex_type;
 
-    cls.def_prop_ro("num_vertices", [](const G& g) { return g.num_vertices(); })
-        .def("vertices", [](const G& g) { return g.vertices(); })
-        .def(
-            "neighbours",
-            [](const G& g, V u) { return g.neighbours(u); },
-            "vertex"_a)
-        .def(
-            "out_degree",
-            [](const G& g, V u) { return g.out_degree(u); },
-            "vertex"_a)
-        .def(
-            "adjacent",
-            [](const G& g, V u, V v) { return g.adjacent(u, v); },
-            "source"_a,
-            "target"_a)
-        .def("vertex_value", [](const G& g, V v) -> decltype(auto) { return g.vertex_value(v); }, "vertex"_a, nb::rv_policy::reference_internal);
+    cls.def_prop_ro("num_vertices", &G::num_vertices)
+        .def("vertices", &G::vertices)
+        .def("neighbours", &G::neighbours, "vertex"_a)
+        .def("out_degree", &G::out_degree, "vertex"_a)
+        .def("adjacent", &G::adjacent, "source"_a, "target"_a)
+        .def("vertex_value", &G::vertex_value, "vertex"_a, nb::rv_policy::reference_internal);
     if constexpr (incidence_graph<G> && edge_list_graph<G>)
-        cls.def_prop_ro("num_edges", [](const G& g) { return g.num_edges(); })
-            .def("edges", [](const G& g) { return g.edges(); })
-            .def(
-                "out_edges",
-                [](const G& g, V u) { return g.out_edges(u); },
-                "vertex"_a)
-            .def(
-                "edge",
-                [](const G& g, V u, V v) { return g.edge(u, v); },
-                "source"_a,
-                "target"_a)
-            .def(
-                "source",
-                [](const G& g, std::size_t e) { return g.source(e); },
-                "edge"_a)
-            .def(
-                "target",
-                [](const G& g, std::size_t e) { return g.target(e); },
-                "edge"_a)
-            .def("edge_value", [](const G& g, std::size_t e) -> decltype(auto) { return g.edge_value(e); }, "edge"_a, nb::rv_policy::reference_internal);
+        cls.def_prop_ro("num_edges", &G::num_edges)
+            .def("edges", &G::edges)
+            .def("out_edges", &G::out_edges, "vertex"_a)
+            .def("edge", &G::edge, "source"_a, "target"_a)
+            .def("source", &G::source, "edge"_a)
+            .def("target", &G::target, "edge"_a)
+            .def("edge_value", &G::edge_value, "edge"_a, nb::rv_policy::reference_internal);
     if constexpr (in_adjacency_graph<G>)
-        cls.def(
-               "in_neighbours",
-               [](const G& g, V v) { return g.in_neighbours(v); },
-               "vertex"_a)
-            .def("in_degree", [](const G& g, V v) { return g.in_degree(v); }, "vertex"_a);
+        cls.def("in_neighbours", &G::in_neighbours, "vertex"_a).def("in_degree", &G::in_degree, "vertex"_a);
     if constexpr (bidirectional_graph<G>)
-        cls.def("in_edges", [](const G& g, V v) { return g.in_edges(v); }, "vertex"_a);
+        cls.def("in_edges", &G::in_edges, "vertex"_a);
 }
 
 }  // namespace urd::python
