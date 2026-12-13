@@ -9,6 +9,7 @@
 #include "urd/elements/child.hpp"
 #include "urd/elements/children.hpp"
 #include "urd/elements/flat_containers.hpp"
+#include "urd/elements/pack.hpp"
 #include "urd/elements/view.hpp"
 #include "urd/repr/sequences/flat_sequence.hpp"
 #include "urd/repr/slots/slots.hpp"
@@ -16,9 +17,11 @@
 
 #include <cstdint>
 #include <gtest/gtest.h>
+#include <span>
 #include <type_traits>
 #include <urd/repr/sequences/sequence.hpp>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace
@@ -298,4 +301,23 @@ TEST(Copy, ARecordOfASiblingIsCopiedChildrenFirst)
     EXPECT_EQ(target[copied].rest[0], shared);
     EXPECT_EQ(target.view(target[copied].first).weight(), 7);
     EXPECT_EQ(target[copied].depth, 2);
+}
+
+TEST(Copy, ChildrenAreBuiltFromTheirRecordsAndInternedBack)
+{
+    auto storage = Storage {};
+    auto source = Layer();
+    auto target = Layer();
+    auto leaves = urd::Store<urd::sequence<urd::child<Leaf, Layer>>> {};
+    leaves.emplace_back(leaf_in(source, storage, 3));
+    leaves.emplace_back(leaf_in(source, storage, 5));
+
+    // Built from the source's records, then interned into the target: each child its key there.
+    urd::build_children(std::span(leaves), source, storage);
+    EXPECT_EQ(urd::built(leaves[1]).weight, 5);
+    EXPECT_THROW(static_cast<void>(urd::held_key(leaves[0])), std::bad_variant_access);
+    urd::intern_children(std::span(leaves), target, storage);
+    EXPECT_EQ(target.num_leaves(), 2U);
+    EXPECT_EQ(target.view(urd::held_key(leaves[1])).weight(), 5);
+    EXPECT_THROW(static_cast<void>(urd::built(leaves[0])), std::bad_variant_access);
 }

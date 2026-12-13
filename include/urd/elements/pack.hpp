@@ -20,6 +20,7 @@
 #include <concepts>
 #include <cstddef>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -45,6 +46,20 @@ template<typename T, typename C, ViewOf<T> V>
 builder<T, C>& build_from(const V& source, builder<T, C>& target)
 {
     return urd::build_from(source, target, [](const auto& view) { return view; });
+}
+
+/// Every child of `children` that holds its key built from the record it names, read through `context`, into a builder
+/// drawn from `source` (urd::builder_of: a pool or a storage), so that it no longer names a record of `context`.
+template<typename T, typename C, typename K, typename Source>
+    requires requires(basic_child<T, C, K>& held, Source& source) { urd::builder_of(held, source); }
+void build_children(std::span<basic_child<T, C, K>> children, const C& context, Source& source)
+{
+    for (auto& held : children)
+        if (const auto* key = std::get_if<K>(&held))
+        {
+            const auto stored = *key;
+            urd::build_from(context.view(stored), urd::builder_of(held, source));
+        }
 }
 
 /// A builder given the key of the record an interned view reads (the record it was stored as), where it holds its own

@@ -25,6 +25,7 @@
 #include <memory>
 #include <optional>
 #include <ranges>
+#include <span>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
@@ -161,6 +162,26 @@ builder<T, C>& built(basic_child<T, C, K>& held)
 template<typename T, typename C, typename K>
 const builder<T, C>& built(const basic_child<T, C, K>& held)
 { return *std::get<built_child<T, C>>(held); }
+
+/// The key a child holds, to read: std::bad_variant_access where it holds its builder (its context interns it first:
+/// urd::intern_children).
+template<typename T, typename C, typename K>
+const K& held_key(const basic_child<T, C, K>& held)
+{ return std::get<K>(held); }
+
+/// Every built child of `children` interned into `context` (its record scratched from `storage`: context.insert), held
+/// as its key; its builder back to its pool.
+template<typename T, typename C, typename K, typename Storage>
+    requires requires(C& context, builder<T, C>& built, Storage& storage) { context.insert(built, storage).first.index(); }
+void intern_children(std::span<basic_child<T, C, K>> children, C& context, Storage& storage)
+{
+    for (auto& held : children)
+        if (std::holds_alternative<built_child<T, C>>(held))
+        {
+            const auto key = context.insert(urd::built(held), storage).first.index();
+            held.template emplace<K>(key);
+        }
+}
 
 /// The context a child of key K is built in, held by a builder read through C: the context of the view C makes of K (its
 /// record's owner: C itself, or a repository C nests, as the key's view is read), C where C makes no view of K. So a
@@ -484,6 +505,22 @@ inline constexpr bool views_of<child_view<T, C, K>, T> = true;
 template<typename T, typename C, typename K, typename F>
 decltype(auto) visit_view(const child_view<T, C, K>& view, F&& f)
 { return std::visit(std::forward<F>(f), view.form()); }
+
+/// The key of the record a child view reads, where it reads an interned one: std::bad_variant_access where it reads a
+/// builder (as held_key of its child).
+template<typename T, typename C, typename K>
+K held_key(const child_view<T, C, K>& view)
+{
+    return std::visit(
+        []<typename V>(const V& form) -> K
+        {
+            if constexpr (Indexed<V>)
+                return form.index();
+            else
+                throw std::bad_variant_access();
+        },
+        view.form());
+}
 
 /// The builder's view a reading reads: the reading itself where it is one; of a resolved child or a child view, the
 /// view of the builder it holds, std::bad_variant_access where it holds its key. What a
