@@ -38,6 +38,59 @@ namespace detail
     return boost::hash_detail::hash_mix(seed + golden_ratio_bits + hash);
 }
 
+/// The structural hashes, each of what its value holds by `hash`: Hash's own (hash_value), or the content hash of what
+/// a record's members read as (urd/elements/content.hpp), so that both follow one rule for each shape.
+
+/// A value by its type's Hash.
+inline constexpr auto hash_value = [](const auto& value) -> hash_t { return Hash<std::remove_cvref_t<decltype(value)>> {}(value); };
+
+/// A range: its elements, in order, mixed into a zero seed.
+template<typename R, typename H>
+hash_t hash_elements(R&& range, H hash)
+{
+    hash_t seed = 0;
+    for (auto&& element : std::forward<R>(range))
+        seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(hash(element)));
+    return seed;
+}
+
+/// An optional: whether it holds a value, then the value.
+template<typename M, typename H>
+hash_t hash_optional(const M& optional, H hash)
+{
+    hash_t seed = optional.has_value() ? 1 : 0;
+    if (optional.has_value())
+        seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(hash(*optional)));
+    return seed;
+}
+
+/// A variant (std's or cista's) of N alternatives: the index it holds, then the alternative.
+template<std::size_t N, typename V, typename H>
+hash_t hash_alternative(const V& variant, H hash)
+{
+    hash_t seed = variant.index();
+    if (variant.index() < N)
+        visit([&seed, &hash](const auto& alternative)
+              { seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(hash(alternative))); },
+              variant);
+    return seed;
+}
+
+/// What identifies a value, its parts (its identifying members): of one part, that part's own hash, so that a type
+/// wrapping one value (urd::index) hashes as the value does; of several, mixed into a seed of their count.
+template<typename H, typename... Ps>
+hash_t hash_parts(H hash, const Ps&... parts)
+{
+    if constexpr (sizeof...(Ps) == 1)
+        return hash(parts...);
+    else
+    {
+        hash_t seed = sizeof...(Ps);
+        ((seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(hash(parts)))), ...);
+        return seed;
+    }
+}
+
 /// The hash of what identifies a type (urd::identity): of one member, that member's own hash, so that a type
 /// wrapping one value (urd::index) hashes as the value does, without mixing it into a seed; of several, the tuple's.
 template<typename M>
@@ -51,16 +104,7 @@ hash_t hash_identity(const std::tuple<Ms...>& identity)
 /// The same hash, read from the element's members without a tuple of them.
 template<typename T, auto... Ms>
 hash_t hash_members(const T& element, Members<Ms...> /*members*/)
-{
-    if constexpr (sizeof...(Ms) == 1)
-        return (Hash<std::remove_cvref_t<member_read_t<T, Ms>>> {}(std::invoke(Ms, element)), ...);
-    else
-    {
-        hash_t seed = sizeof...(Ms);
-        (urd::hash_combine(seed, std::invoke(Ms, element)), ...);
-        return seed;
-    }
-}
+{ return detail::hash_parts(hash_value, std::invoke(Ms, element)...); }
 
 /// Whether every identifying member of T is hashable: what Hash of T requires, folded over the members, so that no
 /// tuple of them is instantiated for a record (identity_t only names one).

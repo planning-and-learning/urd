@@ -92,12 +92,7 @@ struct EqualTo<V<Ts...>>
     constexpr bool operator()(const V<Ts...>& lhs, const V<Ts...>& rhs) const
         requires(EqualityComparableByEqualTo<Ts> && ...)
     {
-        if (lhs.index() != rhs.index())
-            return false;
-        // Over the one index both hold (std's get or cista's, found by argument-dependent lookup): a visit of both
-        // variants instantiates a dispatch table of every pair of alternatives, of which only those of one index meet.
-        return lhs.index() >= sizeof...(Ts) || [&]<std::size_t... I>(std::index_sequence<I...> /*alternatives*/)
-        { return ((lhs.index() == I && EqualTo<Ts> {}(get<I>(lhs), get<I>(rhs))) || ...); }(std::index_sequence_for<Ts...> {});
+        return detail::equal_alternatives<sizeof...(Ts)>(lhs, rhs, detail::equal_value);
     }
 };
 
@@ -115,11 +110,7 @@ struct EqualTo<M>
 {
     constexpr bool operator()(const M& lhs, const M& rhs) const
         requires EqualityComparableByEqualTo<optional_value_t<M>>
-    {
-        if (lhs.has_value() != rhs.has_value())
-            return false;
-        return !lhs.has_value() || EqualTo<optional_value_t<M>> {}(*lhs, *rhs);
-    }
+    { return detail::equal_optionals(lhs, rhs, detail::equal_value); }
 };
 
 /// An identified type equals as what identifies it (urd::identity); it also compares with what identifies it given

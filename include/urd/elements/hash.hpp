@@ -56,10 +56,9 @@ template<std::ranges::input_range Range>
     requires Hashable<std::ranges::range_value_t<Range>>
 inline hash_t hash_range(Range&& range)
 {
-    hash_t seed = 0;
-    for (const auto& value : std::forward<Range>(range))
-        urd::hash_combine<std::ranges::range_value_t<Range>>(seed, value);  // converts proxy elements
-    return seed;
+    // Each element as its value type (converts proxy elements).
+    return detail::hash_elements(std::forward<Range>(range),
+                                 [](const std::ranges::range_value_t<Range>& value) { return Hash<std::ranges::range_value_t<Range>> {}(value); });
 }
 
 template<std::integral T>
@@ -156,10 +155,7 @@ struct Hash<V<Ts...>>
     hash_t operator()(const V<Ts...>& variant) const
         requires(Hashable<Ts> && ...)
     {
-        hash_t seed = variant.index();
-        if (variant.index() < sizeof...(Ts))
-            visit([&seed](const auto& alternative) { urd::hash_combine(seed, alternative); }, variant);
-        return seed;
+        return detail::hash_alternative<sizeof...(Ts)>(variant, detail::hash_value);
     }
 };
 
@@ -177,12 +173,7 @@ struct Hash<M>
 {
     hash_t operator()(const M& optional) const
         requires Hashable<optional_value_t<M>>
-    {
-        hash_t seed = optional.has_value() ? 1 : 0;
-        if (optional.has_value())
-            urd::hash_combine(seed, *optional);
-        return seed;
-    }
+    { return detail::hash_optional(optional, detail::hash_value); }
 };
 
 /// An identified type hashes as what identifies it (urd::identity); it also hashes what identifies it given alone
