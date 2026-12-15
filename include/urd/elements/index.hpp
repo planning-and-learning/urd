@@ -16,6 +16,7 @@
 #include <limits>
 #include <ranges>
 #include <type_traits>
+#include <utility>
 
 namespace urd
 {
@@ -226,5 +227,18 @@ using resolved_range = transformed_range<M, resolver<C>>;
 template<typename... Ts>
 [[nodiscard]] constexpr bool is_none(const key<Ts...>& at) noexcept
 { return at.is_none(); }
+
+/// Whether T is one of Types (a boost::mp11::mp_list).
+template<typename T, typename Types>
+concept OneOf = boost::mp11::mp_contains<Types, T>::value;
+
+/// A record of any type of Types, identified across them: its type's position there and its index, so that one map or
+/// set covers the records of all of them instead of one container per type.
+using RecordKey = std::pair<std::size_t, std::size_t>;
+
+template<typename Types, NumberedKind T, typename C>
+    requires OneOf<T, Types>
+[[nodiscard]] RecordKey record_key(const index_view<T, C, index<T>>& view) noexcept
+{ return { boost::mp11::mp_find<Types, T>::value, view.index().value }; }
 
 }  // namespace urd

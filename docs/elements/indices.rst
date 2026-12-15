@@ -41,6 +41,20 @@ Indices
    Write it ``urd::index``: the C library declares a function ``index`` in the global namespace. A key of several tags
    has no ``value`` (it is ambiguous there): its parts are read with ``get<T>()``.
 
+.. cpp:concept:: template<typename T, typename Types> OneOf
+
+   Whether ``T`` is one of ``Types``, a ``boost::mp11::mp_list``.
+
+.. cpp:type:: RecordKey = std::pair<std::size_t, std::size_t>
+
+   A record of any type of a list, identified across them: its type's position in the list and its index. One map or
+   set keyed by it covers the records of all the types, instead of one container instantiation per type.
+
+.. cpp:function:: template<typename Types, NumberedKind T, typename C> requires OneOf<T, Types> \
+                  RecordKey record_key(const index_view<T, C, index<T>>& view) noexcept
+
+   The ``RecordKey`` of a view among ``Types``: ``(mp_find<Types, T>, view.index().value)``.
+
 .. cpp:struct:: layer
 
    The number of a Store that hands out indices for views (a pool of records, a positional set): such a Store is

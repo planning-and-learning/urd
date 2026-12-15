@@ -314,6 +314,17 @@ static_assert(std::same_as<urd::resolved_t<urd::data<Item>, Items>, urd::borrowe
 
 }  // namespace
 
+TEST(Index, RecordKeysTellTypesApart)
+{
+    using Types = boost::mp11::mp_list<Owner, Rec>;
+    static_assert(urd::OneOf<Rec, Types> && !urd::OneOf<Item, Types>);
+    const auto owner = urd::record_key<Types>(urd::index_view<Owner, Both>(urd::index<Owner>(3), nullptr));
+    const auto rec = urd::record_key<Types>(urd::index_view<Rec, Both>(urd::index<Rec>(3), nullptr));
+    EXPECT_EQ(owner, urd::RecordKey(0, 3));
+    EXPECT_EQ(rec, urd::RecordKey(1, 3));
+    EXPECT_NE(owner, rec);
+}
+
 TEST(View, ReadsTheStoredRecordOfItsTag)
 {
     auto items = Items {};
