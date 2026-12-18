@@ -109,11 +109,12 @@ public:
     { return insert(T(std::forward<Args>(args)...)); }
 
     /// A slot to use as it is: an erased element, with whatever it held and the storage it kept (a scratch buffer
-    /// reused without allocating), else a new default-constructed one.
-    handle_type acquire()
-        requires std::default_initializable<T> && (!keyed)
+    /// reused without allocating), else a new T(args...).
+    template<typename... Args>
+        requires std::constructible_from<T, Args...> && (!keyed)
+    handle_type acquire(Args&&... args)
     {
-        return place([] { return T(); }, [](T&) {});
+        return place([&] { return T(std::forward<Args>(args)...); }, [](T&) {});
     }
 
     /// A slot to use as it is, of `key`: one erased under an equal key, with whatever it held, else a new T(key, args...).
@@ -169,6 +170,14 @@ public:
         if (!m_blocks)
             m_blocks = std::make_unique<Blocks>();
         return &m_blocks->pool;
+    }
+
+    /// Calls `f` with the element of every slot, an erased one as its slot keeps it. Not concurrent with anything.
+    template<typename F>
+    void for_each_slot(F f) const
+    {
+        for (std::size_t slot = 0; slot < m_slots.size(); ++slot)
+            f(m_slots[slot]);
     }
 
     /// How many elements are in use.

@@ -127,13 +127,24 @@ public:
         return std::unique_ptr<value_type, releaser>(&representation()[handle], releaser { &self(), handle });
     }
 
-    /// As make_unique(), held by a handle that names no Store (urd::handle): the record a builder holds as its child.
-    [[nodiscard]] handle<value_type> make_handle()
-        requires std::default_initializable<value_type> && unkeyed && shrinks<S>
+    /// As make_unique(), held by a handle that names no Store (urd::handle): the record a builder holds as its child. A
+    /// new slot's element is value_type(args...); one that cannot be made without them (a workspace made over what it
+    /// works on) is cloned nowhere: its handle draws no other slot.
+    template<typename... Args>
+    [[nodiscard]] handle<value_type> make_handle(Args&&... args)
+        requires std::constructible_from<value_type, Args...> && unkeyed && shrinks<S>
     {
-        const auto slot = representation().acquire();
-        return handle<value_type>(&representation()[slot], release { &self(), slot.value, &give_back, &acquire_slot });
+        const auto slot = representation().acquire(std::forward<Args>(args)...);
+        if constexpr (std::default_initializable<value_type>)
+            return handle<value_type>(&representation()[slot], release { &self(), slot.value, &give_back, &acquire_slot });
+        else
+            return handle<value_type>(&representation()[slot], release { &self(), slot.value, &give_back });
     }
+
+    /// Calls `f` with the element of every slot, an erased one as its slot keeps it (what reused workspaces counted, say).
+    template<typename F>
+    void for_each_slot(F f) const
+    { representation().for_each_slot(std::move(f)); }
 
     /// As make_unique(), holding `keep` while the slot is in use and dropping it once the slot is back: pass the
     /// owner of the Store (std::enable_shared_from_this) and the Store outlives the owner of its slot. A free slot

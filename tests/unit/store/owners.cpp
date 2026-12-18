@@ -272,3 +272,51 @@ TEST(Owners, KeyedSlotsAllocateNothingOnceWarm)
         round();
     EXPECT_EQ(urd::testing::counts().allocations, 0);
 }
+
+namespace
+{
+
+/// A workspace made over what it works on: no default, and it never moves.
+struct Workspace
+{
+    int over;
+    int counted = 0;
+
+    explicit Workspace(int over_) : over(over_) {}
+    Workspace(const Workspace&) = delete;
+    Workspace& operator=(const Workspace&) = delete;
+    Workspace(Workspace&&) = delete;
+    Workspace& operator=(Workspace&&) = delete;
+    ~Workspace() = default;
+};
+
+}  // namespace
+
+// A slot whose element needs arguments is made from them, given back as it is, and handed out again as it is; every
+// slot, an erased one too, is visited.
+TEST(Owners, HandlesOfElementsMadeFromArguments)
+{
+    auto pool = urd::Store<urd::slots<Workspace>>();
+    const Workspace* first = nullptr;
+    {
+        auto held = pool.make_handle(7);
+        held->counted = 3;
+        first = held.get();
+        auto other = pool.make_handle(8);
+        EXPECT_NE(other.get(), first);
+        EXPECT_EQ(pool.size(), 2U);
+    }
+    EXPECT_EQ(pool.size(), 0U);
+    const auto again = pool.make_handle(9);
+    EXPECT_TRUE(again->over == 7 || again->over == 8);  // an erased slot, as it was: not made over 9
+    auto slots = 0;
+    auto counted = 0;
+    pool.for_each_slot(
+        [&](const Workspace& workspace)
+        {
+            ++slots;
+            counted += workspace.counted;
+        });
+    EXPECT_EQ(slots, 2);
+    EXPECT_EQ(counted, 3);
+}
