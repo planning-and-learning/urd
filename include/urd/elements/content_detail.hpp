@@ -55,11 +55,11 @@ consteval bool holds_reading()
         return true;
     else if constexpr (StdOptional<U>)
         return detail::holds_reading<typename U::value_type>();
-    else if constexpr (Child<U>)
-        return false;  // a builder's member (its key or its builder), read as a child view
-    else if constexpr (StdVariant<U>)
-        return []<typename... As>(boost::mp11::mp_list<As...> /*alternatives*/) { return (detail::holds_reading<As>() || ...); }(boost::mp11::mp_rename<U, boost::mp11::mp_list> {});
-    else if constexpr (std::ranges::input_range<U>)
+    // A child (a builder's member: its key or its builder) is read as a child view and holds none.
+    else if constexpr (!Child<U> && StdVariant<U>)
+        return []<typename... As>(boost::mp11::mp_list<As...> /*alternatives*/)
+        { return (detail::holds_reading<As>() || ...); }(boost::mp11::mp_rename<U, boost::mp11::mp_list> {});
+    else if constexpr (!Child<U> && std::ranges::input_range<U>)
         return detail::holds_reading<std::ranges::range_value_t<U>>();
     else
         return false;

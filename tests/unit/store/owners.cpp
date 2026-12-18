@@ -283,6 +283,7 @@ struct Workspace
     int counted = 0;
 
     explicit Workspace(int over_) : over(over_) {}
+
     Workspace(const Workspace&) = delete;
     Workspace& operator=(const Workspace&) = delete;
     Workspace(Workspace&&) = delete;

@@ -91,9 +91,7 @@ struct EqualTo<V<Ts...>>
 {
     constexpr bool operator()(const V<Ts...>& lhs, const V<Ts...>& rhs) const
         requires(EqualityComparableByEqualTo<Ts> && ...)
-    {
-        return detail::equal_alternatives<sizeof...(Ts)>(lhs, rhs, detail::equal_value);
-    }
+    { return detail::equal_alternatives<sizeof...(Ts)>(lhs, rhs, detail::equal_value); }
 };
 
 /// A class derived from a std::variant (a builder's urd::child: `variant_type` its base) as that

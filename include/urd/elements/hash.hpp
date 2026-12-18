@@ -154,9 +154,7 @@ struct Hash<V<Ts...>>
 {
     hash_t operator()(const V<Ts...>& variant) const
         requires(Hashable<Ts> && ...)
-    {
-        return detail::hash_alternative<sizeof...(Ts)>(variant, detail::hash_value);
-    }
+    { return detail::hash_alternative<sizeof...(Ts)>(variant, detail::hash_value); }
 };
 
 /// A class derived from a std::variant (a builder's urd::child: `variant_type` its base) as that

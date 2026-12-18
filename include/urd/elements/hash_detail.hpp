@@ -70,8 +70,7 @@ hash_t hash_alternative(const V& variant, H hash)
 {
     hash_t seed = variant.index();
     if (variant.index() < N)
-        visit([&seed, &hash](const auto& alternative)
-              { seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(hash(alternative))); },
+        visit([&seed, &hash](const auto& alternative) { seed = detail::mix_hash(static_cast<std::size_t>(seed), static_cast<std::size_t>(hash(alternative))); },
               variant);
     return seed;
 }

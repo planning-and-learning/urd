@@ -14,6 +14,7 @@
 #include "urd/python/sequences/segmented.hpp"
 #include "urd/python/sequences/sequence.hpp"
 #include "urd/python/values/indexed.hpp"
+#include "urd/python/values/sorted_block_set.hpp"
 #include "urd/python/values/std_set.hpp"
 #include "urd/python/values/unordered_flat_set.hpp"
 #include "urd/repr/maps/postings.hpp"
@@ -35,6 +36,8 @@ using Sequence = urd::Store<urd::sequence<int>>;
 using StableSequence = urd::Store<urd::sequence<int>, urd::stable_refs>;
 using Set = urd::Store<urd::set<int>>;
 using SortedSet = urd::Store<urd::set<int>, urd::sorted>;
+// A sorted set that keeps its memory as it changes: its representation is a sorted block set.
+using RetainingSortedSet = urd::Store<urd::set<int>, urd::sorted, urd::retains>;
 using Map = urd::Store<urd::map<std::string, int>>;
 using SortedMap = urd::Store<urd::map<int, std::string>, urd::sorted>;
 using Nested = urd::Store<urd::sequence<urd::Store<urd::sequence<int>>>>;
@@ -43,7 +46,8 @@ using Positional = urd::Store<urd::set<int>, urd::positional, urd::monotone>;
 static_assert(requires(const Positional::representation& numbered) { numbered.layer(); });
 
 static_assert(urd::python::castable<Sequence> && urd::python::castable<StableSequence> && urd::python::castable<Set> && urd::python::castable<SortedSet>
-              && urd::python::castable<Map> && urd::python::castable<SortedMap> && urd::python::castable<Positional>);
+              && urd::python::castable<RetainingSortedSet> && urd::python::castable<Map> && urd::python::castable<SortedMap>
+              && urd::python::castable<Positional>);
 static_assert(!urd::python::castable<urd::Store<urd::map<int, int>, urd::multi>>, "a multimap has no caster: a dict keeps one value per key");
 
 }  // namespace
@@ -54,6 +58,7 @@ NB_MODULE(urd_casters_test, m)
     m.def("stable_sequence", [](StableSequence values) { return values; });
     m.def("set", [](Set values) { return values; });
     m.def("sorted_set", [](SortedSet values) { return values; });
+    m.def("retaining_sorted_set", [](RetainingSortedSet values) { return values; });
     m.def("map", [](Map values) { return values; });
     m.def("sorted_map", [](SortedMap values) { return values; });
     m.def("nested", [](Nested values) { return values; });

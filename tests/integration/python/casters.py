@@ -22,6 +22,7 @@ def main() -> None:
     assert module.set({3, 1, 2}) == {1, 2, 3}
     assert module.set([1, 1, 2]) == {1, 2}
     assert module.sorted_set({5, 4}) == {4, 5}
+    assert module.retaining_sorted_set([5, 4, 5]) == {4, 5}
     assert module.map({"on": 2, "clear": 1}) == {"on": 2, "clear": 1}
     assert module.sorted_map({2: "b", 1: "a"}) == {1: "a", 2: "b"}
     assert module.nested([[1, 2], [], [3]]) == [[1, 2], [], [3]]
