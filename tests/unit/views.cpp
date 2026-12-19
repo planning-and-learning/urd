@@ -749,7 +749,7 @@ struct urd::data<Shown>
          urd::Store<urd::sequence<urd::flat_variant<int, bool>>, urd::flat> choices_,
          urd::data<Inner> inner_) :
         count(count_),
-        limit(std::move(limit_)),
+        limit(limit_),
         choice(std::move(choice_)),
         choices(std::move(choices_)),
         inner(inner_)

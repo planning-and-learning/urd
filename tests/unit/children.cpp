@@ -75,8 +75,8 @@ struct urd::data<Tree>
         variants(std::move(variants_)),
         pairs(std::move(pairs_)),
         operands(std::move(operands_)),
-        present(std::move(present_)),
-        absent(std::move(absent_)),
+        present(present_),
+        absent(absent_),
         link(link_),
         unrelated(unrelated_)
     {

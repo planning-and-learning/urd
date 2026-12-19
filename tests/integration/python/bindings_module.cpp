@@ -68,7 +68,7 @@ struct urd::data<Term>
         index(),
         arity(arity_),
         objects(std::move(objects_)),
-        weight(std::move(weight_))
+        weight(weight_)
     {
     }
 
