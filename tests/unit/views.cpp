@@ -861,6 +861,8 @@ public:
 
 // A value is read as a copy where its record declares that it is copied (copyable()), else borrowed.
 static_assert(std::same_as<urd::resolved_t<urd::data<Inner>, Both>, urd::owning_view<Inner, Both>>);
+// An owning view holds no pointer to its own record: a view of a trivially copyable record is one too.
+static_assert(std::is_trivially_copyable_v<urd::data<Inner>> && std::is_trivially_copyable_v<urd::owning_view<Inner, Both>>);
 static_assert(std::same_as<urd::resolved_t<urd::data<Loan>, Both>, urd::borrowed_view<Loan, Both>>);
 
 template<typename V>
