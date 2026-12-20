@@ -93,14 +93,15 @@ using Recs = Store<set<Rec>, urd::positional, urd::monotone>;
 template<typename V>
 struct urd::view_mixin<Rec, V>
 {
-    // A mixin reads the view's kind and context while the view, its derived class, is incomplete.
-    static_assert(std::same_as<urd::view_kind_t<V>, Rec> && requires { typename urd::view_context_t<V>; });
-
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
     [[nodiscard]] std::string_view name() const { return self().template member<&Rec::name>(); }
+
+    /// Its record read through its context again: declared with the view's kind and context, which a mixin names while
+    /// the view, its derived class, is incomplete.
+    [[nodiscard]] urd::index_view<urd::view_kind_t<V>, urd::view_context_t<V>> again(urd::index<Rec> at) const { return { at, &self().context() }; }
 
     [[nodiscard]] std::size_t part(std::size_t at) const { return self().template member<&Rec::parts>().at(at).index().value; }
 
@@ -715,9 +716,9 @@ struct Empty
 };
 
 /// A value read through its view as Inner is, as small and trivially copyable, that does not declare that it is copied.
-struct Bare
+struct Loan
 {
-    static constexpr std::string_view name = "Bare";
+    static constexpr std::string_view name = "Loan";
     using storage = urd::interned;
 };
 
@@ -798,9 +799,19 @@ struct urd::data<Empty>
 };
 
 template<>
-struct urd::data<Bare>
+struct urd::data<Loan>
 {
     int value = 0;
+
+    data() = default;
+
+    explicit data(int value_) : value(value_) {}
+
+    data(const data& other) = delete;
+    data& operator=(const data& other) = delete;
+    data(data&& other) = default;
+    data& operator=(data&& other) = default;
+    ~data() = default;
 
     using fields = urd::Fields<urd::field<"value", &data::value>>;
 };
@@ -834,7 +845,7 @@ public:
 };
 
 template<typename V>
-struct urd::view_mixin<Bare, V>
+struct urd::view_mixin<Loan, V>
 {
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
@@ -845,7 +856,7 @@ public:
 
 // A value is read as a copy where its record declares that it is copied (copyable()), else borrowed.
 static_assert(std::same_as<urd::resolved_t<urd::data<Inner>, Both>, urd::owning_view<Inner, Both>>);
-static_assert(std::same_as<urd::resolved_t<urd::data<Bare>, Both>, urd::borrowed_view<Bare, Both>>);
+static_assert(std::same_as<urd::resolved_t<urd::data<Loan>, Both>, urd::borrowed_view<Loan, Both>>);
 
 template<typename V>
 struct urd::view_mixin<Empty, V>
