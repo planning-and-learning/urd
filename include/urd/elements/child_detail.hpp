@@ -47,19 +47,7 @@ namespace detail
 /// What a child of kind T holds, by what its tag declares (DeclaresStorage): an interned kind's child its key K or a
 /// builder; a builder-only kind's a builder.
 template<typename T, typename C, typename K>
-struct child_forms;
-
-template<InternedKind T, typename C, typename K>
-struct child_forms<T, C, K>
-{
-    using type = std::variant<K, built_child<T, C>>;
-};
-
-template<BuilderOnlyKind T, typename C, typename K>
-struct child_forms<T, C, K>
-{
-    using type = std::variant<built_child<T, C>>;
-};
+using child_forms_t = std::conditional_t<InternedKind<T>, std::variant<K, built_child<T, C>>, std::variant<built_child<T, C>>>;
 
 template<typename B>
 inline constexpr bool child_type = false;
@@ -69,19 +57,8 @@ inline constexpr bool child_type<basic_child<U, C, K>> = true;
 /// The views a child of kind T, read through C, its key K, resolves to: an interned kind's its key's view or its
 /// builder's; a builder-only kind's its builder's.
 template<typename T, typename C, typename K>
-struct child_views;
-
-template<InternedKind T, typename C, typename K>
-struct child_views<T, C, K>
-{
-    using type = std::variant<index_view<T, C, K>, borrowed_view<T, C, builder<T, C>>>;
-};
-
-template<BuilderOnlyKind T, typename C, typename K>
-struct child_views<T, C, K>
-{
-    using type = std::variant<borrowed_view<T, C, builder<T, C>>>;
-};
+using child_views_t = std::
+    conditional_t<InternedKind<T>, std::variant<index_view<T, C, K>, borrowed_view<T, C, builder<T, C>>>, std::variant<borrowed_view<T, C, builder<T, C>>>>;
 
 /// Whether a record or a builder R holds its whole key in its member `index` (a kind numbered by its store: not a
 /// row's, whose key has its relation's part too).
@@ -95,60 +72,40 @@ inline constexpr bool is_child_view<child_view<T, C, K>> = true;
 
 template<typename R>
 inline constexpr bool is_std_variant_of_views = false;
-template<View... Vs>
-inline constexpr bool is_std_variant_of_views<std::variant<Vs...>> = true;
+template<View V, View... Vs>
+inline constexpr bool is_std_variant_of_views<std::variant<V, Vs...>> = (std::same_as<view_kind_t<V>, view_kind_t<Vs>> && ...);
 
-/// Whether R reads one element: a view, a child's variant of views, or a child view.
+/// Whether R reads one element: a view, a child view, or a resolved child (the variant of the views of the forms of
+/// one kind): what urd::visit_view takes.
 template<typename R>
 concept Reading = View<R> || is_std_variant_of_views<R> || is_child_view<R>;
 
-/// The kind a reading reads, the context it reads it through, and the key it names it by (void where it names none: a
-/// builder's view).
+/// The view a reading reads through: itself, or a variant's first alternative (its alternatives read one kind through
+/// one context).
 template<typename R>
-struct reading_traits;
+using reading_view_t = boost::mp11::mp_eval_if_c<!is_std_variant_of_views<R>, R, boost::mp11::mp_front, R>;
 
-template<View R>
-struct reading_traits<R>
-{
-    using kind = typename view_kind<R>::type;
-    using context = view_context_t<R>;
-    using key = void;
-};
+/// Whether a view names its element by a key (an index view, a child view; not a builder's view).
+template<typename V>
+using names_key = boost::mp11::mp_bool<requires { typename V::key_type; }>;
 
-template<typename T, typename C, typename K>
-struct reading_traits<index_view<T, C, K>>
-{
-    using kind = T;
-    using context = C;
-    using key = K;
-};
-
-template<View V, View... Vs>
-struct reading_traits<std::variant<V, Vs...>> : reading_traits<V>
-{
-};
-
-template<typename T, typename C, typename K>
-struct reading_traits<child_view<T, C, K>>
-{
-    using kind = T;
-    using context = C;
-    using key = K;
-};
+template<typename V>
+using key_type_of = typename V::key_type;
 
 /// The key readings Rs name their kind by: the first one's that names one, else the kind's.
-template<typename... Rs>
-using reading_key_t =
-    boost::mp11::mp_eval_if_c<boost::mp11::mp_empty<boost::mp11::mp_remove<boost::mp11::mp_list<typename reading_traits<Rs>::key...>, void>>::value,
-                              key_t<typename reading_traits<boost::mp11::mp_front<boost::mp11::mp_list<Rs...>>>::kind>,
-                              boost::mp11::mp_front,
-                              boost::mp11::mp_remove<boost::mp11::mp_list<typename reading_traits<Rs>::key...>, void>>;
+template<typename R, typename... Rs>
+using reading_key_t = boost::mp11::mp_front<boost::mp11::mp_push_back<
+    boost::mp11::mp_transform<key_type_of, boost::mp11::mp_copy_if<boost::mp11::mp_list<reading_view_t<R>, reading_view_t<Rs>...>, names_key>>,
+    key_t<view_kind_t<reading_view_t<R>>>>>;
 
 /// The type that unifies what the forms of a child give for one of their members (Rs, one per form): their type where
 /// all give the same; the child view of the kind where all read elements of one kind through one context; an optional of the unified
 /// value where all give optionals; the child range of the unified element where all give ranges.
 template<typename... Rs>
 struct unified;
+
+template<typename... Rs>
+using unified_value_t = typename unified<Rs...>::type;
 
 template<typename R, typename... Rs>
     requires(std::same_as<R, Rs> && ...)
@@ -159,18 +116,18 @@ struct unified<R, Rs...>
 
 template<typename R, typename... Rs>
     requires(!(std::same_as<R, Rs> && ...)) && Reading<R> && (Reading<Rs> && ...)
-            && (std::same_as<typename reading_traits<R>::kind, typename reading_traits<Rs>::kind> && ...)
-            && (std::same_as<typename reading_traits<R>::context, typename reading_traits<Rs>::context> && ...)
+            && (std::same_as<view_kind_t<reading_view_t<R>>, view_kind_t<reading_view_t<Rs>>> && ...)
+            && (std::same_as<view_context_t<reading_view_t<R>>, view_context_t<reading_view_t<Rs>>> && ...)
 struct unified<R, Rs...>
 {
-    using type = child_view<typename reading_traits<R>::kind, typename reading_traits<R>::context, reading_key_t<R, Rs...>>;
+    using type = child_view<view_kind_t<reading_view_t<R>>, view_context_t<reading_view_t<R>>, reading_key_t<R, Rs...>>;
 };
 
 template<typename R, typename... Rs>
     requires(!(std::same_as<R, Rs> && ...)) && StdOptional<R> && (StdOptional<Rs> && ...)
 struct unified<R, Rs...>
 {
-    using type = std::optional<typename unified<typename R::value_type, typename Rs::value_type...>::type>;
+    using type = boost::mp11::mp_transform<unified_value_t, R, Rs...>;
 };
 
 template<typename R, typename... Rs>
@@ -178,7 +135,7 @@ template<typename R, typename... Rs>
             && std::ranges::forward_range<const R> && (std::ranges::forward_range<const Rs> && ...)
 struct unified<R, Rs...>
 {
-    using element = typename unified<std::ranges::range_value_t<const R>, std::ranges::range_value_t<const Rs>...>::type;
+    using element = unified_value_t<std::ranges::range_value_t<const R>, std::ranges::range_value_t<const Rs>...>;
     using type = boost::mp11::mp_apply<child_range, boost::mp11::mp_push_front<boost::mp11::mp_unique<boost::mp11::mp_list<R, Rs...>>, element>>;
 };
 
@@ -187,38 +144,26 @@ template<typename R, typename... Rs>
             && ((std::variant_size_v<R> == std::variant_size_v<Rs>) && ...)
 struct unified<R, Rs...>
 {
-    template<std::size_t I>
-    using at = typename unified<std::variant_alternative_t<I, R>, std::variant_alternative_t<I, Rs>...>::type;
-
-    using type = typename decltype([]<std::size_t... I>(std::index_sequence<I...>)
-                                   { return std::type_identity<std::variant<at<I>...>> {}; }(std::make_index_sequence<std::variant_size_v<R>> {}))::type;
+    using type = boost::mp11::mp_transform<unified_value_t, R, Rs...>;
 };
 
 /// What a child range holds of one form's result R: a range the form gives by reference (a field it holds), referred
 /// to (std::ranges::ref_view: reading a member copies nothing); any other result as its value.
 template<typename R>
-struct held_result
-{
-    using type = std::remove_cvref_t<R>;
-};
+concept HeldByReference = std::is_lvalue_reference_v<R> && (!Reading<std::remove_cvref_t<R>>) && std::ranges::forward_range<const std::remove_reference_t<R>>;
 
 template<typename R>
-    requires std::is_lvalue_reference_v<R> && (!Reading<std::remove_cvref_t<R>>) && (!StdOptional<std::remove_cvref_t<R>>)
-             && (!StdVariant<std::remove_cvref_t<R>>) && std::ranges::forward_range<const std::remove_reference_t<R>>
-struct held_result<R>
-{
-    using type = std::ranges::ref_view<const std::remove_reference_t<R>>;
-};
+using referred_t = std::ranges::ref_view<const std::remove_reference_t<R>>;
 
 template<typename R>
-using held_result_t = typename held_result<R>::type;
+using held_result_t = boost::mp11::mp_eval_if_c<!HeldByReference<R>, std::remove_cvref_t<R>, referred_t, R>;
 
 /// The unified type of the forms' results Rs (a struct: an alias expanding a pack into held_result_t is not one mp11 can
 /// apply).
 template<typename... Rs>
 struct unified_of
 {
-    using type = typename unified<held_result_t<Rs>...>::type;
+    using type = unified_value_t<held_result_t<Rs>...>;
 };
 
 /// Results of one type (by value or by reference): that type, as it is.
@@ -241,77 +186,54 @@ U unify(R&& result)
         return std::forward<R>(result);
     else if constexpr (is_child_view<U>)
     {
+        auto as_form = []<typename V>(const V& view) { return U(typename U::form_type(std::in_place_type<V>, view)); };
         if constexpr (View<Result>)
-            return U(typename U::form_type(std::in_place_type<Result>, std::forward<R>(result)));
+            return as_form(result);
         else if constexpr (is_child_view<Result>)
-            return std::visit([](const auto& view) { return U(typename U::form_type(std::in_place_type<std::remove_cvref_t<decltype(view)>>, view)); },
-                              result.form());
+            return std::visit(as_form, result.form());
         else
-            return std::visit([](const auto& view) { return U(typename U::form_type(std::in_place_type<std::remove_cvref_t<decltype(view)>>, view)); }, result);
+            return std::visit(as_form, result);
     }
     else if constexpr (StdOptional<U>)
         return result.has_value() ? U(detail::unify<typename U::value_type>(*std::forward<R>(result))) : U();
     else if constexpr (StdVariant<U>)
-    {
         // A variant value (not a child): its alternative unified, at the same position.
-        auto unified_value = std::optional<U>();
-        [&]<std::size_t... I>(std::index_sequence<I...>)
-        {
-            ((result.index() == I ? (unified_value.emplace(std::in_place_index<I>, detail::unify<std::variant_alternative_t<I, U>>(std::get<I>(result))), 0) :
-                                    0),
-             ...);
-        }(std::make_index_sequence<std::variant_size_v<U>> {});
-        return std::move(*unified_value);
-    }
+        return boost::mp11::mp_with_index<std::variant_size_v<U>>(
+            result.index(),
+            [&](auto I) { return U(std::in_place_index<I>, detail::unify<std::variant_alternative_t<I, U>>(std::get<I>(result))); });
     else if constexpr (std::same_as<held_result_t<R&&>, Result>)
         return U(typename U::form_type(std::in_place_type<Result>, std::forward<R>(result)));
     else
         return U(typename U::form_type(std::in_place_type<held_result_t<R&&>>, std::ranges::ref_view(result)));
 }
 
-/// The position of the field whose member is Member among record R's fields.
+template<typename F>
+using field_member_value = boost::mp11::mp_value<F::member>;
+
+/// The position of the field whose member is Member among record R's fields (their number where none is): members
+/// are the same where their constants are (the same type, the same pointer).
 template<typename R, auto Member>
-consteval std::size_t field_position()
-{
-    return []<typename... Fs>(Fields<Fs...> /*fields*/)
-    {
-        auto position = std::size_t { 0 };
-        auto found = sizeof...(Fs);
-        (
-            [&]
-            {
-                if constexpr (std::same_as<std::remove_cv_t<decltype(Fs::member)>, std::remove_cv_t<decltype(Member)>>)
-                    if (Fs::member == Member)
-                        found = position;
-                ++position;
-            }(),
-            ...);
-        return found;
-    }(R::fields());
-}
+inline constexpr std::size_t field_position =
+    boost::mp11::mp_find<boost::mp11::mp_transform<field_member_value, typename R::fields>, boost::mp11::mp_value<Member>>::value;
 
 /// The number of record R's fields.
 template<typename R>
-consteval std::size_t field_count()
-{
-    return []<typename... Fs>(Fields<Fs...> /*fields*/) { return sizeof...(Fs); }(R::fields());
-}
+inline constexpr std::size_t field_count = boost::mp11::mp_size<typename R::fields>::value;
 
 /// The member of the field at Position among record R's fields.
 template<typename R, std::size_t Position>
-consteval auto field_member()
-{
-    return []<typename... Fs>(Fields<Fs...> /*fields*/) { return boost::mp11::mp_at_c<boost::mp11::mp_list<Fs...>, Position>::member; }(R::fields());
-}
+inline constexpr auto field_member = boost::mp11::mp_at_c<typename R::fields, Position>::member;
 
-/// What each view of the variant Forms gives for the field at Position of its record.
-template<typename Forms, std::size_t Position>
-struct member_results;
+/// What a view V reads for its record's member Member (view.member<Member>()).
+template<typename V, auto Member>
+using view_member_t = decltype(std::declval<const V&>().template member<Member>());
 
-template<typename... Vs, std::size_t Position>
-struct member_results<std::variant<Vs...>, Position>
+/// What a view V gives for the field at Position of its record (boost::mp11's quoted form: fn).
+template<std::size_t Position>
+struct member_result
 {
-    using type = boost::mp11::mp_list<decltype(std::declval<const Vs&>().template member<field_member<record_of<Vs>, Position>()>())...>;
+    template<typename V>
+    using fn = view_member_t<V, field_member<record_of<V>, Position>>;
 };
 
 /// The resolution of child Child, whose alternatives are Fs (its variant_type's).

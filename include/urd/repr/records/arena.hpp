@@ -46,7 +46,8 @@ class ArenaRecords
     static_assert(alignof(T) <= alignof(std::max_align_t), "urd::repr::ArenaRecords: over-aligned records cannot be placed in the arena");
     static_assert(Serializable<T>,
                   "urd::Store: flat stores a record as bytes; one that is not trivially copyable is serialized by cista, which needs "
-                  "its members named: give it static constexpr auto cista_members() (urd::Members<&T::a, ...>), or drop flat");
+                  "its members named: give it fields (a record), or static constexpr auto cista_members() (urd::Members<&T::a, ...>), "
+                  "or drop flat");
     friend struct urd::memory_of<ArenaRecords>;
 
 public:

@@ -36,7 +36,7 @@ handle sequence_view_from_cpp(R&& range, rv_policy policy, cleanup_list* cleanup
         return {};
     for (auto&& value : std::forward<R>(range))
     {
-        const object item = steal(Caster::from_cpp(std::forward<decltype(value)>(value), policy, cleanup));
+        const object item = steal(Caster::from_cpp(std::forward<std::ranges::range_reference_t<R>>(value), policy, cleanup));
         if (!item.is_valid() || PyList_Append(result.ptr(), item.ptr()) != 0)
             return {};
     }

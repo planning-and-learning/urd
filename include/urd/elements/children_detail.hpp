@@ -37,31 +37,21 @@ namespace urd::detail
 template<typename S, typename C>
 concept child_of = Key<std::remove_const_t<S>> && ViewsKeys<C, std::remove_const_t<S>> && std::same_as<child_context_t<std::remove_const_t<S>, C>, C>;
 
-/// Whether members M and N are the same member (of the same type, the same pointer).
-template<auto M, auto N>
-consteval bool same_member() noexcept
-{
-    if constexpr (std::same_as<decltype(M), decltype(N)>)
-        return M == N;
-    else
-        return false;
-}
-
-/// Whether member M is one of the members Ms.
+/// Whether member M is one of the members Ms: the same where their constants are (the same type, the same pointer).
 template<auto M, auto... Ms>
 consteval bool is_member_of(Members<Ms...> /*members*/) noexcept
-{ return (detail::same_member<M, Ms>() || ...); }
+{ return (std::same_as<boost::mp11::mp_value<M>, boost::mp11::mp_value<Ms>> || ...); }
 
 /// Whether every member Ms is the member of one of the fields Fs.
 template<auto... Ms, typename... Fs>
 consteval bool members_are_fields(Members<Ms...> /*members*/, Fields<Fs...> /*fields*/) noexcept
 { return (detail::is_member_of<Ms>(Members<Fs::member...> {}) && ...); }
 
-/// Whether a field F of a record D is one a lookup writes: one that identifies D (identifying_members_of) or one a known
+/// Whether a field F of a record D is one a lookup writes: one that identifies D (identifying_members_t) or one a known
 /// part of its key is read from (urd::key_part).
 template<typename D, typename F>
 consteval bool is_lookup_field() noexcept
-{ return F::template promises<urd::key_part> || detail::is_member_of<F::member>(urd::identifying_members_of<D>()); }
+{ return F::template promises<urd::key_part> || detail::is_member_of<F::member>(urd::identifying_members_t<D> {}); }
 
 /// Whether a lookup of D writes a field of type key<P> (is_lookup_field), which a known part P of its key is read from.
 template<typename D, typename P, typename... Fs>
@@ -71,7 +61,7 @@ consteval bool writes_part(Fields<Fs...> /*fields*/) noexcept
 /// Whether a lookup of D writes a field for each known part Ps of its key (all but its last, which the store writes).
 template<typename D, typename... Ps>
 consteval bool writes_known_parts(boost::mp11::mp_list<Ps...> /*known*/) noexcept
-{ return (detail::writes_part<D, Ps>(D::fields()) && ...); }
+{ return (detail::writes_part<D, Ps>(typename D::fields {}) && ...); }
 
 /// The known parts of T's key: all but the last.
 template<typename T>
@@ -166,15 +156,16 @@ void assign_fields_from(R& scratch, const S& source)
             {
                 decltype(auto) value = stored_field<Ds::member, S>::read(source);
                 auto& target = scratch.*Ds::member;
-                if constexpr (std::same_as<std::remove_cvref_t<decltype(value)>, std::remove_cvref_t<decltype(target)>>)
+                using Target = std::remove_cv_t<member_type_t<Ds::member>>;
+                if constexpr (std::same_as<std::remove_cvref_t<decltype(value)>, Target>)
                     detail::assign_value(value, target);
-                else if constexpr (FlatSequenceStore<std::remove_cvref_t<decltype(target)>>)
+                else if constexpr (FlatSequenceStore<Target>)
                     target.assign(std::ranges::begin(value), std::ranges::end(value));  // a range read out of a record laid out by its store
                 else
                     target = value;
             }(),
             ...);
-    }(data<T>::fields());
+    }(typename data<T>::fields {});
 }
 
 [[noreturn]] inline missing_key child_not_interned() { throw std::invalid_argument("urd::child_record: a built child's own children are interned first"); }

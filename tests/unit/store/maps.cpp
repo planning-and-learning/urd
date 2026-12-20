@@ -84,7 +84,7 @@ struct Interval
     double lower = 0;
     double upper = 0;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Interval::lower, &Interval::upper> {}; }
+    using identifying_members = urd::Members<&Interval::lower, &Interval::upper>;
 };
 
 constexpr auto hull = [](const Interval& lhs, const Interval& rhs) { return Interval { std::min(lhs.lower, rhs.lower), std::max(lhs.upper, rhs.upper) }; };

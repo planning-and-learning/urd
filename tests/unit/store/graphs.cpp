@@ -454,7 +454,7 @@ void check_dense(unsigned seed)
                     urd::copy_neighbours(fast, v, p, dense);
                     urd::copy_neighbours(fast, v, p, hashed);
                     EXPECT_EQ(sorted(dense), sorted(hashed));
-                    EXPECT_EQ(urd::degree_in(fast, v, p), urd::detail::degree_in_by_iteration(fast, v, p));
+                    EXPECT_EQ(urd::degree_in(fast, v, p), sorted(dense).size());
                     auto among = Dense(window);
                     random_set(among, first_of[p], first_of[p + 1]);
                     auto among_hashed = Hashed(among.begin(), among.end());

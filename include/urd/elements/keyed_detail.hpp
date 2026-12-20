@@ -24,10 +24,10 @@ using rest_t = boost::mp11::mp_rename<boost::mp11::mp_pop_front<boost::mp11::mp_
 
 template<typename P, typename... Ts>
 [[nodiscard]] key<Ts...> rest_of([[maybe_unused]] key<P, Ts...> at) noexcept
-{ return key<Ts...>(urd::get<Ts>(at)...); }
+{ return key<Ts...>(at.template get<Ts>()...); }
 
 /// The key of the parts `known` followed by the parts of `rest`.
 template<typename... Ps, typename... Ts>
 [[nodiscard]] key<Ps..., Ts...> joined_key(key<Ps...> known, key<Ts...> rest) noexcept
-{ return key<Ps..., Ts...>(urd::get<Ps>(known)..., urd::get<Ts>(rest)...); }
+{ return key<Ps..., Ts...>(known.template get<Ps>()..., rest.template get<Ts>()...); }
 }  // namespace urd::detail

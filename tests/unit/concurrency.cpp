@@ -354,7 +354,7 @@ struct Point
 
     explicit Point(int drawn) : x(drawn % 50), y(drawn / 50) {}
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Point::x, &Point::y> {}; }
+    using identifying_members = urd::Members<&Point::x, &Point::y>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Point::x, &Point::y> {}; }
 };
@@ -369,7 +369,7 @@ struct Named
 
     explicit Named(int drawn) : name(std::string_view(std::string(static_cast<std::size_t>(drawn % 4), 'a'))), arity(static_cast<std::uint32_t>(drawn / 4)) {}
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Named::name, &Named::arity> {}; }
+    using identifying_members = urd::Members<&Named::name, &Named::arity>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Named::name, &Named::arity> {}; }
 };

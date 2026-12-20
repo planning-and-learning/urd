@@ -82,20 +82,6 @@ inline constexpr bool is_members_v<Members<Ms...>> = true;
 
 namespace detail
 {
-/// The identity of a T named from its members Ms, as a tuple of what each gives of a T (urd::member_read_t): what
-/// urd::identity_t is. Named from the members, it instantiates neither urd::identity nor the tuple's values.
-template<typename T, typename Ms>
-struct identity_of_members;
-
-template<typename T, auto... Ms>
-struct identity_of_members<T, Members<Ms...>>
-{
-    using type = std::tuple<decltype(std::invoke(Ms, std::declval<const T&>()))...>;
-};
-}  // namespace detail
-
-namespace detail
-{
 /// A sequence Store, and whether it is packed flat (urd::flat among its tags: a stored record's list).
 template<typename T>
 inline constexpr bool sequence_store_type = false;

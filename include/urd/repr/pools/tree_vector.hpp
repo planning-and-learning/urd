@@ -107,9 +107,7 @@ struct urd::data<urd::repr::TreeHandle>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"root", &data::root>, urd::field<"size", &data::size>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"root", &data::root>, urd::field<"size", &data::size>>;
 };
 
 namespace urd::repr

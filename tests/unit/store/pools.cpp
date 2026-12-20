@@ -76,9 +76,7 @@ struct urd::data<CellTag>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"id", &data::id>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"id", &data::id>>;
 };
 
 template<typename V>
@@ -128,7 +126,7 @@ TEST(Records, Iterate)
     {
         int id = 0;
 
-        static constexpr auto identifying_members() noexcept { return urd::Members<&Name::id> {}; }
+        using identifying_members = urd::Members<&Name::id>;
     };
 
     auto names = Store<pool<Name>, urd::flat>(urd::layer { 0 });
@@ -148,7 +146,7 @@ TEST(Records, Count)
     {
         int x = 0;
 
-        static constexpr auto identifying_members() noexcept { return urd::Members<&Point::x> {}; }
+        using identifying_members = urd::Members<&Point::x>;
     };
 
     auto points = Store<pool<Point>, urd::flat>(urd::layer { 0 });
@@ -169,7 +167,7 @@ struct Owning
     Owning& operator=(Owning&&) = default;
     ~Owning() = default;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Owning::items> {}; }
+    using identifying_members = urd::Members<&Owning::items>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Owning::items> {}; }
 };
@@ -238,7 +236,7 @@ struct Moving
 
     ~Moving() = default;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Moving::id> {}; }
+    using identifying_members = urd::Members<&Moving::id>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Moving::id, &Moving::moved_from> {}; }
 };

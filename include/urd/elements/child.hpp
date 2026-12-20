@@ -48,17 +48,19 @@ void clone_into(const V& from, V& into);
 /// an interned record of T or what a repository's insert returns (that view or key and whether it was created), its
 /// key; a builder (its handle, moved in), that.
 template<DeclaresStorage T, typename C, std::regular K = key_t<T>>
-class basic_child : public detail::child_forms<T, C, K>::type
+class basic_child : public detail::child_forms_t<T, C, K>
 {
     static_assert(!InternedKind<T> || stored_record<T>, "urd::child: an interned kind has a stored record (data<T>)");
     static_assert(!BuilderOnlyKind<T> || !RecordFields<T>, "urd::child: a builder-only kind has no record (no data<T>)");
 
 public:
-    using variant_type = typename detail::child_forms<T, C, K>::type;
+    using variant_type = detail::child_forms_t<T, C, K>;
     /// The kind it holds.
     using kind_type = T;
     /// Its key's type (an interned kind's).
     using key_type = K;
+    /// The context its builder is built through.
+    using context_type = C;
 
     using variant_type::variant_type;
 
@@ -187,20 +189,10 @@ void intern_children(std::span<basic_child<T, C, K>> children, C& context, Stora
 /// record's owner: C itself, or a repository C nests, as the key's view is read), C where C makes no view of K. So a
 /// child's builder is read through the context its record is, as its view is.
 template<typename K, typename C>
-struct child_context
-{
-    using type = C;
-};
+using viewed_context_t = view_context_t<decltype(std::declval<const C&>().view(std::declval<K>()))>;
 
 template<typename K, typename C>
-    requires ViewsKeys<C, K>
-struct child_context<K, C>
-{
-    using type = view_context_t<decltype(std::declval<const C&>().view(std::declval<K>()))>;
-};
-
-template<typename K, typename C>
-using child_context_t = typename child_context<K, C>::type;
+using child_context_t = boost::mp11::mp_eval_if_c<!ViewsKeys<C, K>, C, viewed_context_t, K, C>;
 
 /// A child of kind T held by a builder read through C (the context of the builder that holds it): urd::basic_child read
 /// through the context its record is read through (child_context: C itself, or a repository C nests, as the key's view
@@ -228,8 +220,10 @@ class child_view : public view_mixin<T, child_view<T, C, K>>, public compared_by
 {
 public:
     using value_type = T;
+    using context_type = C;
+    using key_type = K;
     using record_type = std::conditional_t<RecordFields<T>, data<T>, builder<T, C>>;
-    using form_type = typename detail::child_views<T, C, K>::type;
+    using form_type = detail::child_views_t<T, C, K>;
     static_assert(boost::mp11::mp_is_set<form_type>::value, "urd::child_view: each form once");
 
     explicit child_view(form_type form) : m_form(std::move(form)) {}
@@ -267,20 +261,18 @@ public:
     template<auto Member>
     [[nodiscard]] decltype(auto) member() const
     {
-        constexpr auto position = detail::field_position<record_type, Member>();
-        static_assert(position < detail::field_count<record_type>(), "urd::child_view::member: a member of one of its record's fields");
-        using Results = typename detail::member_results<form_type, position>::type;
-        using U = std::conditional_t<boost::mp11::mp_size<boost::mp11::mp_unique<Results>>::value == 1,
-                                     boost::mp11::mp_front<Results>,
-                                     boost::mp11::mp_apply<detail::unified_t, Results>>;
+        constexpr auto position = detail::field_position<record_type, Member>;
+        static_assert(position < detail::field_count<record_type>, "urd::child_view::member: a member of one of its record's fields");
+        using Results = boost::mp11::mp_transform_q<detail::member_result<position>, boost::mp11::mp_rename<form_type, boost::mp11::mp_list>>;
+        constexpr bool alike = boost::mp11::mp_size<boost::mp11::mp_unique<Results>>::value == 1;
+        using U = std::conditional_t<alike, boost::mp11::mp_front<Results>, boost::mp11::mp_apply<detail::unified_t, Results>>;
         return std::visit(
-            [](const auto& view) -> U
+            []<typename View>(const View& view) -> U
             {
-                using View = std::remove_cvref_t<decltype(view)>;
-                if constexpr (boost::mp11::mp_size<boost::mp11::mp_unique<Results>>::value == 1)
-                    return view.template member<detail::field_member<record_of<View>, position>()>();
+                if constexpr (alike)
+                    return view.template member<detail::field_member<record_of<View>, position>>();
                 else
-                    return detail::unify<U>(view.template member<detail::field_member<record_of<View>, position>()>());
+                    return detail::unify<U>(view.template member<detail::field_member<record_of<View>, position>>());
             },
             m_form);
     }
@@ -296,10 +288,7 @@ public:
 
     /// Its identity: the form it holds and that form's view (so it compares as the view of its form does; an interned
     /// child and a built one are different readings, whatever their fields).
-    static constexpr auto identifying_members() noexcept
-    {
-        return Members<[](const child_view& view) -> const form_type& { return view.form(); }> {};
-    }
+    using identifying_members = Members<[](const auto& view) -> const auto& { return view.form(); }>;
 
 private:
     form_type m_form;
@@ -395,9 +384,9 @@ public:
             requires random_access
         {
             return std::visit(
-                [](const auto& left, const auto& right) -> difference_type
+                []<typename L, typename R>(const L& left, const R& right) -> difference_type
                 {
-                    if constexpr (std::same_as<decltype(left), decltype(right)>)
+                    if constexpr (std::same_as<L, R>)
                         return static_cast<difference_type>(left - right);
                     else
                         throw std::bad_variant_access();  // positions in ranges of different forms
@@ -476,26 +465,13 @@ inline constexpr bool value_range<child_range<E, Rs...>> = true;
 /// key its index_view, a builder the builder's view). Written back from a child view as from the variant it is
 /// (detail::variant_resolution::stored).
 template<typename U, typename C, typename K>
-struct resolution<basic_child<U, C, K>> : detail::child_resolution<basic_child<U, C, K>, typename basic_child<U, C, K>::variant_type>
+struct resolution<basic_child<U, C, K>> : detail::child_resolution<basic_child<U, C, K>, detail::child_forms_t<U, C, K>>
 {
 };
 
 /// Whether V is a child view (a child resolved), whose form a reader visits (urd::visit_view).
 template<typename V>
 concept ChildView = detail::is_child_view<std::remove_cvref_t<V>>;
-
-/// The kind a child view reads and the context it reads through.
-template<typename T, typename C, typename K>
-struct view_kind<child_view<T, C, K>>
-{
-    using type = T;
-};
-
-template<typename T, typename C, typename K>
-struct view_context<child_view<T, C, K>>
-{
-    using type = C;
-};
 
 /// A child view reads a T (urd::ReadsAs), as the views of its forms do.
 template<typename T, typename C, typename K>
@@ -564,9 +540,9 @@ template<typename T, typename C, typename K, ReadsAs<T> R>
 bool is_interned_as(const R& reading, const index_view<T, C, K>& interned)
 {
     return urd::visit_view(reading,
-                           [&interned](const auto& view)
+                           [&interned]<typename V>(const V& view)
                            {
-                               if constexpr (std::same_as<std::remove_cvref_t<decltype(view)>, index_view<T, C, K>>)
+                               if constexpr (std::same_as<V, index_view<T, C, K>>)
                                    return &view.context() == &interned.context() && view.index() == interned.index();
                                else
                                    return false;
@@ -577,11 +553,11 @@ bool is_interned_as(const R& reading, const index_view<T, C, K>& interned)
 
 /// A child reads as the variant of its forms (std::variant_size, std::variant_alternative).
 template<typename T, typename C, typename K>
-struct std::variant_size<urd::basic_child<T, C, K>> : std::variant_size<typename urd::basic_child<T, C, K>::variant_type>
+struct std::variant_size<urd::basic_child<T, C, K>> : std::variant_size<urd::detail::child_forms_t<T, C, K>>
 {
 };
 
 template<std::size_t I, typename T, typename C, typename K>
-struct std::variant_alternative<I, urd::basic_child<T, C, K>> : std::variant_alternative<I, typename urd::basic_child<T, C, K>::variant_type>
+struct std::variant_alternative<I, urd::basic_child<T, C, K>> : std::variant_alternative<I, urd::detail::child_forms_t<T, C, K>>
 {
 };

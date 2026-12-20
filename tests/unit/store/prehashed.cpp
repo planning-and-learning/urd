@@ -145,7 +145,7 @@ struct Unique
     Unique& operator=(Unique&&) = default;
     ~Unique() = default;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Unique::name> {}; }
+    using identifying_members = urd::Members<&Unique::name>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Unique::name> {}; }
 };
@@ -178,7 +178,7 @@ struct Derived : Named
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Derived::name, &Derived::arity> {}; }
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Derived::name, &Derived::arity> {}; }
+    using identifying_members = urd::Members<&Derived::name, &Derived::arity>;
 };
 
 // The arena interners store such a record as cista serializes it, alone and where threads share them.

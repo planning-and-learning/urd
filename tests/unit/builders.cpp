@@ -81,9 +81,7 @@ struct urd::data<Leaf>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &data::weight>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"weight", &data::weight>>;
 
     [[nodiscard]] urd::key<Leaf> key() const noexcept { return urd::key<Leaf>(index); }
 };
@@ -112,10 +110,7 @@ struct urd::data<Node>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"first", &data::first>, urd::field<"rest", &data::rest>, urd::field<"depth", &data::depth>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"first", &data::first>, urd::field<"rest", &data::rest>, urd::field<"depth", &data::depth>>;
 
     [[nodiscard]] urd::key<Node> key() const noexcept { return urd::key<Node>(index); }
 };
@@ -138,11 +133,9 @@ struct urd::data<Tagged>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &data::weight>, urd::field<"note", &data::note>> {}; }
+    using fields = urd::Fields<urd::field<"weight", &data::weight>, urd::field<"note", &data::note>>;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&data::weight> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using identifying_members = urd::Members<&data::weight>;
 
     [[nodiscard]] urd::key<Tagged> key() const noexcept { return index; }
 };
@@ -184,11 +177,9 @@ struct urd::data<Placed>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bin", &data::bin, urd::key_part>, urd::field<"weight", &data::weight>> {}; }
+    using fields = urd::Fields<urd::field<"bin", &data::bin, urd::key_part>, urd::field<"weight", &data::weight>>;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&data::weight> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using identifying_members = urd::Members<&data::weight>;
 
     [[nodiscard]] urd::key<Bin, Placed> key() const noexcept { return urd::key<Bin, Placed>(bin, index); }
 };
@@ -229,11 +220,9 @@ struct urd::data<Unplaced>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bin", &data::bin>, urd::field<"weight", &data::weight>> {}; }
+    using fields = urd::Fields<urd::field<"bin", &data::bin>, urd::field<"weight", &data::weight>>;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&data::weight> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using identifying_members = urd::Members<&data::weight>;
 
     [[nodiscard]] urd::key<Bin, Unplaced> key() const noexcept { return urd::key<Bin, Unplaced>(bin, index); }
 };
@@ -280,7 +269,7 @@ struct urd::builder<Leaf, Nodes>
     urd::key<Leaf> index;
     int weight {};
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>> {}; }
+    using fields = urd::Fields<urd::field<"weight", &builder::weight>>;
 };
 
 template<>
@@ -290,9 +279,9 @@ struct urd::builder<Tagged, Nodes>
     int weight {};
     int note {};
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>, urd::field<"note", &builder::note>> {}; }
+    using fields = urd::Fields<urd::field<"weight", &builder::weight>, urd::field<"note", &builder::note>>;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&builder::weight> {}; }
+    using identifying_members = urd::Members<&builder::weight>;
 };
 
 template<>
@@ -302,7 +291,7 @@ struct urd::builder<Placed, Nodes>
     urd::index<Bin> bin;
     int weight {};
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"bin", &builder::bin>, urd::field<"weight", &builder::weight>> {}; }
+    using fields = urd::Fields<urd::field<"bin", &builder::bin>, urd::field<"weight", &builder::weight>>;
 };
 
 namespace
@@ -370,8 +359,7 @@ struct urd::builder<Node, Nodes>
     urd::Store<urd::sequence<urd::child<Leaf, Nodes>>> rest;
     int depth {};
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"depth", &builder::depth>> {}; }
+    using fields = urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"depth", &builder::depth>>;
 };
 
 namespace
@@ -887,7 +875,7 @@ TEST(Builder, ALookupWritesTheMembersItsKeyIsReadFrom)
     auto scratch = urd::data<Placed> {};
     urd::map_lookup_children(built, scratch, [](const auto& form) { return form; });
     EXPECT_EQ(scratch.weight, 3);
-    EXPECT_EQ(urd::get<Bin>(scratch.key()), urd::index<Bin>(2));  // the slot its key's known part selects
+    EXPECT_EQ(scratch.key().get<Bin>(), urd::index<Bin>(2));  // the slot its key's known part selects
 }
 
 TEST(Builder, AFoundRecordGivesItsBuilderWhatDoesNotIdentifyItAndItsKey)
@@ -1067,9 +1055,7 @@ struct urd::data<Wide>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"term", &data::term>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"term", &data::term>>;
 
     [[nodiscard]] urd::key<Wide> key() const noexcept { return urd::key<Wide>(index); }
 };
@@ -1090,7 +1076,7 @@ struct urd::builder<Wide, Nodes>
     urd::key<Wide> index;
     WideBuilt term;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"term", &builder::term>> {}; }
+    using fields = urd::Fields<urd::field<"term", &builder::term>>;
 };
 
 // A variant of many alternatives is built from a record and written back through a builder at any position: its
@@ -1230,9 +1216,7 @@ struct urd::data<Mixed>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &data::values>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"values", &data::values>>;
 
     [[nodiscard]] urd::key<Mixed> key() const noexcept { return urd::key<Mixed>(index); }
 };
@@ -1253,7 +1237,7 @@ struct urd::builder<Mixed, Nodes>
     urd::key<Mixed> index;
     urd::Store<urd::sequence<std::uint32_t>> values;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &builder::values>> {}; }
+    using fields = urd::Fields<urd::field<"values", &builder::values>>;
 };
 
 template<>

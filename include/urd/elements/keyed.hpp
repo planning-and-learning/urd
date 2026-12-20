@@ -38,7 +38,7 @@ concept HoldsRecordsOf = HandsOutRecordsOf<S, T> && requires(const S& store) {
 };
 
 /// Whether S answers itself whether it holds a key of T (`store.contains(key)`): a store whose keys are no numbers
-/// (key_value_of: a pool's handle), which no size bounds.
+/// (key_value_t: a pool's handle), which no size bounds.
 template<typename S, typename T>
 concept ContainsKeysOf = requires(const S& store, key<T> at) {
     { store.contains(at) } -> std::convertible_to<bool>;
@@ -106,7 +106,7 @@ template<typename S, typename... Ts>
     else if constexpr (SelectsStoreOf<S, T>)
         return urd::record_at(store.template get<T>(), at);
     else if constexpr (sizeof...(Ts) > 1 && SelectsBy<S, detail::first_part<key<Ts...>>>)
-        return urd::record_at(store.at(urd::get<detail::first_part<key<Ts...>>>(at)), detail::rest_of(at));
+        return urd::record_at(store.at(at.template get<detail::first_part<key<Ts...>>>()), detail::rest_of(at));
     else
         static_assert(false, "urd::record_at: a store that holds the key's records, selects their store or selects by the key's first part");
 }
@@ -134,7 +134,7 @@ template<typename S, typename... Ts>
     else if constexpr (sizeof...(Ts) > 1 && SelectsBy<S, detail::first_part<key<Ts...>>>)
     {
         const auto rest = detail::rest_of(at);
-        return store.visit(urd::get<detail::first_part<key<Ts...>>>(at), [rest](const auto& inner) { return urd::contains_key(inner, rest); }, false);
+        return store.visit(at.template get<detail::first_part<key<Ts...>>>(), [rest](const auto& inner) { return urd::contains_key(inner, rest); }, false);
     }
     else
         static_assert(false, "urd::contains_key: a store that holds the key's records, selects their store or selects by the key's first part");
@@ -160,7 +160,7 @@ template<typename S, typename... Ts>
         return urd::owns_key(store.template get<T>(), at);
     else if constexpr (sizeof...(Ts) > 1 && SelectsOwnBy<S, detail::first_part<key<Ts...>>>)
     {
-        const auto own = store.own_value(urd::get<detail::first_part<key<Ts...>>>(at));
+        const auto own = store.own_value(at.template get<detail::first_part<key<Ts...>>>());
         if (!own)
             return false;
         return urd::owns_key(*own, detail::rest_of(at));
@@ -200,13 +200,13 @@ template<typename K, typename S, typename... Ps, typename Count>
         const auto rest = [&prefix, &count](const auto& inner) { return urd::count_at<detail::rest_t<K>>(inner, detail::rest_of(prefix), count); };
         if constexpr (CountsPerLayer<Count> && SelectsOwnBy<S, P>)
         {
-            const auto own = store.own_value(urd::get<P>(prefix));
+            const auto own = store.own_value(prefix.template get<P>());
             if (!own)
                 return std::size_t { 0 };
             return rest(*own);
         }
         else
-            return store.visit(urd::get<P>(prefix), rest, std::size_t { 0 });
+            return store.visit(prefix.template get<P>(), rest, std::size_t { 0 });
     }
     else if constexpr (std::same_as<K, key<T>> && HoldsRecordsOf<S, T>)
         return count.records(store);
@@ -272,9 +272,9 @@ std::pair<key<Ps..., T>, bool> insert_at(S& store, key<Ps...> known, data<T>& co
     else if constexpr (sizeof...(Ps) > 0 && SelectsForInsertBy<S, detail::first_part<key<Ps...>>>)
     {
         using P = detail::first_part<key<Ps...>>;
-        auto&& inner = store.own(urd::get<P>(known));
+        auto&& inner = store.own(known.template get<P>());
         const auto [rest, inserted] = urd::insert_at(inner, detail::rest_of(known), content);
-        return { detail::joined_key(key<P>(urd::get<P>(known)), rest), inserted };
+        return { detail::joined_key(key<P>(known.template get<P>()), rest), inserted };
     }
     else
         static_assert(false, "urd::insert_at: a store that inserts the records, selects their store or selects by the first known part");
@@ -293,11 +293,11 @@ template<typename S, typename... Ps, typename T>
     {
         using P = detail::first_part<key<Ps...>>;
         return store.visit(
-            urd::get<P>(known),
+            known.template get<P>(),
             [known, &content](const auto& inner)
             {
                 const auto rest = urd::find_at(inner, detail::rest_of(known), content);
-                return rest.is_none() ? key<Ps..., T>() : detail::joined_key(key<P>(urd::get<P>(known)), rest);
+                return rest.is_none() ? key<Ps..., T>() : detail::joined_key(key<P>(known.template get<P>()), rest);
             },
             key<Ps..., T>());
     }

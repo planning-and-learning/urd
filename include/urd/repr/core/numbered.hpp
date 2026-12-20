@@ -33,13 +33,16 @@ public:
     /// Its number, as it was given.
     [[nodiscard]] std::size_t layer() const noexcept { return m_number.number; }
 
-    /// Identified by its container alone (urd::EqualTo, Hash, Less): the number names the Store, not its contents.
-    static constexpr auto identifying_members() noexcept { return Members<&Numbered::container> {}; }
-
 private:
     /// Its container, as the base it is: what identifying_members names.
     [[nodiscard]] const R& container() const noexcept { return *this; }
 
+public:
+    /// Identified by its container alone (urd::EqualTo, Hash, Less): the number names the Store, not its contents
+    /// (after container(): an alias sees only what is declared before it).
+    using identifying_members = Members<&Numbered::container>;
+
+private:
     urd::layer m_number;
 };
 

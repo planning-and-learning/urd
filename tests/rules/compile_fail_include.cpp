@@ -48,7 +48,7 @@ struct Note
 {
     std::string text;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Note::text> {}; }
+    using identifying_members = urd::Members<&Note::text>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Note::text> {}; }
 };

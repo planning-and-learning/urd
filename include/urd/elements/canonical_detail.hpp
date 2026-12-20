@@ -46,7 +46,7 @@ void canonicalize_field(data<T>& record)
     auto& member = record.*Field::member;
     if constexpr (Field::template promises<sorted>)
         urd::canonicalize<Field::template promises<unique>>(member);
-    else if constexpr (Record<std::remove_cvref_t<decltype(member)>>)
+    else if constexpr (Record<std::remove_cv_t<member_type_t<Field::member>>>)
         canonicalize(member);
 }
 
@@ -56,7 +56,7 @@ bool is_canonical_field(const data<T>& record)
     const auto& member = record.*Field::member;
     if constexpr (Field::template promises<sorted>)
         return urd::is_canonical<Field::template promises<unique>>(member);
-    else if constexpr (Record<std::remove_cvref_t<decltype(member)>>)
+    else if constexpr (Record<std::remove_cv_t<member_type_t<Field::member>>>)
         return is_canonical(member);
     else
         return true;

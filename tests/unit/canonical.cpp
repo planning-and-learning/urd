@@ -46,9 +46,7 @@ struct urd::data<urd::tests::CanonicalizationTestTag>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"value", &data::value>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"value", &data::value>>;
 };
 
 namespace urd::tests
@@ -87,13 +85,8 @@ struct urd::data<urd::tests::CanonicalizationSetsTag>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::
-            Fields<urd::field<"set", &data::set, urd::sorted, urd::unique>, urd::field<"bag", &data::bag, urd::sorted>, urd::field<"order", &data::order>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields =
+        urd::Fields<urd::field<"set", &data::set, urd::sorted, urd::unique>, urd::field<"bag", &data::bag, urd::sorted>, urd::field<"order", &data::order>>;
 };
 
 namespace urd::tests
@@ -123,9 +116,7 @@ struct urd::data<urd::tests::CanonicalizationNestedTag>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"inner", &data::inner>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"inner", &data::inner>>;
 };
 
 template<typename V>

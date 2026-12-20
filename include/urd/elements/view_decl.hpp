@@ -125,10 +125,6 @@ concept IndexedBy = requires(const V& view) {
 template<typename M>
 concept resolving = !requires { resolution<M>::identity; };
 
-/// The type resolve(member, context) gives for a member of type M.
-template<typename M, typename C>
-using resolved_t = std::remove_cvref_t<decltype(urd::resolve(std::declval<const M&>(), std::declval<const C&>()))>;
-
 /// A key as the view its context makes (an index: pointing at the layer that owns the element, where the context is a
 /// layer; a key of several parts: the context finds the record through them, container by container): a record's
 /// context must resolve every key type the record holds. The none key (an empty child, a key not given yet) is the none
@@ -172,7 +168,7 @@ struct resolution<M>
     template<typename C>
     static auto of(const M& member, const C& context)
     {
-        using resolved = std::optional<resolved_t<std::remove_cvref_t<decltype(*member)>, C>>;
+        using resolved = std::optional<resolved_t<optional_value_t<M>, C>>;
         return member.has_value() ? resolved(urd::resolve(*member, context)) : resolved();
     }
 
@@ -223,7 +219,7 @@ class transformed_range : public std::ranges::view_interface<transformed_range<R
                   "urd::transformed_range: a view read through a function must be a borrowed range (its iterators outlive it)");
     using base_iterator = std::ranges::iterator_t<const R>;
     using base_sentinel = std::ranges::sentinel_t<const R>;
-    using held_range = decltype(std::ranges::subrange(std::declval<const R&>()));
+    using held_range = std::ranges::subrange<base_iterator, base_sentinel>;
     held_range m_range;
     F m_function {};
     /// Its source where it is a container (which outlives it, as its iterators do), not a view: what its ordered
@@ -447,6 +443,7 @@ class index_view : public detail::view_base<index_view<T, C, K>, T, C, T>
 public:
     /// Its record: data<T> (named only here, so that a view of a record not yet complete may be declared).
     using record_type = data<T>;
+    using key_type = K;
 
     index_view(K at, const C* context) noexcept : detail::view_base<index_view, T, C, T>(context), m_at(at) {}
 
@@ -638,37 +635,17 @@ template<typename T, typename C, typename R>
 [[nodiscard]] const R& record(const shared_view<T, C, R>& view)
 { return detail::view_access::record(view); }
 
-/// The kind T a view reads (index_view<T, C, K>, borrowed_view<T, C, R>, …: each view's first parameter).
+/// The kind a view reads (its value_type).
 template<typename V>
-struct view_kind;
+using view_kind_t = typename std::remove_cvref_t<V>::value_type;
 
-template<template<typename, typename, typename> typename W, typename T, typename C, typename X>
-    requires View<W<T, C, X>>
-struct view_kind<W<T, C, X>>
-{
-    using type = T;
-};
-
+/// The context a view reads through (its context_type).
 template<typename V>
-using view_kind_t = typename view_kind<std::remove_cvref_t<V>>::type;
-
-/// The context C a view reads through (index_view<T, C, K>, borrowed_view<T, C, R>, …: each view's second parameter).
-template<typename V>
-struct view_context;
-
-template<template<typename, typename, typename> typename W, typename T, typename C, typename X>
-    requires View<W<T, C, X>>
-struct view_context<W<T, C, X>>
-{
-    using type = C;
-};
-
-template<typename V>
-using view_context_t = typename view_context<std::remove_cvref_t<V>>::type;
+using view_context_t = typename std::remove_cvref_t<V>::context_type;
 
 /// Whether V is a view of a T, in any form.
 template<typename V, typename T>
-concept ViewOf = View<std::remove_cvref_t<V>> && std::same_as<typename view_kind<std::remove_cvref_t<V>>::type, T>;
+concept ViewOf = View<std::remove_cvref_t<V>> && std::same_as<view_kind_t<V>, T>;
 
 /// Whether every alternative of a std::variant R is a view of a T.
 template<typename R, typename T>
@@ -707,13 +684,15 @@ concept PlainValue = RecordFields<T> && !SelfIndexed<T> && !detail::record_holds
 /// view its context makes of it (context.view(record)), the context of the repository owning its kind, reached from the
 /// context of its parent (the same where it holds the kind itself, a borrowed_view); a context that neither holds nor
 /// reaches its kind does not compile: no view is ever through a context that does not own its record. A value (no
-/// index: no repository owns its kind, its parent holds it) as its borrowed_view through the lowest layer that reaches
-/// its children (detail::value_context); a temporary value as its owning_view, through the same.
+/// index: no repository owns its kind, its parent holds it) through the lowest layer that reaches its children
+/// (detail::value_context): a trivially copyable one of at most two words (no buffers, no larger than a view's
+/// pointers) as its owning_view, a copy, so that it reads as one type wherever it is held; any other as its borrowed_view; a temporary value as its
+/// owning_view.
 template<typename T>
     requires(!PlainValue<T>)
 struct resolution<data<T>>
 {
-    static_assert(stored_record<T>, "urd::data<T> must be Serializable: cista_members() returning urd::Members<...>");
+    static_assert(stored_record<T>, "urd::data<T> must be Serializable: its fields, or a cista_members() returning urd::Members<...>");
 
     template<typename C>
         requires(!SelfIndexed<T> || detail::ViewsRecords<C, T>)
@@ -721,6 +700,8 @@ struct resolution<data<T>>
     {
         if constexpr (SelfIndexed<T>)
             return context.view(member);
+        else if constexpr (std::is_trivially_copyable_v<data<T>> && sizeof(data<T>) <= 2 * sizeof(void*))
+            return owning_view<T, C> { data<T>(member), detail::value_context(member, context) };
         else
             return borrowed_view<T, C> { &member, detail::value_context(member, context) };
     }

@@ -42,7 +42,7 @@ namespace detail
 /// a record's members read as (urd/elements/content.hpp), so that both follow one rule for each shape.
 
 /// A value by its type's Hash.
-inline constexpr auto hash_value = [](const auto& value) -> hash_t { return Hash<std::remove_cvref_t<decltype(value)>> {}(value); };
+inline constexpr auto hash_value = []<typename V>(const V& value) -> hash_t { return Hash<V> {}(value); };
 
 /// A range: its elements, in order, mixed into a zero seed.
 template<typename R, typename H>

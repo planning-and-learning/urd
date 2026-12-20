@@ -10,7 +10,7 @@ order into a sorted vector is O(n²), so its insert and clear-and-refill rows st
   `std::set`/`map`, `boost::container::flat_set`/`_map`.
 - Workloads: **insert** n distinct keys in random order into an empty container; **lookup** n probes, half hits
   and half misses; **clear and refill** with n keys; **iterate** over n elements.
-- Keys: `int`, and a 32-byte key (four 64-bit ids) that names its identity (`identifying_members()`).
+- Keys: `int`, and a 32-byte key (four 64-bit ids) that names its identity (`identifying_members`).
 - Hash, equality and order are urd's (`urd::Hash`, `urd::EqualTo`, `urd::Less`), as the registry instantiates the
   containers: `int` hashes to itself (the flat tables mix it), other keys by xxHash64 over their bytes.
 

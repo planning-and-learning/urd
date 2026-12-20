@@ -98,7 +98,7 @@ struct Moved
     Moved& operator=(Moved&&) = default;
     ~Moved() = default;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Moved::id> {}; }
+    using identifying_members = urd::Members<&Moved::id>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Moved::id> {}; }
 };

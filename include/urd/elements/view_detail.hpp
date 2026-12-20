@@ -46,13 +46,17 @@ class index_view;
 template<typename M, typename C>
 [[nodiscard]] decltype(auto) resolve(M&& member, const C& context);
 
+/// The type resolve(member, context) gives for a member of type M.
+template<typename M, typename C>
+using resolved_t = std::remove_cvref_t<decltype(urd::resolve(std::declval<const M&>(), std::declval<const C&>()))>;
+
 namespace detail
 {
-/// Calls f with each member of a record whose cista_members() is a Members list.
+/// Calls f with each member cista serializes of a record (cista_members_t).
 template<typename R, typename F>
 void for_each_cista_member(R& record, F f)
 {
-    [&]<auto... Ms>(Members<Ms...>) { (f(record.*Ms), ...); }(std::remove_const_t<R>::cista_members());
+    [&]<auto... Ms>(Members<Ms...>) { (f(record.*Ms), ...); }(cista_members_t<std::remove_const_t<R>> {});
 }
 
 /// Walks member (const or not, as member is) in member order, calling f with each slot f takes (std::invocable) and
@@ -118,7 +122,7 @@ struct view_access
 
     /// An index_view's record, through the stored_ref its context hands out (a record held in place: record_ref).
     template<typename T, typename C, typename K>
-    [[nodiscard]] static const typename record_form<T>::type& record(const index_view<T, C, K>& view)
+    [[nodiscard]] static const record_form_t<T>& record(const index_view<T, C, K>& view)
     { return *view.record(); }
 
     /// A view's record in its stored form: an index_view's stored_ref (a record held in place, or a reader of a record
@@ -152,13 +156,13 @@ struct variant_resolution
     template<typename C>
     static auto of(const V<Ts...>& member, const C& context)
     {
-        using resolved = std::variant<std::remove_cvref_t<decltype(urd::resolve(std::declval<const Ts&>(), std::declval<const C&>()))>...>;
+        using resolved = std::variant<resolved_t<Ts, C>...>;
         if (member.index() >= sizeof...(Ts))
             throw std::bad_variant_access();
         return visit(
-            [&context](const auto& alternative)
+            [&context]<typename A>(const A& alternative)
             {
-                constexpr auto at = boost::mp11::mp_find<boost::mp11::mp_list<Ts...>, std::remove_cvref_t<decltype(alternative)>>::value;
+                constexpr auto at = boost::mp11::mp_find<boost::mp11::mp_list<Ts...>, A>::value;
                 return resolved(std::in_place_index<at>, urd::resolve(alternative, context));
             },
             member);
@@ -228,6 +232,7 @@ class view_base : public view_mixin<K, V>, public compared_by_identity<V>
 {
 public:
     using value_type = T;
+    using context_type = C;
 
     [[nodiscard]] const C& context() const noexcept { return *m_context; }
 
@@ -238,12 +243,11 @@ public:
     { return urd::resolve(view_access::record(static_cast<const V&>(*this)).*Member, *m_context); }
 
     /// The identity: what identifies the record, and the number of the context (a context without a number gives
-    /// none).
-    static constexpr auto identifying_members() noexcept
-        requires detail::HasLayers<C>
-    {
-        return Members<[](const V& v) -> decltype(auto) { return v.identity(); }, [](const V& v) { return v.context().layer(); }> {};
-    }
+    /// none: no Members list, so no identity). Generic lambdas: their bodies are only instantiated where read.
+    using identifying_members =
+        std::conditional_t<detail::HasLayers<C>,
+                           Members<[](const auto& v) -> decltype(auto) { return v.identity(); }, [](const auto& v) { return v.context().layer(); }>,
+                           void>;
 
 protected:
     explicit view_base(const C* context) noexcept : m_context(context) {}
@@ -270,7 +274,7 @@ template<typename T>
 consteval bool record_holds_child()
 {
     if constexpr (HasFields<data<T>>)
-        return []<typename... Fs>(Fields<Fs...> /*fields*/) { return (detail::holds_child<member_type_t<Fs::member>>() || ...); }(data<T>::fields());
+        return []<typename... Fs>(Fields<Fs...> /*fields*/) { return (detail::holds_child<member_type_t<Fs::member>>() || ...); }(typename data<T>::fields {});
     else
         return false;
 }

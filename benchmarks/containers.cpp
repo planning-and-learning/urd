@@ -40,7 +40,7 @@ struct Key32
 {
     std::array<std::uint64_t, 4> parts;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Key32::parts> {}; }
+    using identifying_members = urd::Members<&Key32::parts>;
 };
 
 template<typename T>

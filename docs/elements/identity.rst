@@ -19,17 +19,17 @@ A type names its identity once and is then hashable, comparable and ordered, in 
    struct Edge
    {
        Vertex from, to;
-       static constexpr auto identifying_members() noexcept { return Members<&Edge::from, &Edge::to> {}; }
+       using identifying_members = Members<&Edge::from, &Edge::to>;
    };
    using Edges = Store<set<Edge>>;                    // hashed by (from, to)
 
 .. cpp:concept:: template<typename T> MemberIdentified
 
-   ``T::identifying_members()`` gives a :cpp:struct:`Members`.
+   ``typename T::identifying_members {}`` gives a :cpp:struct:`Members`.
 
 .. cpp:concept:: template<typename T> Identifiable
 
-   ``T`` is :cpp:concept:`MemberIdentified`, or its ``identifying_members()`` gives its identity as a value (a
+   ``T`` is :cpp:concept:`MemberIdentified`, or its ``identifying_members`` names its identity as a value (a
    view gives a tuple). Hash, EqualTo and Less of ``T`` are those of that identity.
 
 .. cpp:function:: template<typename T> constexpr auto key_members_of() noexcept

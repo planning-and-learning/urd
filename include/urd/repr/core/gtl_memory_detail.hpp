@@ -17,7 +17,7 @@ namespace urd::detail
 template<typename Table>
 std::size_t sharded_table_bytes(const Table& held)
 {
-    using Shard = std::remove_cvref_t<decltype(held.get_inner(0).set_)>;
+    using Shard = typename Table::EmbeddedSet;
     std::size_t result = 0;
     for (std::size_t each = 0; each < Table::subcnt(); ++each)
         result += gtl::priv::hashtable_debug_internal::HashtableDebugAccess<Shard>::AllocatedByteSize(held.get_inner(each).set_);

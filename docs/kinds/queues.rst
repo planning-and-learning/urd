@@ -106,7 +106,7 @@ Example
 
 .. code-block:: cpp
 
-   struct Node { double f; State state; static constexpr auto identifying_members() noexcept { return Members<&Node::f, &Node::state> {}; } };
+   struct Node { double f; State state; using identifying_members = Members<&Node::f, &Node::state>; };
    using Open = Store<queue<Node>, by_priority, order_by<by<&Node::f>>>;
    auto open = Open();
    open.push({ 3.5, start });

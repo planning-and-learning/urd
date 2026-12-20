@@ -120,10 +120,7 @@ struct integral_priority
     template<typename Ordered, typename C>
     static consteval bool holds()
     {
-        if constexpr (detail::HasOrderKey<Ordered, C>)
-            return std::integral<detail::order_key_t<Ordered, C>>;
-        else
-            return false;
+        return requires { requires std::integral<detail::order_key_t<Ordered, C>>; };
     }
 };
 

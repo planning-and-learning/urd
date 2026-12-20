@@ -196,7 +196,12 @@ void subtract_neighbours(const G& graph, typename G::vertex_type v, Set& into)
 /// How many neighbours v has in part p.
 template<partitioned_graph G>
 std::size_t degree_in(const G& graph, typename G::vertex_type v, std::size_t p)
-{ return detail::degree_in_by_iteration(graph, v, p); }
+{
+    std::size_t result = 0;
+    for (const auto w : graph.neighbours(v))
+        result += graph.part_of(w) == p ? 1U : 0U;
+    return result;
+}
 
 template<partitioned_graph G>
     requires has<G, constant_adjacency>

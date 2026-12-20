@@ -54,15 +54,16 @@ concept BuilderOf = Builder<std::remove_const_t<B>> && std::same_as<kind_of_t<st
 /// type key<P> for each part P but the last). What a lookup writes of a builder (map_lookup_children) and leaves to read
 /// back into it (build_found_from).
 template<typename T>
-concept LookedUpByFields = HasFields<data<T>> && Identifiable<data<T>> && detail::members_are_fields(urd::identifying_members_of<data<T>>(), data<T>::fields())
-                           && detail::writes_known_parts<data<T>>(detail::known_parts_of<T> {});
+concept LookedUpByFields =
+    HasFields<data<T>> && Identifiable<data<T>> && detail::members_are_fields(urd::identifying_members_t<data<T>> {}, typename data<T>::fields {})
+    && detail::writes_known_parts<data<T>>(detail::known_parts_of<T> {});
 
 /// Calls f(context.view(child)) for every child of a record of T (in any stored form: data<T>, its stored_ref), field by
 /// field in order: its children (detail::child_of), and the elements of a member that are children by their position.
 template<RecordFields T, typename R, typename C, typename F>
 void for_each_child(const R& record, const C& context, F f)
 {
-    [&]<typename... Ds>(Fields<Ds...> /*record*/) { (detail::visit_field_children<Ds::member>(record, context, f), ...); }(data<T>::fields());
+    [&]<typename... Ds>(Fields<Ds...> /*record*/) { (detail::visit_field_children<Ds::member>(record, context, f), ...); }(typename data<T>::fields {});
 }
 
 /// for_each_child of the record a view reads, in its stored form, through its own context: the way to visit a view's
@@ -80,7 +81,7 @@ template<RecordFields T, typename S, typename R, typename C, typename F>
 R& map_children(const S& source, R& scratch, const C& context, F f)
 {
     detail::assign_fields_from<T>(scratch, source);
-    [&]<typename... Ds>(Fields<Ds...> /*record*/) { (detail::map_field_children<Ds::member>(scratch, source, context, f), ...); }(data<T>::fields());
+    [&]<typename... Ds>(Fields<Ds...> /*record*/) { (detail::map_field_children<Ds::member>(scratch, source, context, f), ...); }(typename data<T>::fields {});
     return scratch;
 }
 
@@ -102,7 +103,7 @@ data<T>& map_children(B& source, data<T>& scratch, F f)
 template<LookedUpByFields T, BuilderOf<T> B, typename F>
 data<T>& map_lookup_children(B& source, data<T>& scratch, F f)
 {
-    detail::assign_lookup_fields(data<T>::fields(), std::remove_const_t<B>::fields(), scratch, source, f);
+    detail::assign_lookup_fields(typename data<T>::fields {}, typename std::remove_const_t<B>::fields {}, scratch, source, f);
     return scratch;
 }
 
@@ -170,7 +171,7 @@ R& map_variant_children(const R& source, R& scratch, const C& context, F f)
     detail::assign_fields_from<T>(scratch, source);
     auto replace = [&]<typename S>(S& slot)
         requires(detail::child_of<S, C> || FlatVariant<S>) { detail::store(slot, f(urd::resolve(std::as_const(slot), context))); };
-    [&]<typename... Ds>(Fields<Ds...> /*record*/) { (detail::walk(scratch.*Ds::member, replace), ...); }(data<T>::fields());
+    [&]<typename... Ds>(Fields<Ds...> /*record*/) { (detail::walk(scratch.*Ds::member, replace), ...); }(typename data<T>::fields {});
     return scratch;
 }
 

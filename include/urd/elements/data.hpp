@@ -6,10 +6,19 @@
 #include "urd/elements/concepts.hpp"
 #include "urd/elements/less.hpp"
 
+#include <boost/mp11/utility.hpp>
+#include <cista/reflection/to_tuple.h>
 #include <compare>
 
 namespace urd
 {
+
+/// The members cista serializes of every record with fields (cista_members_t), found by cista's argument-dependent
+/// lookup for each data<T>: no record names them itself.
+template<Record R>
+    requires HasFields<R>
+constexpr cista_members_t<R> cista_members(cista::members_tag<R> /*record*/) noexcept
+{ return {}; }
 
 /// Whether data<T> is a record urd reads: Serializable.
 template<typename T>
@@ -18,50 +27,31 @@ concept stored_record = Serializable<data<T>>;
 /// The record a store holds for T: data<T> where T has a stored record (stored_record), else a plain T (a Store of plain
 /// values, read whole).
 template<typename T>
-struct record_form
-{
-    using type = T;
-};
-
-template<typename T>
-    requires stored_record<T>
-struct record_form<T>
-{
-    using type = data<T>;
-};
+using record_form_t = boost::mp11::mp_eval_if_c<!stored_record<T>, T, data, T>;
 
 /// A record of T where a store holds it, handed out by value: what a lookup returns by default (stored_ref<T>).
 /// Trivially copyable; the record must outlive it.
 template<typename T>
 class record_ref
 {
-    const typename record_form<T>::type* m_record;
+    const record_form_t<T>* m_record;
 
 public:
-    explicit record_ref(const typename record_form<T>::type& record) noexcept : m_record(&record) {}
+    explicit record_ref(const record_form_t<T>& record) noexcept : m_record(&record) {}
 
-    [[nodiscard]] const typename record_form<T>::type& operator*() const noexcept { return *m_record; }
+    [[nodiscard]] const record_form_t<T>& operator*() const noexcept { return *m_record; }
 
-    [[nodiscard]] const typename record_form<T>::type* operator->() const noexcept { return m_record; }
+    [[nodiscard]] const record_form_t<T>* operator->() const noexcept { return m_record; }
 };
 
 /// What a lookup of a T hands out, by value (urd::record_at, a context's operator[] and at()): record_ref<T>, or for a
 /// kind whose store keeps its records compressed, the form it declares (compressed_form<T>::ref: a row packed in its
 /// slot, a reader over its bits).
 template<typename T>
-struct stored_ref_of
-{
-    using type = record_ref<T>;
-};
-
-template<CompressedKind T>
-struct stored_ref_of<T>
-{
-    using type = typename compressed_form<T>::ref;
-};
+using compressed_ref_t = typename compressed_form<T>::ref;
 
 template<typename T>
-using stored_ref = typename stored_ref_of<T>::type;
+using stored_ref = boost::mp11::mp_eval_if_c<!CompressedKind<T>, record_ref<T>, compressed_ref_t, T>;
 
 /// A field of a record, read through the stored_ref its store hands out (R): `(*ref).*Member`, in place, for a record
 /// held whole (record_ref).
@@ -89,7 +79,7 @@ struct stored_field<Member, R>
     [[nodiscard]] static decltype(auto) read(const R& stored) { return compressed_form<kind_of_t<member_class_t<Member>>>::template read<Member>(stored); }
 };
 
-/// A record with identifying_members() compares by them.
+/// A record with identifying_members compares by them.
 template<typename T>
     requires Identifiable<data<T>>
 constexpr bool operator==(const data<T>& lhs, const data<T>& rhs)

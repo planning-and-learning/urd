@@ -9,7 +9,7 @@ denotation while it is computed, a row before it is looked up) is a *builder* (`
 .. cpp:struct:: template<typename T, typename C> builder
 
    Specialized per type. It has the members of its record ``data<T>``, under the same names and in the same order
-   (``fields()``): the same record in another memory organization. A member that is a value in the record is a value
+   (``fields``): the same record in another memory organization. A member that is a value in the record is a value
    in the builder; a ``data<X>`` held in place is a ``builder<X, C>``; a flat container is std's of the members it
    holds; an index of a record is a *child*, and a flat vector of indices a ``std::vector`` of children, each in its own
    form. ``C`` is the context the builder's children are read through.

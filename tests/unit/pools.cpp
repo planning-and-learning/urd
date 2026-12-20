@@ -97,7 +97,7 @@ struct Point
 
     explicit Point(int drawn) : x(drawn % 5), y(drawn / 5) {}
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Point::x, &Point::y> {}; }
+    using identifying_members = urd::Members<&Point::x, &Point::y>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Point::x, &Point::y> {}; }
 };
@@ -112,7 +112,7 @@ struct Named
 
     explicit Named(int drawn) : name(std::string_view(std::string(static_cast<std::size_t>(drawn % 4), 'a'))), arity(static_cast<std::uint32_t>(drawn / 4)) {}
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Named::name, &Named::arity> {}; }
+    using identifying_members = urd::Members<&Named::name, &Named::arity>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Named::name, &Named::arity> {}; }
 };
@@ -126,7 +126,7 @@ struct Plain
 
     explicit Plain(int drawn) : x(drawn) {}
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Plain::x> {}; }
+    using identifying_members = urd::Members<&Plain::x>;
 };
 
 static_assert(std::is_trivially_copyable_v<Point> && !std::is_trivially_copyable_v<Named>);
@@ -435,7 +435,7 @@ struct Owner
 {
     urd::flat_string name;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Owner::name> {}; }
+    using identifying_members = urd::Members<&Owner::name>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Owner::name> {}; }
 };
@@ -446,7 +446,7 @@ struct Item
     urd::Store<urd::sequence<urd::index<Owner>>, urd::flat> owners;
     urd::flat_variant<urd::index<Owner>, int> alternative;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Item::name, &Item::owners, &Item::alternative> {}; }
+    using identifying_members = urd::Members<&Item::name, &Item::owners, &Item::alternative>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Item::name, &Item::owners, &Item::alternative> {}; }
 };
@@ -515,7 +515,7 @@ struct Keyed
     urd::flat_string label;
     RowKey row;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Keyed::label, &Keyed::row> {}; }
+    using identifying_members = urd::Members<&Keyed::label, &Keyed::row>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Keyed::label, &Keyed::row> {}; }
 };
@@ -530,21 +530,14 @@ TEST(Key, ComparesHashesAndWritesPartByPart)
     const auto b = RowKey(urd::index<KeyRelation>(2), urd::index<KeyRow>(0));
     EXPECT_EQ(a.get<KeyRelation>(), urd::index<KeyRelation>(1));
     EXPECT_EQ(a.get<KeyRow>(), urd::index<KeyRow>(7));
-    EXPECT_LT(a, b);  // the first part first
+    EXPECT_EQ(urd::index<KeyRow>(3).get<KeyRow>(), urd::index<KeyRow>(3));  // an index is a key of one part
+    EXPECT_LT(a, b);                                                        // the first part first
     EXPECT_EQ(a, RowKey(urd::index<KeyRelation>(1), urd::index<KeyRow>(7)));
     EXPECT_EQ(urd::Hash<RowKey> {}(a), urd::Hash<RowKey> {}(RowKey(urd::index<KeyRelation>(1), urd::index<KeyRow>(7))));
     EXPECT_NE(urd::Hash<RowKey> {}(a), urd::Hash<RowKey> {}(b));
     EXPECT_TRUE(RowKey().is_none());
     EXPECT_FALSE(a.is_none());
     EXPECT_EQ(fmt::format("{}", a), "<1,7>");
-}
-
-TEST(Key, ItsPartsAreReadByAFreeGet)
-{
-    const auto a = RowKey(urd::index<KeyRelation>(1), urd::index<KeyRow>(7));
-    EXPECT_EQ(urd::get<KeyRelation>(a), urd::index<KeyRelation>(1));  // a free function: no .template in dependent code
-    EXPECT_EQ(urd::get<KeyRow>(a), urd::index<KeyRow>(7));
-    EXPECT_EQ(urd::get<KeyRow>(urd::index<KeyRow>(3)), urd::index<KeyRow>(3));  // an index is a key of one part
 }
 
 namespace
@@ -573,9 +566,7 @@ struct urd::data<NestItem>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &data::weight>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"weight", &data::weight>>;
 
     [[nodiscard]] urd::key<NestItem> key() const noexcept { return urd::key<NestItem>(index); }
 };
@@ -724,7 +715,7 @@ struct BlobHandle
 
     friend constexpr bool operator==(const BlobHandle&, const BlobHandle&) = default;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&BlobHandle::offset, &BlobHandle::size> {}; }
+    using identifying_members = urd::Members<&BlobHandle::offset, &BlobHandle::size>;
 };
 
 /// What a lookup of a blob hands out: its values read in place from the store's buffer, by value.
@@ -764,9 +755,7 @@ struct urd::data<Blob>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &data::values>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"values", &data::values>>;
 
     [[nodiscard]] urd::key<Blob> key() const noexcept { return urd::key<Blob>(index); }
 };
@@ -871,11 +860,11 @@ TEST(Key, ARecordIsInsertedUnderTheKnownPartsOfItsKey)
     const auto [first, inserted] = urd::insert_at(shelves, known, record_5);  // each level made on demand
     static_assert(std::same_as<std::remove_const_t<decltype(first)>, ShelfKey>);
     EXPECT_TRUE(inserted);
-    EXPECT_EQ(urd::get<NestItem>(first), urd::index<NestItem>(0));
+    EXPECT_EQ(first.get<NestItem>(), urd::index<NestItem>(0));
     EXPECT_EQ(urd::insert_at(shelves, known, record_5), std::pair(first, false));  // deduplicated
     const auto second = urd::insert_at(shelves, known, record_8).first;
-    EXPECT_EQ(record_8.index, urd::get<NestItem>(second));  // the record holds its whole key: its last part written in
-    EXPECT_EQ(urd::get<NestItem>(second), urd::index<NestItem>(1));
+    EXPECT_EQ(record_8.index, second.get<NestItem>());  // the record holds its whole key: its last part written in
+    EXPECT_EQ(second.get<NestItem>(), urd::index<NestItem>(1));
     EXPECT_EQ(urd::record_at(shelves, second)->weight, 8);  // read back by the same fold
     EXPECT_EQ(urd::find_at(shelves, known, record_8), second);
     static_assert(std::same_as<urd::key<>, decltype(urd::built_key<>(record_8))>);  // a key of one part is known by nothing
@@ -889,7 +878,7 @@ TEST(Key, ARecordIsInsertedUnderTheKnownPartsOfItsKey)
     EXPECT_EQ(urd::find_at(child, known, urd::data<NestItem> { 8 }), second);
     EXPECT_EQ(urd::insert_at(child, known, record_5), std::pair(first, false));
     const auto third = urd::insert_at(child, known, record_21).first;
-    EXPECT_EQ(urd::get<NestItem>(third), urd::index<NestItem>(2));
+    EXPECT_EQ(third.get<NestItem>(), urd::index<NestItem>(2));
     EXPECT_EQ(urd::record_at(child, third)->weight, 21);
     EXPECT_EQ(&*urd::record_at(child, second), &*urd::record_at(shelves, second));    // the parent's record, in place
     EXPECT_TRUE(urd::find_at(shelves, known, urd::data<NestItem> { 21 }).is_none());  // the parent knows nothing of it
@@ -1020,9 +1009,7 @@ struct urd::data<Symbol>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"id", &data::id>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"id", &data::id>>;
 };
 
 template<typename V>

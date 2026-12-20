@@ -31,7 +31,7 @@ struct Fact
 {
     std::uint32_t value = 0;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Fact::value> {}; }
+    using identifying_members = urd::Members<&Fact::value>;
 };
 
 void run()

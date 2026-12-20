@@ -28,7 +28,7 @@ struct CustomLeaf
 
     friend bool operator==(const CustomLeaf&, const CustomLeaf&) = default;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&CustomLeaf::first, &CustomLeaf::second> {}; }
+    using identifying_members = urd::Members<&CustomLeaf::first, &CustomLeaf::second>;
 };
 
 TEST(CommonTreeVectorSetTest, RoundTripsAndSharesTrees)

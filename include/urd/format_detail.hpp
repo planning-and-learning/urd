@@ -109,7 +109,7 @@ consteval bool field_writable()
     else if constexpr (std::convertible_to<const V&, std::string_view>)
         return true;
     else if constexpr (Handle<V>)
-        return field_writable<std::remove_cvref_t<decltype(*std::declval<const V&>())>>();
+        return field_writable<typename V::element_type>();
     else if constexpr (std::ranges::input_range<const V>)
         return field_writable<std::remove_cvref_t<std::ranges::range_reference_t<const V>>>();
     else
@@ -121,7 +121,7 @@ template<typename V>
 consteval bool fields_writable()
 {
     return []<typename... Fs>(Fields<Fs...> /*fields*/)
-    { return (field_writable<std::remove_cvref_t<decltype(std::declval<const V&>().*Fs::member)>>() && ...); }(V::fields());
+    { return (field_writable<std::remove_cv_t<member_type_t<Fs::member>>>() && ...); }(typename V::fields {});
 }
 
 /// Whether every field of a view V is writable (field_writable), as the view reads it.
@@ -129,25 +129,12 @@ template<typename V>
 consteval bool view_fields_writable()
 {
     return []<typename... Fs>(Fields<Fs...> /*fields*/)
-    { return (field_writable<std::remove_cvref_t<decltype(std::declval<const V&>().template member<Fs::member>())>>() && ...); }(record_of<V>::fields());
+    { return (field_writable<std::remove_cvref_t<view_member_t<V, Fs::member>>>() && ...); }(typename record_of<V>::fields {});
 }
 
 /// The tag a value with fields is named after: T for a record data<T> or a builder builder<T, C>, the value itself otherwise.
 template<typename V>
-struct named
-{
-    using type = V;
-};
-
-template<typename V>
-    requires Record<V> || Builder<V>
-struct named<V>
-{
-    using type = kind_of_t<V>;
-};
-
-template<typename V>
-using named_t = typename named<V>::type;
+using named_t = boost::mp11::mp_eval_if_c<!(Record<V> || Builder<V>), V, kind_of_t, V>;
 
 /// A view V written as its record (record_written), each field resolved through the view's context.
 template<typename V>

@@ -19,7 +19,7 @@ struct Id
 {
     std::uint32_t id = 0;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Id::id> {}; }
+    using identifying_members = urd::Members<&Id::id>;
 };
 
 /// A record with text: serialized into the arena where stored flat.
@@ -27,7 +27,7 @@ struct Text
 {
     urd::flat_string text;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Text::text> {}; }
+    using identifying_members = urd::Members<&Text::text>;
 
     static constexpr auto cista_members() noexcept { return urd::Members<&Text::text> {}; }
 };

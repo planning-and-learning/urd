@@ -10,10 +10,12 @@
 #include "urd/elements/hash.hpp"
 #include "urd/elements/less.hpp"
 
+#include <boost/mp11/utility.hpp>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
 #include <functional>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
@@ -21,36 +23,13 @@ namespace urd::detail
 {
 /// What order Compare compares elements T by: its projection's result where it projects (urd::by<P>), else T.
 template<typename T, typename Compare>
-struct order_key_of
-{
-    using type = T;
-};
-
-template<typename T, ProjectingOrder Compare>
-struct order_key_of<T, Compare>
-{
-    using type = std::remove_cvref_t<std::invoke_result_t<decltype(Compare::projection), const T&>>;
-};
+using projected_t = typename Compare::template key<T>;
 
 template<typename T, typename Compare>
-using order_key_t = typename order_key_of<T, Compare>::type;
+using order_key_t = boost::mp11::mp_eval_if_c<!ProjectingOrder<Compare>, T, projected_t, T, Compare>;
 
-/// Whether the order Compare gives T a key it compares (order_key_t: a projection's result invocable on T, or T).
-template<typename T, typename Compare>
-concept HasOrderKey = requires { typename order_key_t<T, Compare>; };
-
-/// The single member of a member-identified type, as Members<&K::m> names it.
-template<typename List>
-struct single_member
-{
-};
-
-template<auto M>
-struct single_member<Members<M>>
-{
-    static constexpr auto pointer = M;
-};
-
+/// Whether K is an index wrapper: identified by one integral member (`struct Id { std::uint32_t value; }`), which
+/// index_of reads.
 template<typename K>
-concept single_member_identified = Identifiable<K> && requires { single_member<decltype(urd::identifying_members_of<K>())>::pointer; };
+concept IndexWrapper = Identifiable<K> && std::tuple_size_v<identity_t<K>> == 1 && std::integral<std::remove_cvref_t<std::tuple_element_t<0, identity_t<K>>>>;
 }  // namespace urd::detail

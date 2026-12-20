@@ -29,7 +29,7 @@ concept OperatorEquals = requires(const T& lhs, const T& rhs) {
 /// shape.
 
 /// Two values by the first one's EqualTo.
-inline constexpr auto equal_value = [](const auto& lhs, const auto& rhs) -> bool { return EqualTo<std::remove_cvref_t<decltype(lhs)>> {}(lhs, rhs); };
+inline constexpr auto equal_value = []<typename L>(const L& lhs, const auto& rhs) -> bool { return EqualTo<L> {}(lhs, rhs); };
 
 /// Two optionals: both empty, or holding equal values.
 template<typename L, typename R, typename E>

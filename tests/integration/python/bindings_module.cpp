@@ -78,10 +78,7 @@ struct urd::data<Term>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"arity", &data::arity>, urd::field<"objects", &data::objects>, urd::field<"weight", &data::weight>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"arity", &data::arity>, urd::field<"objects", &data::objects>, urd::field<"weight", &data::weight>>;
 
     [[nodiscard]] urd::key<Term> key() const noexcept { return urd::key<Term>(index); }
 };
@@ -95,8 +92,7 @@ struct urd::builder<Term, Context>
     urd::Store<urd::sequence<int>> objects;
     std::optional<int> weight;
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"arity", &builder::arity>, urd::field<"objects", &builder::objects>, urd::field<"weight", &builder::weight>> {}; }
+    using fields = urd::Fields<urd::field<"arity", &builder::arity>, urd::field<"objects", &builder::objects>, urd::field<"weight", &builder::weight>>;
 
     /// Adds an object (a mutator, bound by bind_builder as its functions() lists it).
     void add_object(int object) { objects.push_back(object); }
@@ -188,9 +184,7 @@ struct urd::data<Point>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"x", &data::x>, urd::field<"y", &data::y>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"x", &data::x>, urd::field<"y", &data::y>>;
 };
 
 namespace
@@ -266,7 +260,7 @@ NB_MODULE(urd_bindings_test, m)
     urd::python::bind_record<Term, Context>(m);      // its index, record, builder and interned view
     urd::python::bind_data_views<Term, Context>(m);  // its data's borrowed view, and the data's view(context)
     urd::python::bind_view<TermOwnedView>(m);
-    m.def("pair_name", [] { return urd::name<Pair<Term, Pair<Atom, Term>>>(); });
+    m.def("pair_name", [] { return std::string(Pair<Term, Pair<Atom, Term>>::name); });
     m.def("term", [](std::size_t at) { return context().view(urd::index<Term>(static_cast<urd::index<Term>::value_type>(at))); });
     m.def("term_builder", [] { return TermBuilderView(&term_builder(), &context()); });
     // The child a Python value converts to, through the conversion URD_PYTHON_CONVERSIONS instantiated: its

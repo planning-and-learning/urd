@@ -70,7 +70,7 @@ struct Owner
 {
     std::string name;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Owner::name> {}; }
+    using identifying_members = urd::Members<&Owner::name>;
 };
 
 struct Rec
@@ -80,7 +80,7 @@ struct Rec
     urd::index<Owner> owner;
     std::variant<urd::index<Owner>, int> alternative;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Rec::name, &Rec::parts, &Rec::owner, &Rec::alternative> {}; }
+    using identifying_members = urd::Members<&Rec::name, &Rec::parts, &Rec::owner, &Rec::alternative>;
 };
 
 using Owners = Store<set<Owner>, urd::positional, urd::monotone>;
@@ -268,9 +268,7 @@ struct urd::data<Item>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &data::weight>, urd::field<"owner", &data::owner>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"weight", &data::weight>, urd::field<"owner", &data::owner>>;
 
     [[nodiscard]] urd::key<Item> key() const noexcept { return urd::key<Item>(index); }
 };
@@ -442,7 +440,7 @@ TEST(View, ClearFieldsKeepsBuffers)
         urd::Store<urd::sequence<int>, urd::flat> values;
         urd::index<Owner> owner;
 
-        static constexpr auto fields() noexcept { return urd::Fields<urd::field<"values", &Builder::values>, urd::field<"owner", &Builder::owner>> {}; }
+        using fields = urd::Fields<urd::field<"values", &Builder::values>, urd::field<"owner", &Builder::owner>>;
     };
 
     auto builder = Builder { { 1, 2, 3 }, urd::index<Owner>(4) };
@@ -457,7 +455,7 @@ TEST(View, ClearFieldsKeepsBuffers)
 TEST(Fields, NameMembersInOrderReadThroughAView)
 {
     using Data = urd::data<Item>;
-    static_assert(std::same_as<decltype(urd::identifying_members_of<Data>()), urd::Members<&Data::weight, &Data::owner>>);
+    static_assert(std::same_as<urd::identifying_members_t<Data>, urd::Members<&Data::weight, &Data::owner>>);
     auto items = Items {};
     const auto owner = items.owners.index(items.owners.insert(Owner { "ada" }).first);
     items.records.emplace_back(3, owner);
@@ -727,9 +725,7 @@ struct urd::data<Inner>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"value", &data::value>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"value", &data::value>>;
 };
 
 template<>
@@ -762,16 +758,11 @@ struct urd::data<Shown>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"count", &data::count>,
-                           urd::field<"limit", &data::limit>,
-                           urd::field<"choice", &data::choice>,
-                           urd::field<"choices", &data::choices>,
-                           urd::field<"inner", &data::inner>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"count", &data::count>,
+                               urd::field<"limit", &data::limit>,
+                               urd::field<"choice", &data::choice>,
+                               urd::field<"choices", &data::choices>,
+                               urd::field<"inner", &data::inner>>;
 };
 
 template<>
@@ -785,9 +776,7 @@ struct urd::data<Empty>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<>;
 };
 
 template<typename V>
@@ -869,6 +858,6 @@ TEST(Format, BeginsALineAtTheIndentationOfItsScope)
 
 TEST(Format, NamesATagAsItDeclares)
 {
-    EXPECT_EQ(urd::name<Shown>(), "Shown");
-    EXPECT_EQ((urd::name<Twin<Inner, Twin<Shown, Empty>>>()), "TwinInnerTwinShownEmpty");
+    EXPECT_EQ(Shown::name, "Shown");
+    EXPECT_EQ((Twin<Inner, Twin<Shown, Empty>>::name), "TwinInnerTwinShownEmpty");
 }

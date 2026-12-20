@@ -7,10 +7,12 @@
 
 #include <algorithm>
 #include <array>
+#include <boost/mp11/utility.hpp>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <iterator>
 #include <limits>
 #include <map>
 #include <optional>
@@ -50,10 +52,17 @@ struct Less;
 
 /// The members that identify a record: data members, const getters, or captureless lambdas over the record for a part
 /// that is computed or held elsewhere (each read by std::invoke):
-/// `static constexpr auto identifying_members() noexcept { return urd::Members<&Data::a, &Data::b> {}; }`.
+/// `using identifying_members = urd::Members<&Data::a, &Data::b>;`.
+/// What member M (a data member or a getter) gives of a T: what identity() holds of it.
+template<typename T, auto M>
+using member_read_t = decltype(std::invoke(M, std::declval<const T&>()));  // not invoke_result_t: T may be incomplete (a record naming itself)
+
 template<auto... Ms>
 struct Members
 {
+    /// What the members give of a T, as a tuple: the type urd::identity gives (identity_t).
+    template<typename T>
+    using identity = std::tuple<member_read_t<T, Ms>...>;
 };
 
 /// A name as a template argument: the characters of a string literal, with its terminating null.
@@ -112,35 +121,43 @@ struct key_part
 {
 };
 
-/// The type of the data member `Member` points to.
+/// The member type and the class of a pointer to a data member (a builtin type: no members of its own).
+template<typename P>
+struct member_pointer;
+
 template<typename T, typename C>
-T member_type_of(T C::* /*member*/);
+struct member_pointer<T C::*>
+{
+    using member = T;
+    using owner = C;
+};
+
+/// The type of the data member `Member` points to.
 template<auto Member>
-using member_type_t = decltype(member_type_of(Member));
+using member_type_t = typename member_pointer<std::remove_cv_t<decltype(Member)>>::member;
 
 /// The class whose data member `Member` points to.
-template<typename T, typename C>
-C member_class_of(T C::* /*member*/);
 template<auto Member>
-using member_class_t = decltype(member_class_of(Member));
+using member_class_t = typename member_pointer<std::remove_cv_t<decltype(Member)>>::owner;
 
 /// A record's fields, in data order: what it is, under the names it is read and written by. A record declares them
-/// once, `static constexpr auto fields() noexcept { return urd::Fields<urd::field<"lhs", &Data::lhs>, ...> {}; }`,
-/// and its identifying members are their members (urd::members_of); serialization, printing and bindings iterate them
-/// (urd::for_each_field), each field read through a view as `view.template member<F::member>()`.
+/// once, `using fields = urd::Fields<urd::field<"lhs", &Data::lhs>, ...>;`, and its identifying members are their
+/// members (members); serialization, printing and bindings iterate them (urd::for_each_field), each field read through
+/// a view as `view.template member<F::member>()`.
 template<typename... Fs>
 struct Fields
 {
-};
+    /// Their members, as identifying_members names them.
+    using members = Members<Fs::member...>;
 
-/// The members of `fields`, as identifying_members gives them.
-template<typename... Fs>
-consteval auto members_of(Fields<Fs...> /*fields*/) noexcept
-{ return Members<Fs::member...> {}; }
+    /// Their members after Ps (a record's own key, which cista serializes first).
+    template<auto... Ps>
+    using members_after = Members<Ps..., Fs::member...>;
+};
 
 /// A record that declares its fields.
 template<typename T>
-concept HasFields = requires { T::fields(); };
+concept HasFields = requires { typename T::fields; };
 
 /// The stored form of a T: the record a Store holds for an index<T> and a view's data() reads. Specialize it per type;
 /// it must be Serializable (cista_members() names its members as urd::Members). urd::index_view<T, C> reads it through
@@ -159,7 +176,7 @@ struct data;
 template<typename T, typename C>
 struct builder;
 
-/// Whether T is a record of named fields (data<T>::fields()), which urd's walkers read field by field; else a plain
+/// Whether T is a record of named fields (typename data<T>::fields {}), which urd's walkers read field by field; else a plain
 /// value of its own, read member by member (or a kind of no record: a builder only).
 template<typename T>
 concept RecordFields = HasFields<data<T>>;
@@ -201,7 +218,7 @@ using kind_of_t = typename kind_of<R>::type;
 /// - `template<auto Member> static auto read(const R& stored);`: each field `Member` of data<T> read from it
 ///   (urd::stored_field), by value or in place as the form allows;
 /// - and, only where its store names a record by a handle rather than a number, `using key_value = H;` and
-///   `static constexpr H none;`, the handle that names nothing: what the key's part holds (urd::key_value_of).
+///   `static constexpr H none;`, the handle that names nothing: what the key's part holds (urd::key_value_t).
 template<typename T>
 struct compressed_form
 {
@@ -242,34 +259,43 @@ concept HoldsIndex = requires(R& held) { held.index; };
 
 /// Whether a record or a builder R holds its index in its member `index`, as a K.
 template<typename R, typename K>
-concept HoldsIndexOf = HoldsIndex<R> && std::same_as<std::remove_cvref_t<decltype(std::declval<const R&>().index)>, K>;
+concept HoldsIndexOf = HoldsIndex<R> && std::same_as<std::remove_cv_t<member_type_t<&R::index>>, K>;
 
-/// The members cista serializes of a record that declares its fields: its own key (where it holds one: HoldsIndex),
-/// then its fields. `static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }`.
-template<HasFields R>
-constexpr auto cista_members_of() noexcept
+namespace detail
 {
-    return []<typename... Fs>(Fields<Fs...> /*fields*/)
-    {
-        if constexpr (HoldsIndex<R>)
-            return Members<&R::index, Fs::member...> {};
-        else
-            return Members<Fs::member...> {};
-    }(R::fields());
-}
+template<typename T>
+using declared_cista_members_t = decltype(T::cista_members());  // cista's interface: a static function
+
+template<typename T>
+using field_members_t = typename T::fields::members;
+
+template<typename R>
+using keyed_field_members_t = typename R::fields::template members_after<&R::index>;
+}  // namespace detail
+
+/// The members cista serializes of T: those it names itself (a static cista_members(), cista's interface), else, for a
+/// record with fields, its own key where it holds one (HoldsIndex), then its fields, which urd gives cista for every
+/// record at once (urd::cista_members in urd/elements/data.hpp): no record names them.
+template<typename T>
+using cista_members_t =
+    typename std::conditional_t<requires { T::cista_members(); },
+                                boost::mp11::mp_defer<detail::declared_cista_members_t, T>,
+                                std::conditional_t<Record<T> && HoldsIndex<T>,
+                                                   boost::mp11::mp_defer<detail::keyed_field_members_t, T>,
+                                                   boost::mp11::mp_defer<detail::field_members_t, std::conditional_t<Record<T>, T, void>>>>::type;
 
 /// Whether record T declares a field named `name`.
 template<HasFields T>
 consteval bool has_field(std::string_view name)
 {
-    return []<typename... Fs>(Fields<Fs...> /*fields*/, std::string_view wanted) { return ((Fs::name == wanted) || ...); }(T::fields(), name);
+    return []<typename... Fs>(Fields<Fs...> /*fields*/, std::string_view wanted) { return ((Fs::name == wanted) || ...); }(typename T::fields {}, name);
 }
 
 /// `f.template operator()<F>()` for each field F of record T, in order.
 template<HasFields T, typename Function>
 constexpr void for_each_field(const Function& f)
 {
-    [&]<typename... Fs>(Fields<Fs...> /*fields*/) { (f.template operator()<Fs>(), ...); }(T::fields());
+    [&]<typename... Fs>(Fields<Fs...> /*fields*/) { (f.template operator()<Fs>(), ...); }(typename T::fields {});
 }
 
 /// The name of a parameter of a function beside its view (a member's this), as C++ names it: what Python calls it by
@@ -361,29 +387,30 @@ concept ProjectingOrder = requires { Compare::projection; };
 template<typename T>
 concept DeclaresMemoryMembers = requires { T::memory_members(); };
 
-/// @brief T names its members as a Members type (cista_members), so cista can serialize it.
+/// @brief cista serializes T by a Members list of its members (cista_members_t).
 template<typename T>
-concept Serializable = requires { T::cista_members(); } && detail::is_members_v<decltype(T::cista_members())>;
+concept Serializable = requires { typename cista_members_t<T>; } && detail::is_members_v<cista_members_t<T>>;
 
-/// @brief T names what identifies it itself, as a Members list (its identifying_members()).
+/// @brief T names what identifies it itself, as a Members list (its identifying_members).
 template<typename T>
-concept DeclaresIdentity = requires { T::identifying_members(); } && detail::is_members_v<decltype(T::identifying_members())>;
+concept DeclaresIdentity = requires { typename T::identifying_members; } && detail::is_members_v<typename T::identifying_members>;
 
 /// @brief T is identified by members: those it names (DeclaresIdentity), or, a record or a builder that names none,
 /// all its fields (only a real subset is declared). Hash, EqualTo and Less then follow from them
-/// (urd::identifying_members_of).
+/// (urd::identifying_members_t).
 template<typename T>
 concept Identifiable = DeclaresIdentity<T> || ((Record<T> || Builder<T>) && HasFields<T>);
 
-/// The members that identify T, as a Members list.
-template<Identifiable T>
-constexpr auto identifying_members_of() noexcept
+namespace detail
 {
-    if constexpr (DeclaresIdentity<T>)
-        return T::identifying_members();
-    else
-        return members_of(T::fields());
-}
+template<typename T>
+using declared_members_t = typename T::identifying_members;
+}  // namespace detail
+
+/// The members that identify T, as a Members list: those it names, else its fields'.
+template<Identifiable T>
+using identifying_members_t = typename std::
+    conditional_t<DeclaresIdentity<T>, boost::mp11::mp_defer<detail::declared_members_t, T>, boost::mp11::mp_defer<detail::field_members_t, T>>::type;
 
 /// What identifies `x`, as one value that Hash, EqualTo and Less read: its identifying members, in order, as a tuple
 /// (a data member by reference, a getter's result as the getter gives it).
@@ -391,16 +418,12 @@ template<Identifiable T>
 constexpr auto identity(const T& x)
 {
     return []<auto... Ms>(const T& of, Members<Ms...> /*members*/)
-    { return std::tuple<decltype(std::invoke(Ms, of))...>(std::invoke(Ms, of)...); }(x, urd::identifying_members_of<T>());
+    { return std::tuple<member_read_t<T, Ms>...>(std::invoke(Ms, of)...); }(x, identifying_members_t<T> {});
 }
-
-/// What member M (a data member or a getter) gives of a T: what identity() holds of it.
-template<typename T, auto M>
-using member_read_t = decltype(std::invoke(M, std::declval<const T&>()));  // not invoke_result_t: T may be incomplete (a record naming itself)
 
 /// The type identity() gives, named from the members: naming it instantiates neither identity() nor the tuple.
 template<Identifiable T>
-using identity_t = typename detail::identity_of_members<T, decltype(urd::identifying_members_of<T>())>::type;
+using identity_t = typename identifying_members_t<T>::template identity<T>;
 
 /// Whether a range's elements, in the order it iterates them, are its value: Hash, EqualTo and Less then follow from
 /// its elements'. True for the standard containers that keep an order of their own; a container type opts in by
@@ -417,9 +440,6 @@ template<typename Key, typename T, typename Compare, typename Allocator>
 inline constexpr bool value_range<std::map<Key, T, Compare, Allocator>> = true;
 template<typename T, std::size_t Extent>
 inline constexpr bool value_range<std::span<T, Extent>> = true;
-
-template<typename T>
-concept Enumeration = std::is_enum_v<T>;
 
 /// A hasher H of T, an equality E of Lhs and Rhs, an order C of Lhs and Rhs: what a container takes as its predicates.
 template<typename H, typename T>
@@ -495,7 +515,7 @@ concept OrderedLookup = requires(const R& range, const K& key) {
 
 /// The value type of an optional value.
 template<optional_value M>
-using optional_value_t = std::remove_cvref_t<decltype(*std::declval<const M&>())>;
+using optional_value_t = std::remove_cvref_t<std::iter_reference_t<const M>>;
 
 /// What urd keeps of a kind, declared at its tag, the one place that says it (`using storage = urd::interned;`); declared
 /// only (a tag names them, nothing reads their members):

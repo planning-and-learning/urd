@@ -81,6 +81,16 @@ The rules that the planning-and-learning libraries share are maintained in brokk
   incomplete, as `std::vector<T>` is (a recursive type holds a sequence of itself): choosing a container asks a type
   only the traits some container of the request's kind relies on, and a facet's condition asks the element type
   nothing. **Check:** `tests/unit/store/incomplete.cpp`.
+- **I6 Traits only for what a library specializes.** A class template that computes a type from another type (a
+  trait) MUST exist only where a library specializes it or the type it inspects (`compressed_form<T>`,
+  `resolution<M>`, `memory_of<T>`, `index_of<K>`; `kind_of` and `builder_context`, which read `data<T>` and
+  `builder<T, C>`). Over urd's own types the type says it as a member (`V::value_type`, `V::context_type`,
+  `Members<Ms...>::identity<T>`), and a choice is an alias template (`std::conditional_t`, `boost::mp11::mp_eval_if`
+  where a branch names what only exists under its condition). A declared-only function whose return type is deduced
+  MUST NOT stand in for a trait.
+- **I7 No forwarders.** A free function whose body only calls a member of its argument, or one other function, MUST
+  NOT exist, unless it is one overload of a set that generic code calls by name (`visit_view`, `pack`, `is_none`).
+  Callers call the member (`at.template get<T>()`).
 
 ## Containers
 

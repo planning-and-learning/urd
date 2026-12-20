@@ -57,7 +57,7 @@ interner) is included where the Store is held, ``urd/elements/flat_containers.hp
    {
        urd::flat_string name;
        std::uint32_t arity = 0;
-       static constexpr auto identifying_members() noexcept { return urd::Members<&Predicate::name, &Predicate::arity> {}; }
+       using identifying_members = urd::Members<&Predicate::name, &Predicate::arity>;
        static constexpr auto cista_members() noexcept { return urd::Members<&Predicate::name, &Predicate::arity> {}; }
    };
 

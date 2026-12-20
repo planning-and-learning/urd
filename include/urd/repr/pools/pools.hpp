@@ -162,7 +162,7 @@ public:
     [[nodiscard]] handle_type find(const Values& values, Read read = {}) const
     {
         const auto key = unsigned_values(values);
-        return handle_of(urd::detail::indexed_access::position(m_rows, prehashed<decltype(key)> { key, hash_range(key) }, read));
+        return handle_of(urd::detail::indexed_access::position(m_rows, prehashed { key, hash_range(key) }, read));
     }
 
     template<std::ranges::input_range Values, typename Read = SharedRead>
@@ -170,7 +170,7 @@ public:
     [[nodiscard]] handle_type find(const prehashed<Values>& values, Read read = {}) const
     {
         const auto key = unsigned_values(values.key);
-        return handle_of(urd::detail::indexed_access::position(m_rows, prehashed<decltype(key)> { key, values.hash }, read));
+        return handle_of(urd::detail::indexed_access::position(m_rows, prehashed { key, values.hash }, read));
     }
 
     /// The column widths its rows are stored by (urd::by_column_widths).

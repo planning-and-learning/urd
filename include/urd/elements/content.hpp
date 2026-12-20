@@ -30,13 +30,13 @@ namespace urd
 /// as the builder's view does, read through any context.
 template<View V>
 hash_t hash_content(const V& view)
-{ return detail::hash_read_members(view, urd::identifying_members_of<record_of<V>>()); }
+{ return detail::hash_read_members(view, urd::identifying_members_t<record_of<V>> {}); }
 
 /// Whether two views of one kind read equal content (hash_content's): their record forms' identifying members, by
 /// position, read through each view.
 template<View V, View W>
     requires std::same_as<view_kind_t<V>, view_kind_t<W>>
 bool equal_content(const V& lhs, const W& rhs)
-{ return detail::equal_read_members(lhs, rhs, urd::identifying_members_of<record_of<V>>(), urd::identifying_members_of<record_of<W>>()); }
+{ return detail::equal_read_members(lhs, rhs, urd::identifying_members_t<record_of<V>> {}, urd::identifying_members_t<record_of<W>> {}); }
 
 }  // namespace urd

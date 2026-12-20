@@ -66,7 +66,7 @@ template<typename T>
 void canonicalize(data<T>& record)
 {
     if constexpr (HasFields<data<T>>)
-        [&]<typename... Fs>(Fields<Fs...> /*fields*/) { (detail::canonicalize_field<Fs>(record), ...); }(data<T>::fields());
+        [&]<typename... Fs>(Fields<Fs...> /*fields*/) { (detail::canonicalize_field<Fs>(record), ...); }(typename data<T>::fields {});
 }
 
 /// Whether a record is in its canonical form (as canonicalize makes it).
@@ -74,7 +74,7 @@ template<typename T>
 bool is_canonical(const data<T>& record)
 {
     if constexpr (HasFields<data<T>>)
-        return [&]<typename... Fs>(Fields<Fs...> /*fields*/) { return (detail::is_canonical_field<Fs>(record) && ...); }(data<T>::fields());
+        return [&]<typename... Fs>(Fields<Fs...> /*fields*/) { return (detail::is_canonical_field<Fs>(record) && ...); }(typename data<T>::fields {});
     else
         return true;
 }

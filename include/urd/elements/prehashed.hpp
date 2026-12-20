@@ -26,7 +26,12 @@ struct prehashed
     // NOLINTNEXTLINE(cppcoreguidelines-avoid-const-or-ref-data-members): it refers to the caller's key instead of copying it
     const T& key;
     hash_t hash;
+
+    using key_type = T;
 };
+
+template<typename T>
+prehashed(const T&, hash_t) -> prehashed<T>;
 
 /// `key` with its hash, to look it up (or insert it) in several Stores, or more than once, hashing it once.
 template<typename T>

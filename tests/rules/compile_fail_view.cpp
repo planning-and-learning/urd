@@ -45,9 +45,7 @@ struct urd::data<Bare>
         return true;
     }
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &data::weight>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"weight", &data::weight>>;
 
     [[nodiscard]] urd::key<Bare> key() const noexcept { return urd::key<Bare>(index); }
 };

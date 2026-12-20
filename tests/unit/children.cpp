@@ -88,20 +88,15 @@ struct urd::data<Tree>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"single", &data::single>,
-                           urd::field<"matrix", &data::matrix>,
-                           urd::field<"variants", &data::variants>,
-                           urd::field<"pairs", &data::pairs>,
-                           urd::field<"operands", &data::operands>,
-                           urd::field<"present", &data::present>,
-                           urd::field<"absent", &data::absent>,
-                           urd::field<"link", &data::link>,
-                           urd::field<"unrelated", &data::unrelated>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"single", &data::single>,
+                               urd::field<"matrix", &data::matrix>,
+                               urd::field<"variants", &data::variants>,
+                               urd::field<"pairs", &data::pairs>,
+                               urd::field<"operands", &data::operands>,
+                               urd::field<"present", &data::present>,
+                               urd::field<"absent", &data::absent>,
+                               urd::field<"link", &data::link>,
+                               urd::field<"unrelated", &data::unrelated>>;
 
     [[nodiscard]] urd::key<Tree> key() const noexcept { return urd::key<Tree>(index); }
 };

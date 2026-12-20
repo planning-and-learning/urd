@@ -12,8 +12,8 @@ A record is a value a Store keeps once and never changes: the stored form of a t
    gives it, none until then; a value held in other records has none); its fields, data members of any type urd can
    store as bytes; and the declarations urd reads it by:
 
-   - ``fields()``: each field once, under its member's name (:cpp:struct:`Fields`, below);
-   - ``identifying_members()``: the members that make it what it is (:cpp:struct:`Members`; ``members_of(fields())``
+   - ``fields``: each field once, under its member's name (:cpp:struct:`Fields`, below);
+   - ``identifying_members``: the members that make it what it is (:cpp:struct:`Members`; ``fields::members``
      for all fields), by which it is hashed, compared and ordered (:doc:`identity`);
    - ``key_members()``, for a record whose key is read from members that do not identify it (a row's relation, the
      known part of its key, which selects its slot): those members (:cpp:struct:`Members`), which a lookup by identity
@@ -29,7 +29,7 @@ A record is a value a Store keeps once and never changes: the stored form of a t
 
    ``data<T>`` is ``Serializable``: ``cista_members()`` names its members as :cpp:struct:`Members`.
 
-A record with ``identifying_members()`` compares and orders by them (``==``, ``<=>``).
+A record with ``identifying_members`` compares and orders by them (``==``, ``<=>``).
 
 Compressed records
 ------------------
@@ -51,7 +51,7 @@ each field is read in place and the key is a number.
      builder made from it read every field through it (``stored_field``);
    - and only where the Store names a record by a handle rather than a number: ``using key_value = H;`` and
      ``static constexpr H none;``, the handle that names nothing. The key's part then holds the handle
-     (``key_value_of<T>``): ``key<T>`` is compared, hashed, stored and resolved as an index is, and is no index
+     (``key_value_t<T>``): ``key<T>`` is compared, hashed, stored and resolved as an index is, and is no index
      (``NumberedKind<T>`` is false).
 
    A state's storage in its pool's tree hands out its pool and its key, unpacks its values on reading and is named by
@@ -85,11 +85,8 @@ is never left out.
    {
        urd::index<Predicate> predicate;
        urd::flat_vector<urd::index<Object>> objects;
-       static constexpr auto fields() noexcept
-       {
-           return urd::Fields<urd::field<"predicate", &Atom::predicate>, urd::field<"objects", &Atom::objects>> {};
-       }
-       static constexpr auto identifying_members() noexcept { return urd::members_of(fields()); }
+       using fields = urd::Fields<urd::field<"predicate", &Atom::predicate>, urd::field<"objects", &Atom::objects>>;
+       using identifying_members = typename fields::members;
 
    };
 

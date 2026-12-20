@@ -18,7 +18,7 @@ A ``Store`` is described by what it holds and how it is used, not by which conta
    struct User                                                             // an index: one integral member
    {
        std::uint32_t id;
-       static constexpr auto identifying_members() noexcept { return Members<&User::id> {}; }
+       using identifying_members = Members<&User::id>;
    };
 
    using Names    = Store<set<std::string>, positional, monotone>;         // an interner: each name gets an index

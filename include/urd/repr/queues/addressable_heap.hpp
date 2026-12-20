@@ -182,7 +182,8 @@ struct urd::memory_of<urd::repr::AddressableHeap<T, Compare>>
 {
     static std::size_t bytes(const repr::AddressableHeap<T, Compare>& held)
     {
-        auto result = memory_usage(held.m_heap) + memory_usage(held.m_free) + (held.m_slots.capacity() * sizeof(typename decltype(held.m_slots)::value_type));
+        auto result =
+            memory_usage(held.m_heap) + memory_usage(held.m_free) + (held.m_slots.capacity() * sizeof(typename repr::AddressableHeap<T, Compare>::slot));
         if constexpr (!std::is_trivially_copyable_v<T>)
             for (const auto& slot : held.m_slots)
                 result += memory_usage(slot.element);

@@ -120,8 +120,8 @@ struct EqualTo<T>
     using is_transparent = void;
 
     constexpr bool operator()(const T& lhs, const T& rhs) const
-        requires(detail::members_equality_comparable<T>(urd::identifying_members_of<T>()))
-    { return detail::equal_members(lhs, rhs, urd::identifying_members_of<T>()); }
+        requires(detail::members_equality_comparable<T>(urd::identifying_members_t<T> {}))
+    { return detail::equal_members(lhs, rhs, urd::identifying_members_t<T> {}); }
 
     template<identity_of<T> U>
     constexpr bool operator()(const T& lhs, const U& rhs) const

@@ -30,33 +30,11 @@ struct layer
     std::size_t number;
 };
 
-/// What the part of tag T of a key holds, and the value of it that names nothing: by default the number of a T (an
-/// index; none its largest value). A store that names its records otherwise (a pool's handle of a compressed record,
-/// whose default names nothing, as a key's does) declares its handle in compressed_form<T> (key_value, none); its key
-/// is then that tagged value, and whatever only compares, hashes, stores and resolves keys takes it as it takes an index.
-template<typename T>
-struct key_value_of
-{
-    using type = std::uint32_t;
-    static constexpr type none = std::numeric_limits<std::uint32_t>::max();
-};
-
-/// The part of a kind whose store names its compressed records by a handle: that handle (compressed_form<T>).
-template<HandleKeyedKind T>
-struct key_value_of<T>
-{
-    using type = typename compressed_form<T>::key_value;
-    static constexpr type none = compressed_form<T>::none;
-};
-
-template<typename T>
-using key_value_t = typename key_value_of<T>::type;
-
 /// Whether the part of tag T is a number (the default): what a dense table keyed by its keys asks.
 template<typename T>
 concept NumberedKind = std::unsigned_integral<key_value_t<T>>;
 
-/// The key of a record in the context that finds it, one value per tag Ts (key_value_of: a number by default), in order: the first selects a container of
+/// The key of a record in the context that finds it, one value per tag Ts (key_value_t: a number by default), in order: the first selects a container of
 /// the context, the next looks up in it, and so on (a row of a relation: key<Relation, Row>, its relation's number, then
 /// its row's there). A key of one tag is the index of a T (urd::key<T>): a positional set or a pool mints one on first
 /// insert, so it is dense over the elements; a dense key for tables keyed by Ts. The context resolves a key
@@ -72,9 +50,9 @@ struct key : detail::key_value_part<Ts>...
 
     /// The kind it names: its last tag (none, void, for the key of no part).
     using element_type = boost::mp11::mp_eval_if_c<sizeof...(Ts) == 0, void, boost::mp11::mp_back, boost::mp11::mp_list<Ts...>>;
-    /// The value of its last part (key_value_of), and the one that names nothing.
+    /// The value of its last part (key_value_t), and the one that names nothing.
     using value_type = key_value_t<element_type>;
-    static constexpr value_type none_value = key_value_of<element_type>::none;
+    static constexpr value_type none_value = key_value_none<element_type>();
     /// Whether it is a key of one tag: an index.
     static constexpr bool single = sizeof...(Ts) == 1;
 
@@ -102,7 +80,7 @@ struct key : detail::key_value_part<Ts>...
 
     /// Whether it names nothing: every part none.
     [[nodiscard]] constexpr bool is_none() const noexcept
-    { return ((static_cast<const detail::key_value_part<Ts>&>(*this).value == key_value_of<Ts>::none) && ...); }
+    { return ((static_cast<const detail::key_value_part<Ts>&>(*this).value == key_value_none<Ts>()) && ...); }
 
     /// Part by part, in order, on the parts' values: not defaulted, which would compare the detail::key_value_part<Ts> bases
     /// and so look their operators up by ADL over Ts, completing each tag (a Store named as a pool's value).
@@ -118,14 +96,14 @@ struct key : detail::key_value_part<Ts>...
     friend constexpr bool operator==(const key& lhs, const key& rhs) noexcept
     { return ((static_cast<const detail::key_value_part<Ts>&>(lhs).value == static_cast<const detail::key_value_part<Ts>&>(rhs).value) && ...); }
 
-    static constexpr auto identifying_members() noexcept { return Members<&detail::key_value_part<Ts>::value...> {}; }
+    using identifying_members = Members<&detail::key_value_part<Ts>::value...>;
 
     /// For records stored flat: cista serializes a key part by part.
     static constexpr auto cista_members() noexcept { return Members<&detail::key_value_part<Ts>::value...> {}; }
 };
 
 /// The index of a T in the Store that numbers Ts: the key of one tag of a numbered kind (its value a dense number), the
-/// special form of a key. A key whose value is a store's handle (key_value_of) is no index: it is written key<T>.
+/// special form of a key. A key whose value is a store's handle (key_value_t) is no index: it is written key<T>.
 template<NumberedKind T>
 using index = key<T>;
 
@@ -139,12 +117,6 @@ struct key_of
 
 template<typename T>
 using key_t = typename key_of<T>::type;
-
-/// The part of tag T of a key, as a key of T: `urd::get<Relation>(row_key)`.
-template<typename T, typename... Ts>
-    requires(std::same_as<T, Ts> || ...)
-[[nodiscard]] constexpr key<T> get(const key<Ts...>& at) noexcept
-{ return at.template get<T>(); }
 
 /// An index of a numbered kind is a dense key; none is no index, so a lookup of it finds nothing.
 template<NumberedKind T>

@@ -60,7 +60,7 @@ What all four give:
       pair the pair of its members resolved; a stored record held in the record its borrowed_view; anything else
       stays as it is.
 
-   .. cpp:function:: static constexpr auto identifying_members() noexcept
+   .. cpp:type:: identifying_members
 
       The identity: the index, or the record, and the context's number (:cpp:struct:`layer`); only where the context
       has a number.

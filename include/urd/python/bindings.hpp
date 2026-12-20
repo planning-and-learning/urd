@@ -138,7 +138,7 @@ template<typename View>
     requires HasFields<record_of<View>>
 void bind_view(nb::module_& m);
 
-/// Binds a key, the one way a key is bound: an index, urd::key<Tag> of a tag, under <name>Index (urd::name<Tag>()); or
+/// Binds a key, the one way a key is bound: an index, urd::key<Tag> of a tag, under <name>Index (std::string(Tag::name)); or
 /// a key of several indices, urd::key<Ts...>, under <name>Key (its last tag's name), from its parts. A record's index is
 /// bound before bind_data of the record; a key is bound once, by whichever module binds it first, every other names that
 /// class.
@@ -176,7 +176,7 @@ void bind_fields(nb::class_<Data>& cls)
     {
         if constexpr ((python_settable<member_type_t<Fs::member>> && ...))
             cls.def("__init__", [](Data* self, const member_type_t<Fs::member>&... values) { new (self) Data(urd::clone(values)...); }, nb::arg(Fs::c_name)...);
-    }(Data::fields());
+    }(typename Data::fields {});
 }
 
 /// A view's getters, <name> for each field of its record: the field resolved through the view's context.
@@ -190,15 +190,15 @@ void bind_field_getters(nb::class_<View>& cls)
     for_each_field<record_of<View>>([&]<typename F>() { cls.def(F::c_name, &View::template member<F::member>, nb::rv_policy::reference_internal); });
 }
 
-/// Binds the record T as <name>Data (urd::name<T>()), the one way a record is bound: an __init__ from its fields in
+/// Binds the record T as <name>Data (std::string(T::name)), the one way a record is bound: an __init__ from its fields in
 /// order, each field read and written under its name, compared by its identifying members, written with fmt. Every name
-/// follows the record's tag and fields(), so no binding names a record or a field by hand. A record that holds its index
+/// follows the record's tag and fields, so no binding names a record or a field by hand. A record that holds its index
 /// has it bound first (bind_index<T>); its builder (bind_builder) and its views (bind_view) are bound after it.
 template<typename T>
     requires HasFields<urd::data<T>>
 nb::class_<urd::data<T>> bind_data(nb::module_& m)
 {
-    const auto name = urd::name<T>();
+    const auto name = std::string(T::name);
     if constexpr (urd::SelfIndexed<T>)
     {
         if (!nb::type<urd::key<T>>().is_valid())
@@ -239,7 +239,7 @@ void bind_functions(nb::class_<View>& cls)
             });
 }
 
-/// Binds the builder<T, C> under <name>Builder (urd::name<T>()), the one way a builder is bound: an __init__ that takes
+/// Binds the builder<T, C> under <name>Builder (std::string(T::name)), the one way a builder is bound: an __init__ that takes
 /// each field by its name, every one optional (empty where it is not given: its default is `...`, so that an explicit
 /// None is a value, an optional's empty one, and nothing else's); set_<field>(value) for each field; the
 /// mutators its functions() lists, under their names; and view(context), its view through a context
@@ -252,7 +252,7 @@ template<typename T, typename C>
 nb::class_<builder<T, C>> bind_builder(nb::module_& m)
 {
     using B = builder<T, C>;
-    auto cls = nb::class_<B>(m, (urd::name<T>() + "Builder").c_str());
+    auto cls = nb::class_<B>(m, (std::string(T::name) + "Builder").c_str());
     const auto set = []<typename F>(B& built, nb::handle value)
     {
         if (!detail::from_python(value, built.*F::member))
@@ -274,7 +274,7 @@ nb::class_<builder<T, C>> bind_builder(nb::module_& m)
              [set](B& built, nb::handle value) { set.template operator()<Fs>(built, value); },
              nb::arg(Fs::c_name)),
          ...);
-    }(B::fields());
+    }(typename B::fields {});
     bind_functions(cls);
     cls.def(
         "view",
@@ -287,7 +287,7 @@ nb::class_<builder<T, C>> bind_builder(nb::module_& m)
     return cls;
 }
 
-/// Binds the view View under a name of its tag (urd::name<T>(), T its value_type) that says what it reads and how it holds
+/// Binds the view View under a name of its tag (std::string(T::name), T its value_type) that says what it reads and how it holds
 /// it: <name> for the view of a stored record (index_view: interned), <name>DataView for a view of a record of its own
 /// (data<T>), <name>BuilderView for a view of a builder<T, C>; borrowed unmarked, Owned<...> for a view that owns its
 /// record, Shared<...> for one that shares it (so that the views of one record bound in one module have their own
@@ -307,7 +307,7 @@ void bind_view(nb::module_& m)
                                   (detail::borrows_record<View> || detail::owns_record<View> || detail::shares_record<View>) ? "DataView" :
                                                                                                                                "");
     const auto holding = std::string(detail::owns_record<View> ? "Owned" : detail::shares_record<View> ? "Shared" : "");
-    const auto name = holding + urd::name<T>() + form;
+    const auto name = holding + std::string(T::name) + form;
     if constexpr (detail::owns_record<View> || detail::shares_record<View>)
     {
         // A view that owns or shares its record is the borrowed view of it (it derives from it): where that is bound, it
@@ -377,7 +377,7 @@ void bind_data_views(nb::module_& m)
     urd::python::bind_view<borrowed_view<T, C>>(m);
     const auto record_type = nb::type<data<T>>();
     if (!record_type.is_valid())
-        throw std::logic_error("urd::python::bind_data_views: " + urd::name<T>() + "Data is not bound: bind the record first (bind_record<T, C>).");
+        throw std::logic_error("urd::python::bind_data_views: " + std::string(T::name) + "Data is not bound: bind the record first (bind_record<T, C>).");
     nb::borrow<nb::class_<data<T>>>(record_type)
         .def(
             "view",

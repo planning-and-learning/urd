@@ -144,7 +144,7 @@ int main()
     {
         std::string text;
 
-        static constexpr auto identifying_members() noexcept { return urd::Members<&Note::text> {}; }
+        using identifying_members = urd::Members<&Note::text>;
     };
 
     using S = Store<pool<Note>, urd::flat>;
@@ -154,7 +154,7 @@ int main()
     {
         int x = 0;
 
-        static constexpr auto identifying_members() noexcept { return urd::Members<&Point::x> {}; }
+        using identifying_members = urd::Members<&Point::x>;
     };
 
     auto points = Store<pool<Point>, urd::flat>();
@@ -235,7 +235,7 @@ int main()
     {
         int id = 0;
 
-        static constexpr auto identifying_members() noexcept { return urd::Members<&Name::id> {}; }
+        using identifying_members = urd::Members<&Name::id>;
     };
 
     using S = Store<pool<Name>, urd::flat, urd::layered>;

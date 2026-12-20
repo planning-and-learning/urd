@@ -31,7 +31,7 @@ and of the record it interns to are different elements. Their content is compare
 
 .. cpp:function:: template<View V> hash_t hash_content(const V& view)
 
-   The hash of what ``view`` reads: its record form's identifying members (:cpp:func:`identifying_members_of`
+   The hash of what ``view`` reads: its record form's identifying members (:cpp:type:`identifying_members_t`
    ``<record_of<V>>``), each read through the view, combined as :cpp:struct:`Hash` combines an identified type's. A
    member that reads as a view (a child, a builder or record held in place) is taken by its content in turn, the form a
    child holds by the view of that form; a range of such by its elements', in order; any other value by its

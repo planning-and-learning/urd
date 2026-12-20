@@ -79,7 +79,8 @@ struct memory_of<T>
 {
     static std::size_t bytes(const T& record)
     {
-        return []<auto... Ms>(Members<Ms...> /*members*/, const T& of) { return (std::size_t { 0 } + ... + memory_usage(of.*Ms)); }(T::cista_members(), record);
+        return []<auto... Ms>(Members<Ms...> /*members*/, const T& of)
+        { return (std::size_t { 0 } + ... + memory_usage(of.*Ms)); }(cista_members_t<T> {}, record);
     }
 };
 

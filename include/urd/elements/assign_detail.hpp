@@ -20,6 +20,7 @@
 #include <cstddef>
 #include <optional>
 #include <ranges>
+#include <stdexcept>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -79,9 +80,15 @@ template<typename U, typename C>
 builder<U, C>& form_of(handle<builder<U, C>>& built) noexcept
 { return *built; }
 
+/// The tag the fallback overload of write takes (any value, as its operator= takes the source): every other overload
+/// takes writes, which derives from it, so a call prefers them where both apply.
+struct writes_any
+{
+};
+
 /// The tag every overload of write takes: a call of write names it, so that it finds, by ADL, the overloads declared
 /// after the call (the overloads call each other, element by element).
-struct writes
+struct writes : writes_any
 {
 };
 
@@ -132,7 +139,7 @@ consteval bool fields_write()
             return false;
         else
             return (Writes<member_type_t<Bs::member>, as_held_by<S, member_type_t<Ss::member>>, Map> && ...);
-    }(B::fields(), std::remove_const_t<S>::fields());
+    }(typename B::fields {}, typename std::remove_const_t<S>::fields {});
 }
 
 /// Whether the variant S is written alternative by alternative, at the same position, into the variant B.
@@ -169,12 +176,6 @@ consteval std::size_t taking_alternative()
     }(alternatives_of<B> {});
 }
 
-/// Whether B is one of the shapes write takes apart (a child, a record or a builder, a container of either side); any
-/// other value is written as its operator= takes the source.
-template<typename B>
-concept Shaped = Child<B> || Record<B> || Builder<B> || Key<B> || SequenceStore<B> || StdOptional<B> || pair_value<B> || StdVariant<B> || FlatSequenceStore<B>
-                 || FlatOptional<B> || FlatVariant<B>;
-
 /// The fields of B written from those of S, in step (the same names, in the same order).
 template<typename B, typename S, typename Map>
 void write_fields(B& into, S& source, Map& map)
@@ -183,12 +184,19 @@ void write_fields(B& into, S& source, Map& map)
     {
         static_assert(((Bs::name == Ss::name) && ...), "urd: a builder's fields are its record's, in order");
         (write(into.*Bs::member, source.*Ss::member, map, writes {}), ...);
-    }(B::fields(), std::remove_const_t<S>::fields());
+    }(typename B::fields {}, typename std::remove_const_t<S>::fields {});
 }
 
+/// Whether a value of type B is the record of a value kind (one that declares no storage: held by value, never stored
+/// on its own), whose fields may hold keys of stored kinds.
+template<typename B>
+concept ValueRecord = Record<B> && !DeclaresStorage<kind_of_t<B>>;
+
 /// A value of its own type, in place: a child copied into its own (urd::clone_into) where keys are written as they are,
-/// else written its key, mapped (a builder is its holder's: std::bad_variant_access); a value with fields field by
-/// field (assign_value: a move-only record too, its buffers kept); anything else assigned.
+/// else written its key, mapped (a builder is its holder's: std::bad_variant_access); likewise a key, mapped where keys
+/// are not written as they are (a key a value kind's record holds) and none as none; a value kind's record, where keys
+/// are mapped, field by field (each key in it mapped); a value with fields field by field (assign_value: a move-only
+/// record too, its buffers kept); anything else assigned.
 template<typename B, typename S, typename Map>
     requires std::same_as<B, std::remove_const_t<S>> && (Child<B> || std::is_copy_assignable_v<B> || HasFields<B>)
 void write(B& into, S& source, Map& map, writes /*tag*/)
@@ -197,6 +205,10 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
         urd::clone_into(source, into);
     else if constexpr (Child<B>)
         write(into, std::get<typename B::key_type>(source), map, writes {});
+    else if constexpr (Key<B> && !std::same_as<Map, key_as_it_is>)
+        into = source == B {} ? B {} : detail::as_key<B>(map(source));
+    else if constexpr (ValueRecord<B> && !std::same_as<Map, key_as_it_is>)
+        detail::write_fields(into, source, map);
     else
         detail::assign_value(source, into);
 }
@@ -243,12 +255,30 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
 { detail::write_fields(into, source, map); }
 
 /// A key from a child: the key `map` gives for what the child holds (detail::form_of: its key, or its builder, writable
-/// where the child is), as an insert's or a lookup's result names it (detail::as_key).
+/// where the child is), as an insert's or a lookup's result names it (detail::as_key). An empty child (the none key)
+/// where `map` takes a builder (an insert or a lookup, not a copy of keys as they are): its kind's empty record, as an
+/// empty builder of it gives it, so that a field not set is the empty one of its kind.
 template<Key B, typename S, typename Map>
     requires Child<std::remove_const_t<S>>
 void write(B& into, S& source, Map& map, writes /*tag*/)
 {
-    std::visit([&](auto& form) { into = detail::as_key<B>(map(detail::form_of(form))); }, source);
+    using Held = std::remove_const_t<S>;
+    using Empty = builder<typename Held::kind_type, typename Held::context_type>;
+    std::visit(
+        [&]<typename Form>(Form& form)
+        {
+            if constexpr (Key<std::remove_const_t<Form>> && std::invocable<Map&, Empty&>)
+            {
+                if (form == std::remove_const_t<Form> {})
+                {
+                    auto empty = Empty {};
+                    into = detail::as_key<B>(map(empty));
+                    return;
+                }
+            }
+            into = detail::as_key<B>(map(detail::form_of(form)));
+        },
+        source);
 }
 
 /// A sequence Store from a range: element by element in place (its elements, their buffers and handles kept), its surplus
@@ -281,8 +311,7 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
 
 /// A std::optional from an optional: none from none, else its element.
 template<StdOptional B, typename S, typename Map>
-    requires Distinct<B, S> && optional_value<std::remove_const_t<S>>
-             && Writes<typename B::value_type, std::remove_reference_t<decltype(*std::declval<S&>())>, Map>
+    requires Distinct<B, S> && optional_value<std::remove_const_t<S>> && Writes<typename B::value_type, std::remove_reference_t<std::iter_reference_t<S>>, Map>
 void write(B& into, S& source, Map& map, writes /*tag*/)
 {
     if (!source.has_value())
@@ -308,7 +337,7 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
 /// A flat_optional from a std::optional: none from none, else its element.
 template<FlatOptional B, typename S, typename Map>
     requires StdOptional<std::remove_const_t<S>>
-             && Writes<std::remove_cvref_t<decltype(*std::declval<B&>())>, as_held_by<S, typename std::remove_const_t<S>::value_type>, Map>
+             && Writes<std::remove_cvref_t<std::iter_reference_t<B>>, as_held_by<S, typename std::remove_const_t<S>::value_type>, Map>
 void write(B& into, S& source, Map& map, writes /*tag*/)
 {
     if (!source.has_value())
@@ -316,7 +345,7 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
         into.reset();
         return;
     }
-    auto value = std::remove_cvref_t<decltype(*into)>();
+    auto value = std::remove_cvref_t<std::iter_reference_t<B>>();
     write(value, *source, map, writes {});
     into = std::move(value);
 }
@@ -388,21 +417,19 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
 
 /// Any other value, as its operator= takes the source (a library's own type says what it takes by its operator=).
 template<typename B, typename S, typename Map>
-    requires(!Shaped<B>) && Distinct<B, S> && requires(B& into, S& source) { into = source; }
-void write(B& into, S& source, Map& /*map*/, writes /*tag*/)
+    requires Distinct<B, S> && requires(B& into, S& source) { into = source; }
+void write(B& into, S& source, Map& /*map*/, writes_any /*tag*/)
 { into = source; }
 
 template<typename B, typename T>
-inline constexpr bool child_of_kind = false;
-template<typename U, typename C, typename K, typename T>
-inline constexpr bool child_of_kind<basic_child<U, C, K>, T> = std::same_as<U, T>;
+concept ChildOfKind = Child<B> && std::same_as<typename B::kind_type, T>;
 
-/// Whether an alternative is a child of kind T (child_of_kind), as boost::mp11 asks it.
+/// Whether an alternative is a child of kind T, as boost::mp11 asks it.
 template<typename T>
 struct is_child_of_kind
 {
     template<typename B>
-    using fn = std::bool_constant<child_of_kind<B, T>>;
+    using fn = std::bool_constant<ChildOfKind<B, T>>;
 };
 }  // namespace detail
 }  // namespace urd

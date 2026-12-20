@@ -74,7 +74,7 @@ struct single_table
 {
     using type = gtl::flat_hash_set<Position, Hash, Equal>;
     using mutex = NoLock;
-    using index = decltype(Position::value);
+    using index = std::remove_cv_t<member_type_t<&Position::value>>;
 
     /// The position `key` is held at, or none.
     template<typename K>
@@ -118,7 +118,7 @@ struct shared_table
     static constexpr std::size_t shard_bits = 7;  ///< 2^7 shards
     using type = gtl::parallel_flat_hash_set<Position, Hash, Equal, std::allocator<Position>, shard_bits, SpinSharedMutex>;
     using mutex = SpinMutex;
-    using index = decltype(Position::value);
+    using index = std::remove_cv_t<member_type_t<&Position::value>>;
 
     template<typename K>
     [[nodiscard]] static std::optional<index> find(const type& positions, const prehashed<K>& key)
@@ -227,7 +227,7 @@ concept row_of =
 
 /// A row, or a row with its hash (prehashed<R>): what a set of rows is looked up by besides a T.
 template<typename X, typename Stored>
-concept row_input = row_of<X, Stored> || (is_prehashed<X> && row_of<std::remove_cvref_t<decltype(std::declval<const X&>().key)>, Stored>);
+concept row_input = row_of<X, Stored> || (is_prehashed<X> && row_of<typename X::key_type, Stored>);
 
 }  // namespace urd::repr::detail
 

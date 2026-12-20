@@ -13,6 +13,7 @@
 #include <concepts>
 #include <cstddef>
 #include <functional>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
@@ -27,7 +28,7 @@ concept unit = std::is_empty_v<T> && std::default_initializable<T>;
 // What a container needs of its elements to keep its properties. A container declares a property only for
 // elements that allow it: a tree is sorted only for orderable keys. urd::Hash, urd::EqualTo and urd::Less
 // (include/urd/elements/) cover numbers, strings and the standard's composites, and any type that names its
-// identity with identifying_members(); nothing has to go into namespace std.
+// identity with identifying_members; nothing has to go into namespace std.
 
 /// Ordered by urd::Less and compared by urd::EqualTo: what sorted means.
 template<typename T>
@@ -45,9 +46,13 @@ struct by
 {
     static constexpr auto projection = P;
 
+    /// What it compares a T by: P's result on it.
+    template<typename T>
+    using key = std::remove_cvref_t<member_read_t<T, P>>;
+
     template<typename T>
     constexpr bool operator()(const T& lhs, const T& rhs) const
-    { return Less<detail::order_key_t<T, by>> {}(std::invoke(P, lhs), std::invoke(P, rhs)); }
+    { return Less<key<T>> {}(std::invoke(P, lhs), std::invoke(P, rhs)); }
 };
 
 /// Comparator C orders T as sorted means: urd::Less over an orderable T, or a comparator a request gives
@@ -83,35 +88,16 @@ struct index_of<K>
     [[nodiscard]] static constexpr K from_index(std::size_t index) noexcept { return static_cast<K>(index); }
 };
 
-template<Enumeration K>
+template<detail::IndexWrapper K>
 struct index_of<K>
 {
-    using underlying = std::underlying_type_t<K>;
+    using value_type = std::remove_cvref_t<std::tuple_element_t<0, identity_t<K>>>;
 
-    [[nodiscard]] static constexpr bool is_index(K key) noexcept { return index_of<underlying>::is_index(static_cast<underlying>(key)); }
+    [[nodiscard]] static constexpr bool is_index(const K& key) noexcept { return index_of<value_type>::is_index(std::get<0>(urd::identity(key))); }
 
-    [[nodiscard]] static constexpr std::size_t to_index(K key) noexcept { return index_of<underlying>::to_index(static_cast<underlying>(key)); }
+    [[nodiscard]] static constexpr std::size_t to_index(const K& key) noexcept { return index_of<value_type>::to_index(std::get<0>(urd::identity(key))); }
 
-    [[nodiscard]] static constexpr K from_index(std::size_t index) noexcept { return static_cast<K>(index_of<underlying>::from_index(index)); }
-};
-
-template<detail::single_member_identified K>
-    requires std::integral<std::remove_cv_t<member_type_t<detail::single_member<decltype(urd::identifying_members_of<K>())>::pointer>>>
-struct index_of<K>
-{
-    static constexpr auto member = detail::single_member<decltype(urd::identifying_members_of<K>())>::pointer;
-    using value_type = std::remove_cv_t<member_type_t<member>>;
-
-    [[nodiscard]] static constexpr bool is_index(const K& key) noexcept { return index_of<value_type>::is_index(key.*member); }
-
-    [[nodiscard]] static constexpr std::size_t to_index(const K& key) noexcept { return index_of<value_type>::to_index(key.*member); }
-
-    [[nodiscard]] static constexpr K from_index(std::size_t index) noexcept
-    {
-        auto key = K {};
-        key.*member = index_of<value_type>::from_index(index);
-        return key;
-    }
+    [[nodiscard]] static constexpr K from_index(std::size_t index) noexcept { return K { index_of<value_type>::from_index(index) }; }
 };
 
 /// A key that is an index: what dense containers need of their keys.

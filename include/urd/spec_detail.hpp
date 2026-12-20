@@ -112,17 +112,7 @@ consteval bool in_format(request_format<Es...> /*format*/, const property_set& s
 
 /// An answer as a list element: none where it says no more than its category's none.
 template<auto Answer>
-using answer_if_any =
-    std::conditional_t<Answer == decltype(Answer) {}, boost::mp11::mp_list<>, boost::mp11::mp_list<std::integral_constant<decltype(Answer), Answer>>>;
-
-/// The answers of Meant beyond none, in the order of Format. One expansion over the format, not a recursion: each step
-/// of a recursion is a class instantiation that carries Meant, a property_set, as its argument.
-template<property_set Meant, category_enum... Es>
-auto answers_of(request_format<Es...> /*format*/) -> boost::mp11::mp_append<boost::mp11::mp_list<>, answer_if_any<Meant.template get<Es>()>...>;
-
-/// The spec of Kind, Compare and Key with these answers.
-template<typename Kind, typename Compare, typename Key, typename... Answers>
-auto spec_with(boost::mp11::mp_list<Answers...> /*answers*/) -> spec<Kind, Compare, Key, Answers::value...>;
+using answer_if_any = std::conditional_t<Answer == decltype(Answer) {}, boost::mp11::mp_list<>, boost::mp11::mp_list<boost::mp11::mp_value<Answer>>>;
 
 /// Checks a request, its kind and its tags, and turns it into its spec. Each static_assert names what is wrong.
 template<typename Kind, typename... Tags>
@@ -161,7 +151,15 @@ struct to_spec
     static constexpr property_set meant = kind::meaning(stated);
     /// Its keyed<K>'s K, or void.
     using key = typename key_of<typename tag_in<any_keying, Tags...>::type>::type;
-    using type = decltype(spec_with<Kind, compare, key>(decltype(answers_of<meant>(format {})) {}));
+    /// The answer of meant in category E, as a list element (answer_if_any).
+    template<typename E>
+    using answer = answer_if_any<meant.template get<E>()>;
+    /// The spec with these answers.
+    template<typename... Answers>
+    using with = spec<Kind, compare, key, Answers::value...>;
+    /// The answers of meant beyond none, in the order of the format: one expansion over it, not a recursion (each step
+    /// of a recursion is a class instantiation that carries meant, a property_set, as its argument).
+    using type = boost::mp11::mp_apply<with, boost::mp11::mp_flatten<boost::mp11::mp_transform<answer, boost::mp11::mp_rename<format, boost::mp11::mp_list>>>>;
 };
 
 /// Not a tag: among a Store's Tags, it puts the Store over container R instead of the one urd chooses, for the tests

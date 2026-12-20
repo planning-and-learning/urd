@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // What a record and its builder need not say: a record or a builder that names no identifying members is identified by
-// all its fields; its cista members are its index and its fields (urd::cista_members_of); a field says what the record
+// all its fields; its cista members are its index and its fields (urd::cista_members_t); a field says what the record
 // promises of it; a key of several parts is built as a child like an index. And a child that holds its builder
 // (urd::built_child) is cleared, interned, packed, formatted and taken with the builder that holds it.
 #include "urd/elements/child.hpp"
@@ -78,9 +78,7 @@ struct urd::data<Twig>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &data::weight>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"weight", &data::weight>>;
 
     [[nodiscard]] urd::key<Twig> key() const noexcept { return urd::key<Twig>(index); }
 };
@@ -101,9 +99,7 @@ struct urd::data<Cell>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"value", &data::value>> {}; }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"value", &data::value>>;
 
     [[nodiscard]] urd::key<Grid, Cell> key() const noexcept { return index; }
 };
@@ -134,15 +130,10 @@ struct urd::data<Bough>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"tip", &data::tip>,
-                           urd::field<"twigs", &data::twigs, urd::sorted, urd::unique>,
-                           urd::field<"spare", &data::spare>,
-                           urd::field<"depth", &data::depth>> {};
-    }
-
-    static constexpr auto cista_members() noexcept { return urd::cista_members_of<data>(); }
+    using fields = urd::Fields<urd::field<"tip", &data::tip>,
+                               urd::field<"twigs", &data::twigs, urd::sorted, urd::unique>,
+                               urd::field<"spare", &data::spare>,
+                               urd::field<"depth", &data::depth>>;
 
     [[nodiscard]] urd::key<Bough> key() const noexcept { return urd::key<Bough>(index); }
 };
@@ -153,7 +144,7 @@ struct urd::builder<Twig, Trees>
     urd::key<Twig> index;
     int weight {};
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>> {}; }
+    using fields = urd::Fields<urd::field<"weight", &builder::weight>>;
 };
 
 template<>
@@ -165,13 +156,10 @@ struct urd::builder<Bough, Trees>
     urd::child<Twig, Trees> spare;
     int depth {};
 
-    static constexpr auto fields() noexcept
-    {
-        return urd::Fields<urd::field<"tip", &builder::tip>,
-                           urd::field<"twigs", &builder::twigs>,
-                           urd::field<"spare", &builder::spare>,
-                           urd::field<"depth", &builder::depth>> {};
-    }
+    using fields = urd::Fields<urd::field<"tip", &builder::tip>,
+                               urd::field<"twigs", &builder::twigs>,
+                               urd::field<"spare", &builder::spare>,
+                               urd::field<"depth", &builder::depth>>;
 };
 
 template<typename V>
@@ -261,14 +249,15 @@ struct InternTwigs
 static_assert(!urd::DeclaresIdentity<urd::data<Twig>>);
 static_assert(urd::Identifiable<urd::data<Twig>>);
 static_assert(urd::Identifiable<BoughBuilder>);
-static_assert(std::same_as<decltype(urd::identifying_members_of<urd::data<Twig>>()), urd::Members<&urd::data<Twig>::weight>>);
-// Its cista members: its index, then its fields.
-static_assert(std::same_as<decltype(urd::data<Twig>::cista_members()), urd::Members<&urd::data<Twig>::index, &urd::data<Twig>::weight>>);
+static_assert(std::same_as<urd::identifying_members_t<urd::data<Twig>>, urd::Members<&urd::data<Twig>::weight>>);
+// Its cista members: its index, then its fields, which cista finds without the record naming them.
+static_assert(std::same_as<urd::cista_members_t<urd::data<Twig>>, urd::Members<&urd::data<Twig>::index, &urd::data<Twig>::weight>>);
+static_assert(cista::detail::has_cista_member_pointers_v<urd::data<Twig>>);
 // A field says what its record promises of it.
 static_assert([]<typename Tip, typename Twigs, typename... Rest>(urd::Fields<Tip, Twigs, Rest...>)
               // NOLINTNEXTLINE(misc-redundant-expression): the two promises of Twigs differ in their template argument
               { return Twigs::template promises<urd::sorted> && Twigs::template promises<urd::unique> && !Tip::template promises<urd::sorted>; }(
-                  urd::data<Bough>::fields()));
+                  typename urd::data<Bough>::fields {}));
 // A record's key of several parts is built as a child, as an index is; its interned view holds that key.
 static_assert(std::same_as<urd::child<Cell, Trees>, urd::basic_child<Cell, Trees, urd::key<Grid, Cell>>>);
 static_assert(std::same_as<urd::child<Twig, Trees>, urd::basic_child<Twig, Trees>>);

@@ -30,7 +30,7 @@ consteval bool copied();
 template<typename R>
 consteval bool fields_copied()
 {
-    return []<typename... Fs>(Fields<Fs...> /*fields*/) { return (detail::copied<member_type_t<Fs::member>>() && ...); }(R::fields());
+    return []<typename... Fs>(Fields<Fs...> /*fields*/) { return (detail::copied<member_type_t<Fs::member>>() && ...); }(typename R::fields {});
 }
 
 template<template<typename...> typename W, typename... As>
@@ -45,7 +45,7 @@ consteval bool copied()
     if constexpr (SequenceStore<V> || FlatSequenceStore<V>)
         return detail::copied<typename V::value_type>();
     else if constexpr (StdOptional<V> || FlatOptional<V>)
-        return detail::copied<std::remove_cvref_t<decltype(*std::declval<const V&>())>>();
+        return detail::copied<optional_value_t<V>>();
     else if constexpr (pair_value<V>)
         return detail::copied<typename V::first_type>() && detail::copied<typename V::second_type>();
     else if constexpr (Child<V>)

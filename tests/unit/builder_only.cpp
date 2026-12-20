@@ -50,7 +50,7 @@ struct urd::builder<Part, Parts>
 {
     int weight {};
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>> {}; }
+    using fields = urd::Fields<urd::field<"weight", &builder::weight>>;
 };
 
 template<>
@@ -60,8 +60,7 @@ struct urd::builder<Whole, Parts>
     urd::Store<urd::sequence<urd::child<Part, Parts>>> rest;
     int count {};
 
-    static constexpr auto fields() noexcept
-    { return urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"count", &builder::count>> {}; }
+    using fields = urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"count", &builder::count>>;
 };
 
 template<typename V>

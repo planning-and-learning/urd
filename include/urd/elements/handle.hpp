@@ -137,7 +137,7 @@ void empty_member(M& member)
 template<HasFields T>
 void clear_fields(T& built)
 {
-    [&]<typename... Fs>(Fields<Fs...> /*fields*/) { (urd::empty_member(built.*Fs::member), ...); }(T::fields());
+    [&]<typename... Fs>(Fields<Fs...> /*fields*/) { (urd::empty_member(built.*Fs::member), ...); }(typename T::fields {});
 }
 
 }  // namespace urd

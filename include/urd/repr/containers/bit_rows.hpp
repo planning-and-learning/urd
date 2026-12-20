@@ -163,7 +163,7 @@ struct BitCodec
         auto at_bit = at * std::ranges::size(row) * width;
         for (const auto& element : row)
         {
-            detail::packed_words<ThreadSafe>::set(data, at_bit, width, static_cast<unit>(index_of<std::remove_cvref_t<decltype(element)>>::to_index(element)));
+            detail::packed_words<ThreadSafe>::set(data, at_bit, width, static_cast<unit>(index_of<std::ranges::range_value_t<Row>>::to_index(element)));
             at_bit += width;
         }
     }
@@ -174,7 +174,7 @@ struct BitCodec
     void check(const Row& row) const
     {
         for (const auto& element : row)
-            if (!bit::fits<unit>(static_cast<unit>(index_of<std::remove_cvref_t<decltype(element)>>::to_index(element)), width))
+            if (!bit::fits<unit>(static_cast<unit>(index_of<std::ranges::range_value_t<Row>>::to_index(element)), width))
                 throw std::out_of_range("urd::bit: an element does not fit in the bit width the Store was built with");
     }
 

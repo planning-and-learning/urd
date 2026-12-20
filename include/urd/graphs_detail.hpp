@@ -127,15 +127,6 @@ void subtract_neighbours_by_iteration(const G& graph, typename G::vertex_type v,
         into.erase(w);
 }
 
-template<partitioned_graph G>
-std::size_t degree_in_by_iteration(const G& graph, typename G::vertex_type v, std::size_t p)
-{
-    std::size_t result = 0;
-    for (const auto w : graph.neighbours(v))
-        result += graph.part_of(w) == p ? 1U : 0U;
-    return result;
-}
-
 template<partitioned_graph G, vertex_set_of<G> Set, typename F>
 void for_each_neighbour_in_by_iteration(const G& graph, typename G::vertex_type v, std::size_t p, const Set& among, F f)
 {

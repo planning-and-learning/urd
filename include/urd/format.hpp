@@ -139,13 +139,6 @@ std::string spelling_of_spec()
     return fmt::format("Store<{}>", fmt::join(parts, ", "));
 }
 
-/// The name of tag T: its `name` (a static constexpr std::string_view), as the tag declares it. A tag of a family that is
-/// named after its template arguments says so itself (urd::joined_name: Atom<LiftedTag, FluentTag> as
-/// "AtomLiftedFluent"); urd adds nothing. A record is written (fmt) and bound in Python under it.
-template<typename T>
-std::string name()
-{ return std::string(T::name); }
-
 /// A record of tag T as urd writes one: `Name(`, each field of Record (data<T>, or builder<T, C>) on a line of its own one
 /// level deeper, `name=value`, its value read by read.template operator()<F>() and written as a field's (an optional, a
 /// variant, a list), then `)`; `Name()` without fields. A library calls it for a view that reads its fields otherwise (a
@@ -155,11 +148,11 @@ std::string record_written(Read read)
 {
     // Without fields the per-field lambda is never called: GCC 13 under LTO then streams it so that it cannot read it
     // back (an ICE in lto_tag_to_tree_code at the link, or in its modref pass compiling).
-    if constexpr (std::same_as<decltype(Record::fields()), Fields<>>)
-        return name<T>() + "()";
+    if constexpr (std::same_as<typename Record::fields, Fields<>>)
+        return std::string(T::name) + "()";
     else
     {
-        auto out = name<T>() + "(";
+        auto out = std::string(T::name) + "(";
         {
             const auto deeper = scoped_indent();
             for_each_field<Record>([&]<typename F>() { out += new_line() + F::c_name + "=" + detail::field_written(read.template operator()<F>()); });
@@ -170,7 +163,7 @@ std::string record_written(Read read)
 
 }  // namespace urd
 
-/// A value that names its fields (fields()), `Name(\n    field=value\n    ...\n)`: a record (data<T>) or a builder
+/// A value that names its fields (fields), `Name(\n    field=value\n    ...\n)`: a record (data<T>) or a builder
 /// (builder<T, C>) under the name of its tag T, any other value under its own name (urd::name), its fields in order. A
 /// library that writes such a value otherwise specializes this for it.
 template<typename V>

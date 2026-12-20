@@ -67,7 +67,7 @@ struct urd::builder<Part, Kept>
 {
     int weight {};
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"weight", &builder::weight>> {}; }
+    using fields = urd::Fields<urd::field<"weight", &builder::weight>>;
 };
 
 template<>
@@ -76,7 +76,7 @@ struct urd::builder<Whole, Kept>
     urd::child<Part, Kept> first;
     int count {};
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"first", &builder::first>, urd::field<"count", &builder::count>> {}; }
+    using fields = urd::Fields<urd::field<"first", &builder::first>, urd::field<"count", &builder::count>>;
 };
 
 template<>
@@ -84,7 +84,7 @@ struct urd::builder<Sealed, Kept>
 {
     Opaque secret {};
 
-    static constexpr auto fields() noexcept { return urd::Fields<urd::field<"secret", &builder::secret>> {}; }
+    using fields = urd::Fields<urd::field<"secret", &builder::secret>>;
 };
 
 template<typename V>

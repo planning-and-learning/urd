@@ -154,8 +154,8 @@ struct Less<T>
     using is_transparent = void;
 
     constexpr bool operator()(const T& lhs, const T& rhs) const
-        requires(detail::members_ordered<T>(urd::identifying_members_of<T>()))
-    { return detail::less_members(lhs, rhs, urd::identifying_members_of<T>()); }
+        requires(detail::members_ordered<T>(urd::identifying_members_t<T> {}))
+    { return detail::less_members(lhs, rhs, urd::identifying_members_t<T> {}); }
 
     template<identity_of<T> U>
     constexpr bool operator()(const T& lhs, const U& rhs) const
@@ -204,8 +204,8 @@ struct ThreeWayCompare
     }
 };
 
-/// Gives Derived `==` and `<=>` by what identifies it (its identifying_members(), through EqualTo and ThreeWayCompare):
-/// `struct Key : urd::compared_by_identity<Key> { … identifying_members() … };`.
+/// Gives Derived `==` and `<=>` by what identifies it (its identifying_members, through EqualTo and ThreeWayCompare):
+/// `struct Key : urd::compared_by_identity<Key> { … identifying_members … };`.
 template<typename Derived>
 struct compared_by_identity
 {

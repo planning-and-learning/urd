@@ -80,9 +80,9 @@ template<Indexed V, LookedUpByFields T, typename C>
 builder<T, C>& build_found_from(const V& source, builder<T, C>& target)
 {
     auto as_it_is = [](const auto& view) { return view; };
-    detail::build_fields<false>(builder<T, C>::fields(),
-                                data<T>::fields(),
-                                data<T>::fields(),
+    detail::build_fields<false>(typename builder<T, C>::fields {},
+                                typename data<T>::fields {},
+                                typename data<T>::fields {},
                                 target,
                                 detail::view_access::stored(source),
                                 source.context(),

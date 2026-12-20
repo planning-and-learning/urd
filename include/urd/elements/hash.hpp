@@ -32,9 +32,9 @@ namespace urd
 /// There is deliberately no fallback to std::hash: its algorithms for floating-point and string types
 /// differ between standard library implementations, which makes hash container iteration orders (and
 /// everything order-sensitive built on top) platform-dependent. Unknown key types must either provide
-/// identifying_members() or a urd::Hash specialization.
+/// identifying_members or a urd::Hash specialization.
 /// The primary template is deliberately left undefined: a type without a deterministic hash fails to
-/// compile as an incomplete type. Provide identifying_members() or specialize urd::Hash for new types.
+/// compile as an incomplete type. Provide identifying_members or specialize urd::Hash for new types.
 template<typename T>
 struct Hash;
 
@@ -67,7 +67,8 @@ struct Hash<T>
     hash_t operator()(const T& el) const noexcept { return static_cast<hash_t>(el); }
 };
 
-template<Enumeration T>
+template<typename T>
+    requires std::is_enum_v<T>
 struct Hash<T>
 {
     hash_t operator()(const T& el) const
@@ -182,8 +183,8 @@ struct Hash<T>
     using is_transparent = void;
 
     hash_t operator()(const T& element) const
-        requires(detail::members_hashable<T>(urd::identifying_members_of<T>()))
-    { return detail::hash_members(element, urd::identifying_members_of<T>()); }
+        requires(detail::members_hashable<T>(urd::identifying_members_t<T> {}))
+    { return detail::hash_members(element, urd::identifying_members_t<T> {}); }
 
     template<identity_of<T> U>
     hash_t operator()(const U& identity) const

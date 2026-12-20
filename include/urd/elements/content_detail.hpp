@@ -33,17 +33,8 @@ bool equal_content(const V& lhs, const W& rhs);
 
 namespace detail
 {
-/// Whether R reads a record by its views: a view, a child view, or a resolved child (the variant of the views of the
-/// forms of one kind): what urd::visit_view takes.
 template<typename R>
-inline constexpr bool is_reading = View<R>;
-template<View V, View... Vs>
-inline constexpr bool is_reading<std::variant<V, Vs...>> = (std::same_as<view_kind_t<V>, view_kind_t<Vs>> && ...);
-template<typename T, typename C, typename K>
-inline constexpr bool is_reading<child_view<T, C, K>> = true;
-
-template<typename R>
-concept reading = is_reading<std::remove_cvref_t<R>>;
+concept reading = Reading<std::remove_cvref_t<R>>;
 
 /// Whether R holds readings somewhere: a reading, or an optional, a variant or a range whose values do (what the
 /// structural rules take apart, each of what it holds read by content).

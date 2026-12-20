@@ -111,13 +111,13 @@ void build_fields(Fields<Bs...> /*built*/, Fields<Ds...> /*record*/, Fields<Ss..
 template<typename U, typename C, typename D, typename Cx, typename F>
     requires(!Builder<D>)
 void build_fields_of(builder<U, C>& target, const D& source, const Cx& context, F& f)
-{ detail::build_fields<true>(builder<U, C>::fields(), data<U>::fields(), data<U>::fields(), target, source, context, f); }
+{ detail::build_fields<true>(typename builder<U, C>::fields {}, typename data<U>::fields {}, typename data<U>::fields {}, target, source, context, f); }
 
 /// A builder's fields from another builder's of the same record (of any context: a builder read through its view, as
 /// copying it into another repository does).
 template<typename U, typename C, typename D, typename Cx, typename F>
 void build_fields_of(builder<U, C>& target, const builder<U, D>& source, const Cx& context, F& f)
-{ detail::build_fields<true>(builder<U, C>::fields(), data<U>::fields(), builder<U, D>::fields(), target, source, context, f); }
+{ detail::build_fields<true>(typename builder<U, C>::fields {}, typename data<U>::fields {}, typename builder<U, D>::fields {}, target, source, context, f); }
 
 /// Whether a builder B holds its own key in its member `index`: the last part of its record's key (a row's within its
 /// relation, a numbered kind's whole key).

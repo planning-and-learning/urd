@@ -77,7 +77,7 @@ struct Atom
     int predicate = 0;
     std::vector<int> objects;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Atom::predicate, &Atom::objects> {}; }
+    using identifying_members = urd::Members<&Atom::predicate, &Atom::objects>;
 };
 
 constexpr int domain = 4;  // small, so that random values repeat
@@ -210,7 +210,7 @@ struct Named
     std::string name;
     int arity = 0;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Named::name, &Named::arity> {}; }
+    using identifying_members = urd::Members<&Named::name, &Named::arity>;
 };
 
 }  // namespace
@@ -417,7 +417,7 @@ TEST(Hashing, RangesHashTheirValuesWhateverHoldsThem)
 
         [[nodiscard]] std::uint32_t digit() const noexcept { return value % 10; }
 
-        static constexpr auto identifying_members() noexcept { return urd::Members<&Digit::digit> {}; }
+        using identifying_members = urd::Members<&Digit::digit>;
     };
 
     static_assert(std::has_unique_object_representations_v<Digit>);
@@ -572,7 +572,7 @@ struct ComparedValue : urd::compared_by_identity<ComparedValue>
 
     constexpr explicit ComparedValue(int value_) noexcept : value(value_) {}
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&ComparedValue::value> {}; }
+    using identifying_members = urd::Members<&ComparedValue::value>;
 };
 
 static_assert(ComparedValue(1) == ComparedValue(1));
@@ -588,7 +588,7 @@ struct ThrowingIdentity : urd::compared_by_identity<ThrowingIdentity>
 {
     [[nodiscard]] int identity() const { throw std::runtime_error("identity"); }
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&ThrowingIdentity::identity> {}; }
+    using identifying_members = urd::Members<&ThrowingIdentity::identity>;
 };
 
 /// A class template, so the member pointers are formed while the class is still being instantiated.
@@ -599,7 +599,7 @@ struct ListedRecord
     int name;
     double weight;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&ListedRecord::name, &ListedRecord::weight> {}; }
+    using identifying_members = urd::Members<&ListedRecord::name, &ListedRecord::weight>;
 };
 
 /// Identified through getters: as the record listing its data members.
@@ -612,14 +612,14 @@ struct TiedRecord
 
     [[nodiscard]] double get_weight() const noexcept { return weight; }
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&TiedRecord::get_name, &TiedRecord::get_weight> {}; }
+    using identifying_members = urd::Members<&TiedRecord::get_name, &TiedRecord::get_weight>;
 };
 
 struct EmptyListedRecord
 {
     int index;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<> {}; }
+    using identifying_members = urd::Members<>;
 };
 
 }  // namespace

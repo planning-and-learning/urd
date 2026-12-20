@@ -143,7 +143,7 @@ struct Fact
     int predicate = 0;
     std::vector<int> objects;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Fact::predicate, &Fact::objects> {}; }
+    using identifying_members = urd::Members<&Fact::predicate, &Fact::objects>;
 };
 
 }  // namespace
@@ -441,7 +441,7 @@ struct Node
     int f;
     int g;
 
-    static constexpr auto identifying_members() noexcept { return urd::Members<&Node::id> {}; }
+    using identifying_members = urd::Members<&Node::id>;
 };
 }  // namespace
 

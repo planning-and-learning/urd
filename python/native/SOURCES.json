@@ -24,7 +24,7 @@
     "cista": {
       "kind": "git",
       "repository": "https://github.com/drexlerd/cista.git",
-      "revision": "edf96d0e3d7ec082abe016bacfd58c35d04debd4"
+      "revision": "8a9055b7a6993dad1437284d6babac7882fa739b"
     },
     "fmt": {
       "kind": "git",

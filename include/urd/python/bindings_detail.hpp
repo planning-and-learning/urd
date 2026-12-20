@@ -62,7 +62,7 @@ template<typename Tag>
 nb::class_<urd::key<Tag>> bind_index_of(nb::module_& m)
 {
     using T = urd::key<Tag>;
-    const auto name = urd::name<Tag>() + (NumberedKind<Tag> ? "Index" : "Key");
+    const auto name = std::string(Tag::name) + (NumberedKind<Tag> ? "Index" : "Key");
     if (auto bound = detail::bound_already<T>(m, name))
         return *bound;
     auto cls = nb::class_<T>(m, name.c_str());
@@ -76,7 +76,7 @@ nb::class_<urd::key<Tag>> bind_index_of(nb::module_& m)
         add_integer(cls, name);
     }
     else
-        // A key whose value is its store's handle (urd::key_value_of): written, as a key is, with fmt.
+        // A key whose value is its store's handle (urd::key_value_t): written, as a key is, with fmt.
         cls.def("__repr__", [name](const T& i) { return name + fmt::format("{}", i); });
     return cls;
 }
@@ -87,7 +87,7 @@ template<typename... Ts>
 nb::class_<urd::key<Ts...>> bind_key(nb::module_& m)
 {
     using K = urd::key<Ts...>;
-    const auto name = urd::name<typename K::element_type>() + "Key";
+    const auto name = std::string(K::element_type::name) + "Key";
     if (auto bound = detail::bound_already<K>(m, name))
         return *bound;
     auto cls = nb::class_<K>(m, name.c_str())

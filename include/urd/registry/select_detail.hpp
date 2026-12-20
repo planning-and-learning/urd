@@ -59,11 +59,16 @@ inline constexpr serving_entries<Kind> serving_for = all_serving<Kind>(Shape);
 /// Every entry serving spec S, in the order they are preferred: what the tables and tests read of a request.
 template<typename S>
 inline constexpr const serving_entries<typename S::kind>& serving_v = serving_for<typename S::kind, shape_of<S>>;
-template<typename S, std::size_t... I>
-auto serving_declarations_of(std::index_sequence<I...> /*serving*/)
-    -> boost::mp11::mp_list<boost::mp11::mp_at_c<declarations_t<typename S::kind>, serving_v<S>.held[I]>...>;
+
 template<typename S>
-using serving_declarations = decltype(serving_declarations_of<S>(std::make_index_sequence<serving_v<S>.count> {}));
+struct serving_declaration
+{
+    template<typename I>
+    using fn = boost::mp11::mp_at_c<declarations_t<typename S::kind>, serving_v<S>.held[I::value]>;
+};
+
+template<typename S>
+using serving_declarations = boost::mp11::mp_transform_q<serving_declaration<S>, boost::mp11::mp_iota_c<serving_v<S>.count>>;
 
 /// The entry chosen for spec S: the first serving it (its position in its kind's table), or no_entry. `found` is false
 /// where none serves.
@@ -85,17 +90,19 @@ struct choose
 template<typename S, fixed_string Container, typename Missing>
 struct missing_container;
 
-/// The headers of S's chosen container that this file lacks, as urd::include<"..."> in a boost::mp11::mp_list, a wrapper's
-/// part's first.
-template<typename S, std::size_t... I>
-consteval auto missing_headers(std::index_sequence<I...> /*headers*/)
+/// Header I of S's chosen container where this file lacks it, as urd::include<"..."> in a boost::mp11::mp_list; else none.
+template<typename S>
+struct missing_header
 {
-    constexpr auto headers = choose<S>::headers;
-    return boost::mp11::mp_append<boost::mp11::mp_list<>,
-                                  std::conditional_t<included<fixed_string<headers[I].size() + 1>(headers[I])>,
-                                                     boost::mp11::mp_list<>,
-                                                     boost::mp11::mp_list<include<fixed_string<headers[I].size() + 1>(headers[I])>>>...> {};
-}
+    template<typename I>
+    using fn = std::conditional_t<included<fixed_string<choose<S>::headers[I::value].size() + 1>(choose<S>::headers[I::value])>,
+                                  boost::mp11::mp_list<>,
+                                  boost::mp11::mp_list<include<fixed_string<choose<S>::headers[I::value].size() + 1>(choose<S>::headers[I::value])>>>;
+};
+
+/// The headers of S's chosen container that this file lacks, a wrapper's part's first.
+template<typename S>
+using missing_headers = boost::mp11::mp_flatten<boost::mp11::mp_transform_q<missing_header<S>, boost::mp11::mp_iota_c<choose<S>::headers.size()>>>;
 
 /// The container declaration Decl names for spec S, numbered where the Store hands out indices (numbered_t), where
 /// this file includes its headers (Missing is empty); else the missing_container naming them.
@@ -116,7 +123,7 @@ template<typename S>
 struct chosen_type
 {
     using declaration = boost::mp11::mp_at_c<declarations_t<typename S::kind>, choose<S>::position>;
-    using type = typename container_of_declaration<S, declaration, decltype(missing_headers<S>(std::make_index_sequence<choose<S>::headers.size()> {}))>::type;
+    using type = typename container_of_declaration<S, declaration, missing_headers<S>>::type;
 };
 
 /// The static assertion a request no container serves fails with; S, in its instantiation, names the request.

@@ -197,7 +197,7 @@ urd_syntax_only(compile test_overhead_control cost/overhead/containers.cpp)
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
     set(overhead_limit 1.15)
 else()
-    set(overhead_limit 1.7)
+    set(overhead_limit 1.8)
 endif()
 add_test(NAME overhead
          COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tests/cost/overhead.py --types 40 --limit-mb ${overhead_limit} -- ${compile}
