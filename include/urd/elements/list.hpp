@@ -31,8 +31,6 @@ struct List
     using storage = interned;
 };
 
-namespace detail
-{
 /// What a list's record holds of an element: the key of an interned K, a K's value otherwise.
 template<typename K>
 using list_record_element_t = boost::mp11::mp_eval_if_c<!InternedKind<K>, data<K>, key, K>;
@@ -40,23 +38,16 @@ using list_record_element_t = boost::mp11::mp_eval_if_c<!InternedKind<K>, data<K
 /// What a list's builder holds of an element: a child of an interned K, a K's value otherwise (as its record holds it).
 template<typename K, typename C>
 using list_builder_element_t = boost::mp11::mp_eval_if_c<!InternedKind<K>, data<K>, child, K, C>;
-}  // namespace detail
-
-template<typename K>
-using list_record_element_t = detail::list_record_element_t<K>;
-
-template<typename K, typename C>
-using list_builder_element_t = detail::list_builder_element_t<K, C>;
 
 template<typename K>
 struct data<List<K>>
 {
-    key<List<K>> index;
-    Store<sequence<list_record_element_t<K>>, flat> elements;
+    urd::key<List<K>> index;
+    Store<sequence<urd::list_record_element_t<K>>, flat> elements;
 
     data() = default;
 
-    explicit data(Store<sequence<list_record_element_t<K>>, flat> elements_) : index(), elements(std::move(elements_)) {}
+    explicit data(Store<sequence<urd::list_record_element_t<K>>, flat> elements_) : index(), elements(std::move(elements_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -73,8 +64,8 @@ struct data<List<K>>
 template<typename K, typename C>
 struct builder<List<K>, C>
 {
-    key<List<K>> index;
-    Store<sequence<list_builder_element_t<K, C>>> elements;
+    urd::key<List<K>> index;
+    Store<sequence<urd::list_builder_element_t<K, C>>> elements;
 
     using fields = Fields<field<"elements", &builder::elements>>;
 };
