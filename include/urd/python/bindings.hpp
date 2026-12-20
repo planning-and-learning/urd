@@ -296,8 +296,8 @@ nb::class_<builder<T, C>> bind_builder(nb::module_& m)
 /// <field>() for each field of its record, compared and hashed by its identity, written with fmt (a view needs its fmt::formatter). A view that names its
 /// index (index_view: index() gives its key, an urd::key<T> or a key of its own such as a row's) also gives index() and converts to that key wherever one is
 /// expected, also in lists and optionals; the key is bound first (T's index by bind_index<T>, a key that is a value by
-/// bind_data of its tag). A view that owns or shares its record is bound as a subclass of the borrowed view of it where
-/// that is bound first (it derives from it in C++): taken wherever the borrowed view is, and read, compared and written by it.
+/// bind_data of its tag). A view that holds its record (RecordView) gives clone(), an owned view of a copy of it; an owned
+/// or a shared view converts to the borrowed view of its record wherever that is expected, as in C++.
 template<typename View>
     requires HasFields<record_of<View>>
 void bind_view(nb::module_& m)
@@ -308,20 +308,6 @@ void bind_view(nb::module_& m)
                                                                                                                                "");
     const auto holding = std::string(detail::owns_record<View> ? "Owned" : detail::shares_record<View> ? "Shared" : "");
     const auto name = holding + std::string(T::name) + form;
-    if constexpr (detail::owns_record<View> || detail::shares_record<View>)
-    {
-        // A view that owns or shares its record is the borrowed view of it (it derives from it): where that is bound, it
-        // is a subclass of it, which reads, compares, hashes and writes it, and is taken wherever the borrowed view is.
-        using Borrowed = borrowed_view<T, view_context_t<View>, record_of<View>>;
-        if (nb::type<Borrowed>().is_valid())
-        {
-            const auto subclass = nb::class_<View, Borrowed>(m, name.c_str());  // its members are its base's
-            // A borrowed view (valid while its record is) kept as a view owning a clone of its record (urd::clone).
-            if constexpr (detail::owns_record<View>)
-                nb::borrow<nb::class_<Borrowed>>(nb::type<Borrowed>()).def("clone", [](const Borrowed& v) { return urd::clone(v); });
-            return;
-        }
-    }
     auto view = nb::class_<View>(m, name.c_str());
     bind_field_getters(view);
     bind_functions(view);
@@ -331,6 +317,35 @@ void bind_view(nb::module_& m)
     add_comparison(view);
     add_hash(view);
     add_print(view);
+    if constexpr (RecordView<View>)
+    {
+        using C = view_context_t<View>;
+        using Borrowed = borrowed_view<T, C, record_of<View>>;
+        using Owned = owning_view<T, C, record_of<View>>;
+        using Shared = shared_view<T, C, record_of<View>>;
+        // As in C++: a view kept as an owned view of a clone of its record (urd::clone), and an owned or a shared view
+        // lent as the borrowed view of its record, registered by whichever of the two is bound second.
+        view.def("clone", [](const View& v) { return Owned(urd::clone(urd::record(v)), &v.context()); });
+        // nanobind converts a bound type through the target's constructor from it: the borrowed view keeps the view it
+        // borrows from, and so that view's context, alive. The two compare equal where they read the same record, as in C++.
+        const auto lend = []<typename From>()
+        {
+            auto borrowed = nb::borrow<nb::class_<Borrowed>>(nb::type<Borrowed>());
+            borrowed.def("__init__", [](Borrowed* self, const From& from) { new (self) Borrowed(from); }, nb::keep_alive<1, 2>());
+            borrowed.def("__eq__", [](const Borrowed& a, const From& b) { return a == Borrowed(b); }, nb::is_operator());
+            nb::borrow<nb::class_<From>>(nb::type<From>()).def("__eq__", [](const From& a, const Borrowed& b) { return Borrowed(a) == b; }, nb::is_operator());
+            nb::implicitly_convertible<From, Borrowed>();
+        };
+        if constexpr (detail::borrows_record<View>)
+        {
+            if (nb::type<Owned>().is_valid())
+                lend.template operator()<Owned>();
+            if (nb::type<Shared>().is_valid())
+                lend.template operator()<Shared>();
+        }
+        else if (nb::type<Borrowed>().is_valid())
+            lend.template operator()<View>();
+    }
     if constexpr (urd::Indexed<View>)
     {
         using Handle = std::remove_cvref_t<decltype(std::declval<const View&>().index())>;

@@ -596,24 +596,29 @@ TEST(View, OwnsACopyOfARecord)
     EXPECT_NE(owning, Owning(urd::detail::view_access::record(owning), &other));
 }
 
-TEST(View, IsTheBorrowedViewOfARecordItOwnsOrShares)
+TEST(View, HoldsItsRecordAsABorrowedAnOwningOrASharedView)
 {
-    // A view that owns or shares its record derives from the borrowed view of it, through the same context: what a function
-    // that only reads takes, whoever holds the record.
+    // Three views hold their record, none derived from another: what only reads takes any of them (a RecordView). An
+    // owning view keeps no pointer to the record it holds, only its context's.
     using Owning = urd::owning_view<Rec, Both, Rec>;
     using Shared = urd::shared_view<Rec, Both, Rec>;
     using Borrowed = urd::borrowed_view<Rec, Both, Rec>;
-    static_assert(std::derived_from<Owning, Borrowed> && std::derived_from<Shared, Borrowed>);
+    static_assert(!std::derived_from<Owning, Borrowed> && !std::derived_from<Shared, Borrowed>);
+    static_assert(urd::RecordView<Owning> && urd::RecordView<Shared> && urd::RecordView<const Borrowed&> && !urd::RecordView<urd::index_view<Rec, Both>>);
+    static_assert(sizeof(Owning) < sizeof(Rec) + 2 * sizeof(const Both*));
     const auto both = make_both();
     const auto owning = Owning(Rec { "owned", {}, urd::index<Owner>(0), 3 }, &both);
     const auto shared = Shared(std::make_shared<const Rec>(Rec { "shared", {}, urd::index<Owner>(1), 3 }), &both);
-    const auto read = [](const Borrowed& borrowed) { return std::string(borrowed.name()); };
+    const auto borrowed = Borrowed(&urd::detail::view_access::record(owning), &both);
+    const auto read = [](const urd::RecordView auto& view) { return std::string(view.name()); };
     EXPECT_EQ(read(owning), "owned");
     EXPECT_EQ(read(shared), "shared");
-    const auto& lent = static_cast<const Borrowed&>(owning);
-    EXPECT_EQ(&lent.context(), &both);
-    EXPECT_EQ(lent.member<&Rec::owner>().member<&Owner::name>(), "a");
-    EXPECT_EQ(lent, Borrowed(&urd::detail::view_access::record(owning), &both));
+    EXPECT_EQ(read(borrowed), "owned");
+    EXPECT_EQ(borrowed.member<&Rec::owner>().member<&Owner::name>(), "a");
+    // Lent: each converts to the borrowed view of the record it holds.
+    const auto lent = [](const Borrowed& view) { return &urd::detail::view_access::record(view); };
+    EXPECT_EQ(lent(owning), &urd::detail::view_access::record(owning));
+    EXPECT_EQ(lent(shared), &urd::detail::view_access::record(shared));
 }
 
 TEST(View, OwnsItsRecordAcrossCopiesAndMoves)

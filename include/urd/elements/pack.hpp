@@ -109,6 +109,10 @@ template<typename T, typename C>
 shared_view<T, C, builder<T, C>> unpacked(const borrowed_view<T, C, builder<T, C>>& view)
 { return shared_view<T, C, builder<T, C>>::unowned(urd::record(view), &view.context()); }
 
+template<typename T, typename C>
+shared_view<T, C, builder<T, C>> unpacked(const owning_view<T, C, builder<T, C>>& view)
+{ return shared_view<T, C, builder<T, C>>::unowned(urd::record(view), &view.context()); }
+
 template<typename T, typename C, typename K>
     requires Unpacks<C, T, K>
 shared_view<T, C, builder<T, C>> unpacked(const index_view<T, C, K>& view)
@@ -170,8 +174,9 @@ data<T> pack(const index_view<T, C, K>& view)
 }
 
 /// The record a view of a record outside a store holds, copied (urd::clone).
-template<typename T, typename C>
-data<T> pack(const borrowed_view<T, C, data<T>>& view)
+template<RecordView V>
+    requires std::same_as<record_of<V>, data<view_kind_t<V>>>
+data<view_kind_t<V>> pack(const V& view)
 { return urd::clone(urd::record(view)); }
 
 /// The record a child view reads: pack of the form it holds (its key's record, read through its context; or its

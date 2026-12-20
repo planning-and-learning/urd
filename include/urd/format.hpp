@@ -212,6 +212,23 @@ struct fmt::formatter<urd::borrowed_view<T, C, urd::builder<T, C>>>
     { return urd::detail::view_writing<urd::borrowed_view<T, C, urd::builder<T, C>>>::format(view, context); }
 };
 
+/// An owning or a shared view of such a builder is written as the borrowed view of it.
+template<typename T, typename C>
+    requires urd::OutOfLine<T, C>
+struct fmt::formatter<urd::owning_view<T, C, urd::builder<T, C>>> : fmt::formatter<urd::borrowed_view<T, C, urd::builder<T, C>>>
+{
+    fmt::format_context::iterator format(const urd::owning_view<T, C, urd::builder<T, C>>& view, fmt::format_context& context) const
+    { return fmt::formatter<urd::borrowed_view<T, C, urd::builder<T, C>>>::format(view, context); }
+};
+
+template<typename T, typename C>
+    requires urd::OutOfLine<T, C>
+struct fmt::formatter<urd::shared_view<T, C, urd::builder<T, C>>> : fmt::formatter<urd::borrowed_view<T, C, urd::builder<T, C>>>
+{
+    fmt::format_context::iterator format(const urd::shared_view<T, C, urd::builder<T, C>>& view, fmt::format_context& context) const
+    { return fmt::formatter<urd::borrowed_view<T, C, urd::builder<T, C>>>::format(view, context); }
+};
+
 /// A view of a record or a builder whose fields its record names, written as that record (each field resolved through
 /// the view's context). A library that writes a view otherwise specializes this for its own record.
 template<urd::View V>

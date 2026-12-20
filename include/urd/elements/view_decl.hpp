@@ -474,8 +474,6 @@ private:
 
 /// A T through a context C, held as a record R (data<T>, or builder<T, C>) outside the context, which it points at: the
 /// record must outlive the view. What urd::resolve makes of a record held in place. Read and identified by the record.
-/// The views that own or share their record derive from it (owning_view, shared_view): each is the borrowed view of the
-/// record it holds, so whatever reads a borrowed view reads them too.
 template<typename T, typename C, typename R>
 class borrowed_view : public detail::view_base<borrowed_view<T, C, R>, T, C, R>
 {
@@ -487,10 +485,6 @@ public:
 
     borrowed_view(const R* record, const C* context) noexcept : detail::view_base<borrowed_view, T, C, R>(context), m_record(record) {}
 
-protected:
-    /// Points at the record a derived view holds (its own copy, after a copy or a move of it).
-    void lend(const R* record) noexcept { m_record = record; }
-
 private:
     [[nodiscard]] const record_type& record() const noexcept { return *m_record; }
 
@@ -500,75 +494,61 @@ private:
 };
 
 /// A T through a context C, holding its record R (data<T>, or builder<T, C>) by value: a record computed rather than
-/// stored. Read and identified by the record, as the borrowed view of it.
+/// stored. Read and identified by the record. Not a borrowed view of it: it holds no pointer to its own record.
 template<typename T, typename C, typename R>
-class owning_view : public borrowed_view<T, C, R>
+class owning_view : public detail::view_base<owning_view<T, C, R>, T, C, R>
 {
+    friend detail::view_base<owning_view, T, C, R>;
+    friend detail::view_access;
+
 public:
     using record_type = R;
 
     owning_view(R record, const C* context) noexcept(std::is_nothrow_move_constructible_v<R>) :
-        borrowed_view<T, C, R>(nullptr, context),
+        detail::view_base<owning_view, T, C, R>(context),
         m_owned(std::move(record))
-    { this->lend(&m_owned); }
-
-    owning_view(const owning_view& other)
-        requires std::copy_constructible<R>
-        : borrowed_view<T, C, R>(nullptr, &other.context()), m_owned(other.m_owned)
-    { this->lend(&m_owned); }
-
-    owning_view(owning_view&& other) noexcept(std::is_nothrow_move_constructible_v<R>) :
-        borrowed_view<T, C, R>(nullptr, &other.context()),
-        m_owned(std::move(other.m_owned))
-    { this->lend(&m_owned); }
+    {
+    }
 
     /// Its record, moved out of the view (an expiring one): to keep or fill on its own.
     [[nodiscard]] R release() && noexcept(std::is_nothrow_move_constructible_v<R>) { return std::move(m_owned); }
 
-    owning_view& operator=(const owning_view& other)
-        requires std::copy_constructible<R>
-    {
-        if (this != &other)
-        {
-            borrowed_view<T, C, R>::operator=(other);
-            m_owned = other.m_owned;
-            this->lend(&m_owned);
-        }
-        return *this;
-    }
-
-    owning_view& operator=(owning_view&& other) noexcept(std::is_nothrow_move_assignable_v<R>)
-    {
-        if (this != &other)
-        {
-            borrowed_view<T, C, R>::operator=(other);
-            m_owned = std::move(other.m_owned);
-            this->lend(&m_owned);
-        }
-        return *this;
-    }
-
-    ~owning_view() = default;
+    /// Lent as the borrowed view of its record, valid while this view is: what reads a borrowed view reads it.
+    operator borrowed_view<T, C, R>() const noexcept { return { &m_owned, &this->context() }; }
 
 private:
+    [[nodiscard]] const record_type& record() const noexcept { return m_owned; }
+
+    [[nodiscard]] const R& identity() const noexcept { return m_owned; }
+
     R m_owned;
 };
 
 /// A T through a context C, sharing its record R (data<T>, or builder<T, C>): released with the last copy. Read and
-/// identified by the record, as the borrowed view of it (the shared record stays where it is: copies point at it).
+/// identified by the record (the shared record stays where it is: copies point at it).
 template<typename T, typename C, typename R>
-class shared_view : public borrowed_view<T, C, R>
+class shared_view : public detail::view_base<shared_view<T, C, R>, T, C, R>
 {
+    friend detail::view_base<shared_view, T, C, R>;
+    friend detail::view_access;
+
 public:
     using record_type = R;
 
-    shared_view(std::shared_ptr<const R> record, const C* context) noexcept : borrowed_view<T, C, R>(record.get(), context), m_shared(std::move(record)) {}
+    shared_view(std::shared_ptr<const R> record, const C* context) noexcept : detail::view_base<shared_view, T, C, R>(context), m_shared(std::move(record)) {}
+
+    /// Lent as the borrowed view of its record, valid while a copy of this view is: what reads a borrowed view reads it.
+    operator borrowed_view<T, C, R>() const noexcept { return { m_shared.get(), &this->context() }; }
 
     /// A view of a record it does not own: valid while the record is (a shared pointer that aliases it with no owner).
     [[nodiscard]] static shared_view unowned(const R& record, const C* context) noexcept
     { return shared_view(std::shared_ptr<const R>(std::shared_ptr<void>(), &record), context); }
 
 private:
+    [[nodiscard]] const record_type& record() const noexcept { return *m_shared; }
+
+    [[nodiscard]] const R& identity() const noexcept { return *m_shared; }
+
     std::shared_ptr<const R> m_shared;
 };
 
@@ -614,6 +594,19 @@ inline constexpr bool is_view<shared_view<T, C, R>> = true;
 
 template<typename V>
 concept View = is_view<V>;
+
+/// Whether V is a view that holds its record itself (a borrowed, an owning or a shared view), not its index.
+template<typename V>
+inline constexpr bool holds_record = false;
+template<typename T, typename C, typename R>
+inline constexpr bool holds_record<borrowed_view<T, C, R>> = true;
+template<typename T, typename C, typename R>
+inline constexpr bool holds_record<owning_view<T, C, R>> = true;
+template<typename T, typename C, typename R>
+inline constexpr bool holds_record<shared_view<T, C, R>> = true;
+
+template<typename V>
+concept RecordView = holds_record<std::remove_cvref_t<V>>;
 
 /// Whether V is a view of a builder: a borrowed, an owning or a shared view over builder<T, C>.
 template<typename V>

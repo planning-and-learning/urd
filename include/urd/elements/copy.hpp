@@ -52,8 +52,8 @@ K copy(const index_view<T, C, K>& view, To& to, Storage& storage);
 
 /// The key in `to` of a copy of a record held outside a repository (a builder's, a record not interned yet): never seen,
 /// so always copied.
-template<typename T, typename C, typename R, Sees To, typename Storage>
-typename copying<T>::key_type copy(const borrowed_view<T, C, R>& view, To& to, Storage& storage);
+template<RecordView V, Sees To, typename Storage>
+typename copying<view_kind_t<V>>::key_type copy(const V& view, To& to, Storage& storage);
 
 /// How a record of kind T is copied into a context that does not see it: through its fields (in whatever form its store
 /// keeps it: urd::stored_field), each child copied first (urd::copy; an element of a member whose elements are children
@@ -91,8 +91,8 @@ K copy(const index_view<T, C, K>& view, To& to, Storage& storage)
         return copying<T>::into(view, to, storage);
 }
 
-template<typename T, typename C, typename R, Sees To, typename Storage>
-typename copying<T>::key_type copy(const borrowed_view<T, C, R>& view, To& to, Storage& storage)
-{ return copying<T>::into(view, to, storage); }
+template<RecordView V, Sees To, typename Storage>
+typename copying<view_kind_t<V>>::key_type copy(const V& view, To& to, Storage& storage)
+{ return copying<view_kind_t<V>>::into(view, to, storage); }
 
 }  // namespace urd

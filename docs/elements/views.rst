@@ -82,6 +82,12 @@ What all four give:
    One of urd's views (``is_view``): an :cpp:class:`index_view`, ``borrowed_view``, ``owning_view``, ``shared_view`` or
    :cpp:class:`pooled_view`.
 
+.. cpp:concept:: template<typename V> RecordView
+
+   A view that holds its record itself: a ``borrowed_view``, ``owning_view`` or ``shared_view``, three types none of
+   which derives from another. An owning or a shared view converts to the borrowed view of its record, so a function
+   that takes a ``borrowed_view`` takes it; a function template deduced from a view takes a ``RecordView``.
+
 .. cpp:function:: template<View V, typename F> decltype(auto) visit_view(const V& view, F&& f)
                   template<View... Vs, typename F> decltype(auto) visit_view(const std::variant<Vs...>& views, F&& f)
 
