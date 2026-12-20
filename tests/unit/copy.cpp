@@ -15,6 +15,7 @@
 #include "urd/repr/slots/slots.hpp"
 #include "urd/store.hpp"
 
+#include <concepts>
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <span>
@@ -35,8 +36,27 @@ struct Node
 {
     using storage = urd::interned;
 };
+
+/// A label: a tag that names no stored record, held by its key.
+struct Mark
+{
+};
 class Layer;
 }  // namespace
+
+template<>
+struct urd::resolution<urd::index<Mark>>
+{
+    static constexpr bool identity = true;
+
+    template<typename C>
+    static const urd::index<Mark>& of(const urd::index<Mark>& label, const C& /*context*/) noexcept
+    { return label; }  // NOLINT(bugprone-return-const-ref-from-parameter)
+
+    template<std::same_as<urd::index<Mark>> R>
+    static urd::index<Mark> stored(const R& label) noexcept
+    { return label; }
+};
 
 template<>
 struct urd::data<Leaf>
@@ -66,6 +86,7 @@ struct urd::data<Node>
     urd::index<Leaf> first;
     urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> rest;
     int depth = 0;
+    urd::index<Mark> mark;
 
     data() = default;
 
@@ -83,7 +104,8 @@ struct urd::data<Node>
     data& operator=(data&& other) = default;
     ~data() = default;
 
-    using fields = urd::Fields<urd::field<"first", &data::first>, urd::field<"rest", &data::rest>, urd::field<"depth", &data::depth>>;
+    using fields =
+        urd::Fields<urd::field<"first", &data::first>, urd::field<"rest", &data::rest>, urd::field<"depth", &data::depth>, urd::field<"mark", &data::mark>>;
 
     [[nodiscard]] urd::key<Node> key() const noexcept { return urd::key<Node>(index); }
 };
@@ -104,8 +126,12 @@ struct urd::builder<Node, Layer>
     urd::child<Leaf, Layer> first;
     urd::Store<urd::sequence<urd::child<Leaf, Layer>>> rest;
     int depth {};
+    urd::key<Mark> mark;
 
-    using fields = urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"depth", &builder::depth>>;
+    using fields = urd::Fields<urd::field<"first", &builder::first>,
+                               urd::field<"rest", &builder::rest>,
+                               urd::field<"depth", &builder::depth>,
+                               urd::field<"mark", &builder::mark>>;
 };
 
 template<typename V>
@@ -191,6 +217,7 @@ public:
         for (const auto& leaf : built.rest)
             node.rest.push_back(std::get<0>(leaf));
         node.depth = built.depth;
+        node.mark = built.mark;
         return { view(node.index), true };
     }
 
@@ -257,6 +284,7 @@ urd::index<Node> node_in(Layer& layer, Storage& storage, urd::index<Leaf> first,
     built->first = first;
     built->rest.emplace_back(rest);
     built->depth = 2;
+    built->mark = urd::key<Mark>(5);
     return layer.insert(*built, storage).first.index();
 }
 }  // namespace
@@ -295,6 +323,7 @@ TEST(Copy, ARecordOfASiblingIsCopiedChildrenFirst)
     EXPECT_EQ(target[copied].rest[0], shared);
     EXPECT_EQ(target.view(target[copied].first).weight(), 7);
     EXPECT_EQ(target[copied].depth, 2);
+    EXPECT_EQ(target[copied].mark, urd::index<Mark>(5));  // a label's key, as it is
 }
 
 TEST(Copy, ChildrenAreBuiltFromTheirRecordsAndInternedBack)

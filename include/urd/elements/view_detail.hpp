@@ -114,6 +114,11 @@ struct no_view_mixin
 /// fields, stays inside urd.
 struct view_access
 {
+    /// What identifies a view's record: an index_view's key, any other view's record.
+    template<typename V>
+    [[nodiscard]] static decltype(auto) identity(const V& view) noexcept
+    { return view.identity(); }
+
     /// The whole record: an index_view's in its context, where it hands it out (HandsOutRecordsBy: data<T>, or a plain
     /// T); a borrowed, owning or shared view's own (data<T>, builder<T, C>, or a plain T).
     template<typename V>
@@ -242,12 +247,10 @@ public:
     [[nodiscard]] decltype(auto) member() const
     { return urd::resolve(view_access::record(static_cast<const V&>(*this)).*Member, *m_context); }
 
-    /// The identity: what identifies the record, and the number of the context (a context without a number gives
-    /// none: no Members list, so no identity). Generic lambdas: their bodies are only instantiated where read.
+    /// The identity: what identifies the record, and the number of its context (layer()). Generic lambdas, the number's
+    /// type given: naming the identity's type instantiates neither body, so C may be incomplete where the view is.
     using identifying_members =
-        std::conditional_t<detail::HasLayers<C>,
-                           Members<[](const auto& v) -> decltype(auto) { return v.identity(); }, [](const auto& v) { return v.context().layer(); }>,
-                           void>;
+        Members<[](const auto& v) -> decltype(auto) { return view_access::identity(v); }, [](const auto& v) -> std::size_t { return v.context().layer(); }>;
 
 protected:
     explicit view_base(const C* context) noexcept : m_context(context) {}

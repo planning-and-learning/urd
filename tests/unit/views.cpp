@@ -46,6 +46,7 @@
 #include <gtest/gtest.h>
 #include <memory>
 #include <ranges>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -92,6 +93,9 @@ using Recs = Store<set<Rec>, urd::positional, urd::monotone>;
 template<typename V>
 struct urd::view_mixin<Rec, V>
 {
+    // A mixin reads the view's kind and context while the view, its derived class, is incomplete.
+    static_assert(std::same_as<urd::view_kind_t<V>, Rec> && requires { typename urd::view_context_t<V>; });
+
 private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
@@ -179,6 +183,8 @@ static_assert(std::ranges::borrowed_range<urd::resolved_t<std::vector<urd::index
 static_assert(std::ranges::borrowed_range<urd::transformed_range<std::vector<int>, int (*)(int)>>
               && std::ranges::random_access_range<urd::transformed_range<std::vector<int>, int (*)(int)>>
               && std::ranges::sized_range<urd::transformed_range<std::vector<int>, int (*)(int)>>);
+// Sized where what it reads is, though its iterators do not count the distance (a tree's).
+static_assert(std::ranges::sized_range<urd::transformed_range<std::set<int>, int (*)(int)>>);
 
 // Compositions resolve at any depth: ranges of ranges, of optionals, of pairs; ranges of plain values stay as they are.
 static_assert(std::same_as<std::ranges::range_value_t<std::ranges::range_value_t<urd::resolved_t<std::vector<std::vector<urd::index<Owner>>>, Both>>>,
@@ -192,12 +198,17 @@ static_assert(urd::Hashable<urd::resolved_t<std::vector<urd::index<Owner>>, Both
 // Views are hashable and comparable, by index and layer number.
 static_assert(urd::hashable<index_view<Rec, Both>> && urd::hashable<index_view<Owner, Owners>> && urd::orderable<index_view<Rec, Both>>);
 
-// A context without a number gives its views no identity.
-struct Unnumbered
+// A view's type is complete before its context's: its context's number is read where its identity is.
+struct Numbered;
+static_assert(std::is_copy_constructible_v<index_view<Rec, Numbered>>);
+static_assert(std::tuple_size_v<urd::identity_t<index_view<Rec, Numbered>>> == 2);  // its type named, no context read
+
+struct Numbered
 {
+    [[nodiscard]] std::size_t layer() const noexcept { return 0; }
 };
 
-static_assert(!urd::Identifiable<index_view<Rec, Unnumbered>> && !urd::Identifiable<urd::borrowed_view<Rec, Unnumbered, Rec>>);
+static_assert(urd::Identifiable<index_view<Rec, Numbered>>);
 
 }  // namespace
 
@@ -703,6 +714,13 @@ struct Empty
     using storage = urd::interned;
 };
 
+/// A value read through its view as Inner is, as small and trivially copyable, that does not declare that it is copied.
+struct Bare
+{
+    static constexpr std::string_view name = "Bare";
+    using storage = urd::interned;
+};
+
 template<typename A, typename B>
 struct Twin
 {
@@ -779,6 +797,14 @@ struct urd::data<Empty>
     using fields = urd::Fields<>;
 };
 
+template<>
+struct urd::data<Bare>
+{
+    int value = 0;
+
+    using fields = urd::Fields<urd::field<"value", &data::value>>;
+};
+
 template<typename V>
 struct urd::view_mixin<Inner, V>
 {
@@ -806,6 +832,20 @@ public:
 
     [[nodiscard]] auto inner() const noexcept { return self().template member<&urd::record_of<V>::inner>(); }
 };
+
+template<typename V>
+struct urd::view_mixin<Bare, V>
+{
+private:
+    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+
+public:
+    [[nodiscard]] auto value() const noexcept { return self().template member<&urd::record_of<V>::value>(); }
+};
+
+// A value is read as a copy where its record declares that it is copied (copyable()), else borrowed.
+static_assert(std::same_as<urd::resolved_t<urd::data<Inner>, Both>, urd::owning_view<Inner, Both>>);
+static_assert(std::same_as<urd::resolved_t<urd::data<Bare>, Both>, urd::borrowed_view<Bare, Both>>);
 
 template<typename V>
 struct urd::view_mixin<Empty, V>

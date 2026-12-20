@@ -219,7 +219,9 @@ class transformed_range : public std::ranges::view_interface<transformed_range<R
                   "urd::transformed_range: a view read through a function must be a borrowed range (its iterators outlive it)");
     using base_iterator = std::ranges::iterator_t<const R>;
     using base_sentinel = std::ranges::sentinel_t<const R>;
-    using held_range = std::ranges::subrange<base_iterator, base_sentinel>;
+    /// Sized where R is, though its iterators may not count the distance (a tree's).
+    using held_range = std::ranges::
+        subrange<base_iterator, base_sentinel, std::ranges::sized_range<const R> ? std::ranges::subrange_kind::sized : std::ranges::subrange_kind::unsized>;
     held_range m_range;
     F m_function {};
     /// Its source where it is a container (which outlives it, as its iterators do), not a view: what its ordered
@@ -635,13 +637,15 @@ template<typename T, typename C, typename R>
 [[nodiscard]] const R& record(const shared_view<T, C, R>& view)
 { return detail::view_access::record(view); }
 
-/// The kind a view reads (its value_type).
+/// The kind a view reads: T of W<T, C, X> (index_view<T, C, K>, borrowed_view<T, C, R>, …, child_view<T, C, K>). Read
+/// from its template arguments, not its members: a view's mixin names it while the view, its derived class, is
+/// incomplete.
 template<typename V>
-using view_kind_t = typename std::remove_cvref_t<V>::value_type;
+using view_kind_t = boost::mp11::mp_front<std::remove_cvref_t<V>>;
 
-/// The context a view reads through (its context_type).
+/// The context a view reads through: C of W<T, C, X>, read as view_kind_t is.
 template<typename V>
-using view_context_t = typename std::remove_cvref_t<V>::context_type;
+using view_context_t = boost::mp11::mp_at_c<std::remove_cvref_t<V>, 1>;
 
 /// Whether V is a view of a T, in any form.
 template<typename V, typename T>
@@ -685,8 +689,8 @@ concept PlainValue = RecordFields<T> && !SelfIndexed<T> && !detail::record_holds
 /// context of its parent (the same where it holds the kind itself, a borrowed_view); a context that neither holds nor
 /// reaches its kind does not compile: no view is ever through a context that does not own its record. A value (no
 /// index: no repository owns its kind, its parent holds it) through the lowest layer that reaches its children
-/// (detail::value_context): a trivially copyable one of at most two words (no buffers, no larger than a view's
-/// pointers) as its owning_view, a copy, so that it reads as one type wherever it is held; any other as its borrowed_view; a temporary value as its
+/// (detail::value_context): one whose record declares that it is copied (DeclaresCopyable) as its owning_view, a copy,
+/// so that it reads as one type wherever it is held; any other as its borrowed_view; a temporary value as its
 /// owning_view.
 template<typename T>
     requires(!PlainValue<T>)
@@ -700,7 +704,7 @@ struct resolution<data<T>>
     {
         if constexpr (SelfIndexed<T>)
             return context.view(member);
-        else if constexpr (std::is_trivially_copyable_v<data<T>> && sizeof(data<T>) <= 2 * sizeof(void*))
+        else if constexpr (DeclaresCopyable<data<T>>)
             return owning_view<T, C> { data<T>(member), detail::value_context(member, context) };
         else
             return borrowed_view<T, C> { &member, detail::value_context(member, context) };

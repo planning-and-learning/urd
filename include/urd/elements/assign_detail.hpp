@@ -193,8 +193,9 @@ template<typename B>
 concept ValueRecord = Record<B> && !DeclaresStorage<kind_of_t<B>>;
 
 /// A value of its own type, in place: a child copied into its own (urd::clone_into) where keys are written as they are,
-/// else written its key, mapped (a builder is its holder's: std::bad_variant_access); likewise a key, mapped where keys
-/// are not written as they are (a key a value kind's record holds) and none as none; a value kind's record, where keys
+/// else written its key, mapped (a builder is its holder's: std::bad_variant_access); likewise a key of a stored record
+/// (resolving: a label's is written as it is), mapped where keys are not written as they are (a key a value kind's
+/// record holds) and none as none; a value kind's record, where keys
 /// are mapped, field by field (each key in it mapped); a value with fields field by field (assign_value: a move-only
 /// record too, its buffers kept); anything else assigned.
 template<typename B, typename S, typename Map>
@@ -205,7 +206,7 @@ void write(B& into, S& source, Map& map, writes /*tag*/)
         urd::clone_into(source, into);
     else if constexpr (Child<B>)
         write(into, std::get<typename B::key_type>(source), map, writes {});
-    else if constexpr (Key<B> && !std::same_as<Map, key_as_it_is>)
+    else if constexpr (Key<B> && resolving<B> && !std::same_as<Map, key_as_it_is>)
         into = source == B {} ? B {} : detail::as_key<B>(map(source));
     else if constexpr (ValueRecord<B> && !std::same_as<Map, key_as_it_is>)
         detail::write_fields(into, source, map);

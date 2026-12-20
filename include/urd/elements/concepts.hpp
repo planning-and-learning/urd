@@ -387,6 +387,10 @@ concept ProjectingOrder = requires { Compare::projection; };
 template<typename T>
 concept DeclaresMemoryMembers = requires { T::memory_members(); };
 
+/// Whether T declares that it is copied (copyable(): it is trivially copyable, which its declaration checks).
+template<typename T>
+concept DeclaresCopyable = requires { T::copyable(); };
+
 /// @brief cista serializes T by a Members list of its members (cista_members_t).
 template<typename T>
 concept Serializable = requires { typename cista_members_t<T>; } && detail::is_members_v<cista_members_t<T>>;
