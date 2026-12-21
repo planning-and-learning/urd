@@ -83,6 +83,15 @@ template<SequenceStore List, typename S>
 void append(List& into, const S& source)
 { urd::assign(into.emplace_back(), source); }
 
+/// Appends to a builder's list an element written from each of `sources`, in order (urd::append).
+template<SequenceStore List, std::ranges::input_range Sources>
+    requires Assigns<std::ranges::range_value_t<List>, std::ranges::range_reference_t<Sources>>
+void extend(List& into, Sources&& sources)
+{
+    for (auto&& source : std::forward<Sources>(sources))
+        urd::append(into, source);
+}
+
 /// Fills the builder `into` from the record `value` (urd::assign: each field from the record's of the same position).
 template<typename T, typename C>
     requires(!PlainValue<T> && Assigns<builder<T, C>, data<T>>)

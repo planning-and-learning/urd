@@ -442,7 +442,7 @@ static_assert(std::same_as<urd::child<Leaf, Nodes>::variant_type, std::variant<u
 
 // A record's list of values is written from a builder's (detail::store): the same values, in another container.
 // A builder's fields are written from what they take (urd::assign: in place, a list element by element, its surplus
-// erased; urd::append: one element more), and a builder from its record (urd::fill: field by field).
+// erased; urd::append: one element more; urd::extend: one per element of a range), and a builder from its record (urd::fill: field by field).
 TEST(Builder, AssignsItsFieldsFromWhatTheyTake)
 {
     auto node = urd::builder<Node, Nodes> {};
@@ -455,6 +455,9 @@ TEST(Builder, AssignsItsFieldsFromWhatTheyTake)
     urd::append(node.rest, urd::index<Leaf>(5));
     ASSERT_EQ(node.rest.size(), 2U);
     EXPECT_EQ(std::get<urd::index<Leaf>>(node.rest[1]), urd::index<Leaf>(5));
+    urd::extend(node.rest, std::vector<urd::index<Leaf>> { urd::index<Leaf>(6), urd::index<Leaf>(7) });
+    ASSERT_EQ(node.rest.size(), 4U);
+    EXPECT_EQ(std::get<urd::index<Leaf>>(node.rest[3]), urd::index<Leaf>(7));
 
     auto optional = std::optional<std::pair<urd::child<Leaf, Nodes>, int>> {};
     urd::assign(optional, urd::flat_optional<urd::flat_pair<urd::index<Leaf>, int>>(urd::flat_pair<urd::index<Leaf>, int> { urd::index<Leaf>(6), 7 }));
