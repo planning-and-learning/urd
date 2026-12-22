@@ -1,7 +1,7 @@
 [build-system]
 requires = [
     "scikit-build-core>=1.0.3,<2",
-    "pybrokkr>=0.4.0,<0.5",
+    "pybrokkr>=0.5.0,<0.6",
     # ponytail: CMake 4.5 on macOS rejects Boost 1.92's Boost.Locale configure (source_group TREE include/boost/locale
     # with include/boost/locale.hpp among its files); lift the cap with a Boost or CMake that fixes it.
     "cmake>=3.21,<4.5",
@@ -11,7 +11,7 @@ backend-path = ["."]
 
 [project]
 name = "pyurd-native"
-version = "0.3.0"
+version = "0.4.0"
 description = "The native dependencies of urd and of Dominik Drexler's planning projects, as one prefix"
 readme = "native/README.md"
 license = "AGPL-3.0-only"
