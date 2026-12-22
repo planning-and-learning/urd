@@ -103,6 +103,9 @@ def _run_smoke_test(root: Path) -> None:
             add_executable(mpi_smoke main.cpp)
             target_link_libraries(mpi_smoke PRIVATE
                 MPI::MPI_CXX Boost::locale Boost::mpi Boost::serialization TBB::tbb)
+
+            add_executable(mpi_poll poll.cpp)
+            target_link_libraries(mpi_poll PRIVATE MPI::MPI_CXX)
             """
         ),
         encoding="utf-8",
@@ -169,6 +172,65 @@ def _run_smoke_test(root: Path) -> None:
         encoding="utf-8",
     )
 
+    # Polling, as a distributed search does it: every process sends to every other without blocking, a small and a large
+    # message, and probes for theirs; a round (MPI_Iallgather) then finds that all were received.
+    (source_dir / "poll.cpp").write_text(
+        textwrap.dedent(
+            """\
+            #include <mpi.h>
+
+            #include <numeric>
+            #include <vector>
+
+            int main()
+            {
+                int provided = 0;
+                MPI_Init_thread(nullptr, nullptr, MPI_THREAD_SERIALIZED, &provided);
+                int rank = 0;
+                int size = 0;
+                MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+                MPI_Comm_size(MPI_COMM_WORLD, &size);
+                if (provided < MPI_THREAD_SERIALIZED || size != 4)
+                    MPI_Abort(MPI_COMM_WORLD, 1);
+
+                const std::vector<std::vector<char>> messages { std::vector<char>(8, char(rank)), std::vector<char>(1 << 22, char(rank)) };
+                std::vector<MPI_Request> sends;
+                for (int target = 0; target < size; ++target)
+                    for (int tag = 0; target != rank && tag < 2; ++tag)
+                        MPI_Isend(messages[tag].data(), int(messages[tag].size()), MPI_BYTE, target, tag, MPI_COMM_WORLD, &sends.emplace_back());
+
+                int received = 0;
+                while (received < 2 * (size - 1))
+                {
+                    int found = 0;
+                    MPI_Status status;
+                    MPI_Iprobe(MPI_ANY_SOURCE, MPI_ANY_TAG, MPI_COMM_WORLD, &found, &status);
+                    if (!found)
+                        continue;
+                    int count = 0;
+                    MPI_Get_count(&status, MPI_BYTE, &count);
+                    std::vector<char> bytes(count);
+                    MPI_Recv(bytes.data(), count, MPI_BYTE, status.MPI_SOURCE, status.MPI_TAG, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+                    if (bytes != std::vector<char>(messages[status.MPI_TAG].size(), char(status.MPI_SOURCE)))
+                        MPI_Abort(MPI_COMM_WORLD, 2);
+                    ++received;
+                }
+                MPI_Waitall(int(sends.size()), sends.data(), MPI_STATUSES_IGNORE);
+
+                std::vector<int> all(size);
+                MPI_Request round;
+                MPI_Iallgather(&received, 1, MPI_INT, all.data(), 1, MPI_INT, MPI_COMM_WORLD, &round);
+                for (int done = 0; !done;)
+                    MPI_Test(&round, &done, MPI_STATUS_IGNORE);
+                if (std::accumulate(all.begin(), all.end(), 0) != 2 * size * (size - 1))
+                    MPI_Abort(MPI_COMM_WORLD, 3);
+                MPI_Finalize();
+            }
+            """
+        ),
+        encoding="utf-8",
+    )
+
     cmake = "cmake"
     subprocess.run(
         [
@@ -185,6 +247,11 @@ def _run_smoke_test(root: Path) -> None:
     subprocess.run([cmake, "--build", str(build_dir), "--parallel", "2"], check=True)
     subprocess.run(
         [mpiexec, "-n", "2", build_dir / "mpi_smoke"],
+        check=True,
+        timeout=60,
+    )
+    subprocess.run(
+        [mpiexec, "-n", "4", build_dir / "mpi_poll"],
         check=True,
         timeout=60,
     )
