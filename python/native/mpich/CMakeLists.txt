@@ -66,6 +66,8 @@ ExternalProject_Add(
         ${CMAKE_COMMAND} -E env
         CC=${CMAKE_C_COMPILER}
         CXX=${CMAKE_CXX_COMPILER}
+        # The compiler inlines it, but libfabric's configure would link libatomic, which a system without a compiler lacks.
+        "ac_cv_search___atomic_load_8=none required"
         <SOURCE_DIR>/configure
         --prefix=<INSTALL_DIR>
         --libdir=<INSTALL_DIR>/${CMAKE_INSTALL_LIBDIR}

@@ -3,6 +3,7 @@
 
 import os
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -61,6 +62,18 @@ def _check_distribution_compliance() -> None:
     )
 
 
+def _check_needed_libraries(directories: list[Path]) -> None:
+    """The libraries need only each other and what every Linux system has (the build container has more)."""
+    libraries = [path for directory in directories for path in directory.rglob("*.so*") if path.is_file()]
+    system = ("ld-linux", "libc.", "libdl.", "libgcc_s.", "libm.", "libpthread.", "librt.", "libstdc++.", "libz.")
+    shipped = {path.name for path in libraries}
+    for library in libraries:
+        dynamic = subprocess.run(["readelf", "-d", str(library)], check=True, capture_output=True, text=True).stdout
+        needed = re.findall(r"\(NEEDED\).*\[(.+)\]", dynamic)
+        missing = [name for name in needed if name not in shipped and not name.startswith(system)]
+        assert not missing, f"{library.name} needs {missing}"
+
+
 def _run_smoke_test(root: Path) -> None:
     _check_distribution_compliance()
     prefix = pyurd_native.native_prefix()
@@ -82,6 +95,7 @@ def _run_smoke_test(root: Path) -> None:
             path.name.startswith(("libcap-", "libhwloc-", "libudev-"))
             for path in repaired_libraries.glob("*")
         )
+        _check_needed_libraries([prefix, repaired_libraries])
 
     source_dir = root / "src"
     build_dir = root / "build"
