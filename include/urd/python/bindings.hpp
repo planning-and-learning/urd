@@ -335,6 +335,10 @@ void bind_view(nb::module_& m)
             borrowed.def("__eq__", [](const Borrowed& a, const From& b) { return a == Borrowed(b); }, nb::is_operator());
             nb::borrow<nb::class_<From>>(nb::type<From>()).def("__eq__", [](const From& a, const Borrowed& b) { return Borrowed(a) == b; }, nb::is_operator());
             nb::implicitly_convertible<From, Borrowed>();
+            // A stub names no implicit conversion: there the view is declared a subclass of the borrowed one, so that a type
+            // checker takes it wherever the borrowed one is expected (stubgen reads a class's declaration, nb::sig, here).
+            nb::type<From>().attr("__nb_signature__") =
+                nb::str("class {}({}.{})").format(nb::type<From>().attr("__name__"), borrowed.attr("__module__"), borrowed.attr("__name__"));
         };
         if constexpr (detail::borrows_record<View>)
         {
