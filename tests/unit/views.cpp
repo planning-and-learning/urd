@@ -723,7 +723,7 @@ struct Empty
 /// A value read through its view as Inner is, as small and trivially copyable, that does not declare that it is copied.
 struct Loan
 {
-    static constexpr std::string_view name = "Loan";
+    [[maybe_unused]] static constexpr std::string_view name = "Loan";
     using storage = urd::interned;
 };
 
