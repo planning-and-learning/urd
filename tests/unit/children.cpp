@@ -49,10 +49,10 @@ struct urd::data<Tree>
 {
     urd::key<Tree> index;
     LeafIndex single;
-    urd::Store<urd::sequence<urd::Store<urd::sequence<LeafIndex>, urd::flat>>, urd::flat> matrix;
-    urd::Store<urd::sequence<urd::flat_variant<LeafIndex, int>>, urd::flat> variants;
-    urd::Store<urd::sequence<Pair>, urd::flat> pairs;
-    urd::Store<urd::sequence<urd::flat_variant<LeafIndex, urd::index<Tree>>>, urd::flat> operands;
+    urd::Sequence<urd::Sequence<LeafIndex, urd::flat>, urd::flat> matrix;
+    urd::Sequence<urd::flat_variant<LeafIndex, int>, urd::flat> variants;
+    urd::Sequence<Pair, urd::flat> pairs;
+    urd::Sequence<urd::flat_variant<LeafIndex, urd::index<Tree>>, urd::flat> operands;
     urd::flat_optional<LeafIndex> present;
     urd::flat_optional<LeafIndex> absent;
     urd::flat_pair<LeafIndex, urd::index<Tree>> link;
@@ -61,10 +61,10 @@ struct urd::data<Tree>
     data() = default;
 
     data(LeafIndex single_,
-         urd::Store<urd::sequence<urd::Store<urd::sequence<LeafIndex>, urd::flat>>, urd::flat> matrix_,
-         urd::Store<urd::sequence<urd::flat_variant<LeafIndex, int>>, urd::flat> variants_,
-         urd::Store<urd::sequence<Pair>, urd::flat> pairs_,
-         urd::Store<urd::sequence<urd::flat_variant<LeafIndex, urd::index<Tree>>>, urd::flat> operands_,
+         urd::Sequence<urd::Sequence<LeafIndex, urd::flat>, urd::flat> matrix_,
+         urd::Sequence<urd::flat_variant<LeafIndex, int>, urd::flat> variants_,
+         urd::Sequence<Pair, urd::flat> pairs_,
+         urd::Sequence<urd::flat_variant<LeafIndex, urd::index<Tree>>, urd::flat> operands_,
          urd::flat_optional<LeafIndex> present_,
          urd::flat_optional<LeafIndex> absent_,
          urd::flat_pair<LeafIndex, urd::index<Tree>> link_,
@@ -104,27 +104,23 @@ struct urd::data<Tree>
 template<typename V>
 struct urd::view_mixin<Tree, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
+    [[nodiscard]] decltype(auto) single() const noexcept { return member<&record_of<V>::single>(*this); }
 
-public:
-    [[nodiscard]] decltype(auto) single() const noexcept { return self().template member<&urd::record_of<V>::single>(); }
+    [[nodiscard]] decltype(auto) matrix() const noexcept { return member<&record_of<V>::matrix>(*this); }
 
-    [[nodiscard]] decltype(auto) matrix() const noexcept { return self().template member<&urd::record_of<V>::matrix>(); }
+    [[nodiscard]] decltype(auto) variants() const noexcept { return member<&record_of<V>::variants>(*this); }
 
-    [[nodiscard]] decltype(auto) variants() const noexcept { return self().template member<&urd::record_of<V>::variants>(); }
+    [[nodiscard]] decltype(auto) pairs() const noexcept { return member<&record_of<V>::pairs>(*this); }
 
-    [[nodiscard]] decltype(auto) pairs() const noexcept { return self().template member<&urd::record_of<V>::pairs>(); }
+    [[nodiscard]] decltype(auto) operands() const noexcept { return member<&record_of<V>::operands>(*this); }
 
-    [[nodiscard]] decltype(auto) operands() const noexcept { return self().template member<&urd::record_of<V>::operands>(); }
+    [[nodiscard]] decltype(auto) present() const noexcept { return member<&record_of<V>::present>(*this); }
 
-    [[nodiscard]] decltype(auto) present() const noexcept { return self().template member<&urd::record_of<V>::present>(); }
+    [[nodiscard]] decltype(auto) absent() const noexcept { return member<&record_of<V>::absent>(*this); }
 
-    [[nodiscard]] decltype(auto) absent() const noexcept { return self().template member<&urd::record_of<V>::absent>(); }
+    [[nodiscard]] decltype(auto) link() const noexcept { return member<&record_of<V>::link>(*this); }
 
-    [[nodiscard]] decltype(auto) link() const noexcept { return self().template member<&urd::record_of<V>::link>(); }
-
-    [[nodiscard]] decltype(auto) unrelated() const noexcept { return self().template member<&urd::record_of<V>::unrelated>(); }
+    [[nodiscard]] decltype(auto) unrelated() const noexcept { return member<&record_of<V>::unrelated>(*this); }
 };
 
 namespace
@@ -302,7 +298,7 @@ struct Opened
 
 static_assert(urd::Assigns<int, int>);
 static_assert(!urd::Assigns<int, Opened>);
-static_assert(urd::Assigns<urd::Store<urd::sequence<int>>, urd::Store<urd::sequence<int>, urd::flat>>);
-static_assert(!urd::Assigns<urd::Store<urd::sequence<int>>, urd::Store<urd::sequence<Opened>, urd::flat>>);
+static_assert(urd::Assigns<urd::Sequence<int>, urd::Sequence<int, urd::flat>>);
+static_assert(!urd::Assigns<urd::Sequence<int>, urd::Sequence<Opened, urd::flat>>);
 static_assert(!urd::Assigns<std::pair<int, int>, urd::flat_pair<int, Opened>>);
 static_assert(!urd::Assigns<std::variant<int, int>, urd::flat_variant<int, Opened>>);

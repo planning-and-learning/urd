@@ -17,6 +17,7 @@
 #include "urd/kinds_detail.hpp"
 #include "urd/property_set.hpp"
 #include "urd/registry/facts.hpp"
+#include "urd/store_decl.hpp"
 #include "urd/tags.hpp"
 #include "urd/traits.hpp"
 
@@ -278,7 +279,7 @@ struct queue : detail::data_of<queue_kind, V>
 /// Values of type V interned by handle, each distinct one once. H is the handle insert hands out: an urd::index, of V
 /// by default, of any type where the pool names it (a pool of urd::data<T> handing out index<T>). Pools that number
 /// their values serve it; a tree pool, whose handle is its own (a root and a size), serves only the default.
-template<typename V, typename H = index<V>>
+template<typename V, typename H>
 struct pool : detail::data_of<pool_kind, V>
 {
     static_assert(Key<H> && H::single, "urd::pool<V, H>: H, the handle a pool hands out, is an urd::index");
@@ -303,7 +304,7 @@ struct partition : detail::data_of<partition_kind, K>
 /// Vertices of type V (an index: urd::index_of maps it to 0..n-1), each with data of type D, and edges between them,
 /// each with data of type E; std::monostate, a type with one value, where they carry none (urd/graph_types.hpp). Its
 /// elements are its vertices; it is built from edges (urd::input_edge_of), with the vertices' data (graph_data).
-template<typename V, typename E = std::monostate, typename D = std::monostate>
+template<typename V, typename E, typename D>
 struct graph : detail::data_of<graph_kind, V, E>
 {
     /// Its types as written: trailing defaults left out (graph<V>, graph<V, E>).

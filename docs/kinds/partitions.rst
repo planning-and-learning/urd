@@ -6,11 +6,11 @@ Partitions
 .. code-block:: cpp
 
    template<typename I>
-   using Partition = Store<partition<I>>;      // DisjointSets (union-find)
+   using Partition = Partition<I>;      // DisjointSets (union-find)
 
 .. cpp:class:: Partition
 
-   A partition: ``Store<partition<I>>``. The name ``Partition`` stands for the resolved Store type on this page.
+   A partition: ``Partition<I>``. The name ``Partition`` stands for the resolved Store type on this page.
 
 .. cpp:namespace:: urd::Partition
 

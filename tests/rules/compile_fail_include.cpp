@@ -58,7 +58,7 @@ struct Note
 #if URD_CASE == 12
 // The header included after a Store was instantiated: the check fired already, and the error names the header all
 // the same (the marker is read once per file, so a container's header goes before the first Store that needs it).
-inline auto early = urd::Store<urd::set<int>>();
+inline auto early = urd::Set<int>();
 #include <urd/repr/values/unordered_flat_set.hpp>
 #endif
 
@@ -68,57 +68,57 @@ inline auto early = urd::Store<urd::set<int>>();
 int main()
 {
 #if URD_HOLDS(1)  // the arena interner, without urd/repr/records/arena.hpp
-    auto notes = urd::Store<urd::pool<Note>, urd::flat>(urd::layer { 0 });
+    auto notes = urd::Pool<Note, urd::flat>(urd::layer { 0 });
     (void) notes.size();
 #endif
 #if URD_HOLDS(2)  // the bitset, without urd/repr/values/dense_set.hpp
-    auto bits = urd::Store<urd::set<int>, urd::dense>();
+    auto bits = urd::Set<int, urd::dense>();
     (void) bits.size();
 #endif
 #if URD_HOLDS(3)  // gtl's flat hash set, declared through gtl's forward header, without its definition
-    auto keys = urd::Store<urd::set<int>>();
+    auto keys = urd::Set<int>();
     (void) keys.size();
 #endif
 #if URD_HOLDS(4)  // Boost's flat set likewise
-    auto sorted = urd::Store<urd::set<int>, urd::sorted, urd::contiguous>();
+    auto sorted = urd::Set<int, urd::sorted, urd::contiguous>();
     (void) sorted.size();
 #endif
 #if URD_HOLDS(5)  // gtl's sharded table
-    auto shared = urd::Store<urd::set<int>, urd::concurrent>();
+    auto shared = urd::Set<int, urd::concurrent>();
     (void) shared.size();
 #endif
 #if URD_HOLDS(6)  // the queue
-    auto fifo = urd::Store<urd::queue<int>, urd::fifo>();
+    auto fifo = urd::Queue<int, urd::fifo>();
     (void) fifo.size();
 #endif
 #if URD_HOLDS(7)  // the row interner (its rows are vectors, always declared)
-    using Row = urd::Store<urd::sequence<int>, urd::frozen>;
-    auto rows = urd::Store<urd::pool<Row>>();
+    using Row = urd::Sequence<int, urd::frozen>;
+    auto rows = urd::Pool<Row>();
     (void) rows;
 #endif
 #if URD_HOLDS(8)  // a layered map missing its part's header and its own: one error names both, the part first
-    auto layered = urd::Store<urd::map<int, int>, urd::dense, urd::layered>();
+    auto layered = urd::Map<int, int, urd::dense, urd::layered>();
     (void) layered.size();
 #endif
 #if URD_HOLDS(9)  // a layered map whose part is included: only the wrapper's header is named
-    auto layered_only = urd::Store<urd::map<int, int>, urd::dense, urd::layered>();
+    auto layered_only = urd::Map<int, int, urd::dense, urd::layered>();
     (void) layered_only.size();
 #endif
 #if URD_HOLDS(10)  // a scoped map: the wrapper's header
-    auto scoped = urd::Store<urd::map<int, int>, urd::scoped>();
+    auto scoped = urd::Map<int, int, urd::scoped>();
     (void) scoped.size();
 #endif
 #if URD_HOLDS(11)  // a dense map of hash sets: the inner Store's header is needed where the outer is held
-    using Inner = urd::Store<urd::set<int>>;
-    auto nested = urd::Store<urd::map<int, Inner>, urd::dense>();
+    using Inner = urd::Set<int>;
+    auto nested = urd::Map<int, Inner, urd::dense>();
     (void) nested.size();
 #endif
 #if URD_CASE == 12
     (void) early.size();
 #endif
 #if URD_HOLDS(13)  // two Stores, one container's header included: only the other's is named
-    auto included_bits = urd::Store<urd::set<int>, urd::dense>();
-    auto missing_keys = urd::Store<urd::set<int>>();
+    auto included_bits = urd::Set<int, urd::dense>();
+    auto missing_keys = urd::Set<int>();
     (void) included_bits.size();
     (void) missing_keys.size();
 #endif

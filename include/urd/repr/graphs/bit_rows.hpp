@@ -37,8 +37,8 @@ template<typename V, bool Partitioned, bool Undirected, bool InRows>
 class BitRows : public graphs::PartRows<BitRows<V, Partitioned, Undirected, InRows>, V, Partitioned, Undirected, InRows>
 {
     using base = graphs::PartRows<BitRows<V, Partitioned, Undirected, InRows>, V, Partitioned, Undirected, InRows>;
-    using Row = Store<set<std::size_t>, dense, frozen>;
-    using Pool = Store<pool<Row>>;
+    using Row = Set<std::size_t, dense, frozen>;
+    using Pool = urd::Pool<Row>;
 
 public:
     BitRows() = default;

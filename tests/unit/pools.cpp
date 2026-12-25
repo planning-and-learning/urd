@@ -54,10 +54,10 @@
 #include <utility>
 #include <vector>
 
+using urd::Pool;
 using urd::pool;
-using urd::sequence;
-using urd::set;
-using urd::slots;
+using urd::Sequence;
+using urd::Set;
 using urd::Store;
 
 namespace
@@ -69,22 +69,22 @@ class Pools : public testing::Test
 };
 
 using Containers = testing::Types<urd::repr::RowInterner<std::vector<int>>,
-                                  Store<pool<Store<sequence<int>, urd::frozen>>>,
-                                  Store<pool<Store<set<int>, urd::dense, urd::frozen>>>,
-                                  Store<pool<Store<set<int>, urd::sorted>>, urd::monotone>,
+                                  Pool<Sequence<int, urd::frozen>>,
+                                  Pool<Set<int, urd::dense, urd::frozen>>,
+                                  Pool<Set<int, urd::sorted>, urd::monotone>,
                                   urd::repr::TreeVectorSet<std::vector<int>>,
                                   urd::repr::TreeVectorSet<std::vector<double>, 2>,
-                                  Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing>,
-                                  Store<pool<Store<sequence<double>, urd::frozen>>, urd::structural_sharing>,
+                                  Pool<Sequence<int, urd::frozen>, urd::structural_sharing>,
+                                  Pool<Sequence<double, urd::frozen>, urd::structural_sharing>,
                                   urd::repr::TreeBitsetSet<urd::repr::DenseSet<int>>,
                                   urd::repr::TreeBitsetSet<urd::repr::DenseSet<int>, 2>,
-                                  Store<pool<Store<set<int>, urd::dense, urd::frozen>>, urd::structural_sharing>,
-                                  Store<pool<Store<sequence<int>, urd::frozen>>, urd::concurrent>,
-                                  Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing, urd::concurrent>,
-                                  Store<pool<Store<set<int>, urd::dense, urd::frozen>>, urd::structural_sharing, urd::concurrent>,
+                                  Pool<Set<int, urd::dense, urd::frozen>, urd::structural_sharing>,
+                                  Pool<Sequence<int, urd::frozen>, urd::concurrent>,
+                                  Pool<Sequence<int, urd::frozen>, urd::structural_sharing, urd::concurrent>,
+                                  Pool<Set<int, urd::dense, urd::frozen>, urd::structural_sharing, urd::concurrent>,
                                   urd::repr::LayeredPool<urd::repr::RowInterner<std::vector<int>>>,
-                                  Store<pool<Store<sequence<int>, urd::frozen>>, urd::monotone, urd::layered>,
-                                  Store<pool<Store<set<int>, urd::dense, urd::frozen>>, urd::layered, urd::concurrent>>;
+                                  Pool<Sequence<int, urd::frozen>, urd::monotone, urd::layered>,
+                                  Pool<Set<int, urd::dense, urd::frozen>, urd::layered, urd::concurrent>>;
 TYPED_TEST_SUITE(Pools, Containers, urd::test::Names);
 
 /// A trivially copyable record: its own block of bytes, interned in memory.
@@ -142,51 +142,50 @@ using RecordPools = testing::Types<urd::repr::RecordInterner<Point>,
                                    urd::repr::ValueInterner<Point>,
                                    urd::repr::ValueInterner<Named, false, true>,
                                    urd::repr::ValueInterner<Named, true>,
-                                   Store<pool<Point>>,
-                                   Store<pool<Named>, urd::concurrent>,
+                                   Pool<Point>,
+                                   Pool<Named, urd::concurrent>,
                                    urd::repr::ArenaInterner<Named>,
                                    urd::repr::ArenaInterner<Named, true>,
                                    urd::repr::ArenaInterner<Point>,
-                                   Store<pool<Point>, urd::flat>,
-                                   Store<pool<Point>, urd::flat, urd::monotone>,
-                                   Store<pool<Point>, urd::flat, urd::concurrent>,
-                                   Store<pool<Plain>, urd::flat, urd::stable_refs>,
-                                   Store<pool<Named>, urd::flat>,
-                                   Store<pool<Named>, urd::flat, urd::monotone, urd::concurrent>,
+                                   Pool<Point, urd::flat>,
+                                   Pool<Point, urd::flat, urd::monotone>,
+                                   Pool<Point, urd::flat, urd::concurrent>,
+                                   Pool<Plain, urd::flat, urd::stable_refs>,
+                                   Pool<Named, urd::flat>,
+                                   Pool<Named, urd::flat, urd::monotone, urd::concurrent>,
                                    urd::repr::LayeredPool<urd::repr::RecordInterner<Point, false, true>>,
                                    urd::repr::LayeredPool<urd::repr::ArenaInterner<Named, true>>,
-                                   Store<pool<Plain>, urd::flat, urd::stable_refs, urd::layered>,
-                                   Store<pool<Point>, urd::flat, urd::monotone, urd::layered>,
-                                   Store<pool<Named>, urd::flat, urd::layered, urd::concurrent>>;
+                                   Pool<Plain, urd::flat, urd::stable_refs, urd::layered>,
+                                   Pool<Point, urd::flat, urd::monotone, urd::layered>,
+                                   Pool<Named, urd::flat, urd::layered, urd::concurrent>>;
 TYPED_TEST_SUITE(Records, RecordPools, urd::test::Names);
 
 }  // namespace
 
 // Values interned whole, where the request does not ask for flat: the value interner, whatever the value.
-static_assert(std::same_as<Store<pool<Point>>::representation, urd::repr::Numbered<urd::repr::ValueInterner<Point>>>);
-static_assert(std::same_as<Store<pool<Named>, urd::stable_refs>::representation, urd::repr::Numbered<urd::repr::ValueInterner<Named, false, true>>>);
-static_assert(std::same_as<Store<pool<std::string>>::representation, urd::repr::Numbered<urd::repr::ValueInterner<std::string>>>);
+static_assert(std::same_as<Pool<Point>::representation, urd::repr::Numbered<urd::repr::ValueInterner<Point>>>);
+static_assert(std::same_as<Pool<Named, urd::stable_refs>::representation, urd::repr::Numbered<urd::repr::ValueInterner<Named, false, true>>>);
+static_assert(std::same_as<Pool<std::string>::representation, urd::repr::Numbered<urd::repr::ValueInterner<std::string>>>);
 // Records stored flat: trivially copyable ones in memory, the others serialized into an arena; thread-safe on request.
-static_assert(std::same_as<Store<pool<Point>, urd::flat>::representation, urd::repr::Numbered<urd::repr::RecordInterner<Point>>>);
-static_assert(std::same_as<Store<pool<Point>, urd::flat, urd::concurrent>::representation, urd::repr::Numbered<urd::repr::RecordInterner<Point, true>>>);
+static_assert(std::same_as<Pool<Point, urd::flat>::representation, urd::repr::Numbered<urd::repr::RecordInterner<Point>>>);
+static_assert(std::same_as<Pool<Point, urd::flat, urd::concurrent>::representation, urd::repr::Numbered<urd::repr::RecordInterner<Point, true>>>);
 // Records that never move, without the lock: the interner over segments; a record cista can serialize takes the
 // arena, which never moves a block either.
-static_assert(
-    std::same_as<Store<pool<Plain>, urd::flat, urd::stable_refs>::representation, urd::repr::Numbered<urd::repr::RecordInterner<Plain, false, true>>>);
-static_assert(std::same_as<Store<pool<Point>, urd::flat, urd::stable_refs>::representation, urd::repr::Numbered<urd::repr::ArenaInterner<Point>>>);
-static_assert(std::same_as<Store<pool<Plain>, urd::flat, urd::stable_refs, urd::layered>::representation,
+static_assert(std::same_as<Pool<Plain, urd::flat, urd::stable_refs>::representation, urd::repr::Numbered<urd::repr::RecordInterner<Plain, false, true>>>);
+static_assert(std::same_as<Pool<Point, urd::flat, urd::stable_refs>::representation, urd::repr::Numbered<urd::repr::ArenaInterner<Point>>>);
+static_assert(std::same_as<Pool<Plain, urd::flat, urd::stable_refs, urd::layered>::representation,
                            urd::repr::Numbered<urd::repr::LayeredPool<urd::repr::RecordInterner<Plain, false, true>>>>);
-static_assert(std::same_as<Store<pool<Named>, urd::flat>::representation, urd::repr::Numbered<urd::repr::ArenaInterner<Named>>>);
-static_assert(std::same_as<Store<pool<Named>, urd::flat, urd::concurrent>::representation, urd::repr::Numbered<urd::repr::ArenaInterner<Named, true>>>);
+static_assert(std::same_as<Pool<Named, urd::flat>::representation, urd::repr::Numbered<urd::repr::ArenaInterner<Named>>>);
+static_assert(std::same_as<Pool<Named, urd::flat, urd::concurrent>::representation, urd::repr::Numbered<urd::repr::ArenaInterner<Named, true>>>);
 // Layered pools: the interners that never move a record, over a parent, indices continuing after the parent's.
-static_assert(std::same_as<Store<pool<Point>, urd::flat, urd::monotone, urd::layered>::representation,
+static_assert(std::same_as<Pool<Point, urd::flat, urd::monotone, urd::layered>::representation,
                            urd::repr::Numbered<urd::repr::LayeredPool<urd::repr::ArenaInterner<Point>>>>);
-static_assert(std::same_as<Store<pool<Named>, urd::flat, urd::layered, urd::concurrent>::representation,
+static_assert(std::same_as<Pool<Named, urd::flat, urd::layered, urd::concurrent>::representation,
                            urd::repr::Numbered<urd::repr::LayeredPool<urd::repr::ArenaInterner<Named, true>>>>);
-static_assert(std::same_as<Store<pool<Store<sequence<int>, urd::frozen>>, urd::layered>::representation,
-                           urd::repr::LayeredPool<urd::repr::RowInterner<Store<sequence<int>, urd::frozen>>>>);
+static_assert(
+    std::same_as<Pool<Sequence<int, urd::frozen>, urd::layered>::representation, urd::repr::LayeredPool<urd::repr::RowInterner<Sequence<int, urd::frozen>>>>);
 // A flat pool is counted and read by index, as its records are whole; its handle is the index.
-static_assert(std::same_as<Store<pool<Named>, urd::flat>::handle_type, urd::index<Named>>);
+static_assert(std::same_as<Pool<Named, urd::flat>::handle_type, urd::index<Named>>);
 
 TYPED_TEST(Records, KeepsEachDistinctRecordOnceThroughRandomOperations)
 {
@@ -199,32 +198,30 @@ TYPED_TEST(Records, KeepsEachDistinctRecordOnceThroughRandomOperations)
 }
 
 // Without structural_sharing, each row is stored once, in full.
-static_assert(std::same_as<Store<pool<Store<sequence<int>, urd::frozen>>>::representation, urd::repr::RowInterner<Store<sequence<int>, urd::frozen>>>);
+static_assert(std::same_as<Pool<Sequence<int, urd::frozen>>::representation, urd::repr::RowInterner<Sequence<int, urd::frozen>>>);
 // With it, sequence rows are trees whose equal subtrees are stored once.
-static_assert(std::same_as<Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing>::representation,
-                           urd::repr::TreeVectorSet<Store<sequence<int>, urd::frozen>>>);
+static_assert(std::same_as<Pool<Sequence<int, urd::frozen>, urd::structural_sharing>::representation, urd::repr::TreeVectorSet<Sequence<int, urd::frozen>>>);
 // Rows that are sets of indices are bitset trees, with zero subtrees left out.
-static_assert(std::same_as<Store<pool<Store<set<int>, urd::dense, urd::frozen>>, urd::structural_sharing>::representation,
-                           urd::repr::TreeBitsetSet<Store<set<int>, urd::dense, urd::frozen>>>);
+static_assert(std::same_as<Pool<Set<int, urd::dense, urd::frozen>, urd::structural_sharing>::representation,
+                           urd::repr::TreeBitsetSet<Set<int, urd::dense, urd::frozen>>>);
 // Thread-safe where asked: the same pools over concurrent tables.
-static_assert(std::same_as<Store<pool<Store<sequence<int>, urd::frozen>>, urd::concurrent>::representation,
-                           urd::repr::RowInterner<Store<sequence<int>, urd::frozen>, true>>);
-static_assert(std::same_as<Store<pool<Store<set<int>, urd::dense, urd::frozen>>, urd::structural_sharing, urd::concurrent>::representation,
-                           urd::repr::TreeBitsetSet<Store<set<int>, urd::dense, urd::frozen>, 4, true>>);
+static_assert(std::same_as<Pool<Sequence<int, urd::frozen>, urd::concurrent>::representation, urd::repr::RowInterner<Sequence<int, urd::frozen>, true>>);
+static_assert(std::same_as<Pool<Set<int, urd::dense, urd::frozen>, urd::structural_sharing, urd::concurrent>::representation,
+                           urd::repr::TreeBitsetSet<Set<int, urd::dense, urd::frozen>, 4, true>>);
 // A pool is not iterated: it is reached by handle. It is counted (size: the units it stores): its rows, its handles
 // 0..size()-1; or, where it shares nodes between rows (structural_sharing), its nodes (no list of rows is kept).
 template<typename P>
 concept iterable = requires(P pool) { pool.begin(); };
 template<typename P>
 concept sized = requires(P pool) { pool.size(); };
-static_assert(!iterable<Store<pool<Store<sequence<int>, urd::frozen>>>> && sized<Store<pool<Store<sequence<int>, urd::frozen>>>>
-              && sized<Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing>>);
+static_assert(!iterable<Pool<Sequence<int, urd::frozen>>> && sized<Pool<Sequence<int, urd::frozen>>>
+              && sized<Pool<Sequence<int, urd::frozen>, urd::structural_sharing>>);
 
 // Erase moves the last row into the erased one's handle and says which handle it had, so whatever keeps handles
 // (postings over the rows, yggdrasil's swap-erase) follows it.
 TEST(Pools, EraseMovesTheLastRowIn)
 {
-    auto rows = Store<pool<Store<sequence<int>, urd::frozen>>>();
+    auto rows = Pool<Sequence<int, urd::frozen>>();
     const auto a = rows.insert({ 1 }).first;
     const auto b = rows.insert({ 2 }).first;
     const auto c = rows.insert({ 3 }).first;
@@ -240,15 +237,14 @@ TEST(Pools, EraseMovesTheLastRowIn)
 
 template<typename P>
 concept erasable = requires(P pool, typename P::handle_type handle) { pool.erase(handle); };
-static_assert(erasable<Store<pool<Store<sequence<int>, urd::frozen>>>> && !erasable<Store<pool<Store<sequence<int>, urd::frozen>>, urd::monotone>>
-              && !erasable<Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing>>
-              && !erasable<Store<pool<Store<sequence<int>, urd::frozen>>, urd::concurrent>>
-              && !erasable<Store<pool<Store<sequence<int>, urd::frozen>>, urd::layered>>);
+static_assert(erasable<Pool<Sequence<int, urd::frozen>>> && !erasable<Pool<Sequence<int, urd::frozen>, urd::monotone>>
+              && !erasable<Pool<Sequence<int, urd::frozen>, urd::structural_sharing>> && !erasable<Pool<Sequence<int, urd::frozen>, urd::concurrent>>
+              && !erasable<Pool<Sequence<int, urd::frozen>, urd::layered>>);
 
 // A pool that shares nodes finds what it can build from them: the rows inserted, and their parts.
 TEST(Pools, FindWithSharing)
 {
-    auto rows = Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing>();
+    auto rows = Pool<Sequence<int, urd::frozen>, urd::structural_sharing>();
     const auto [whole, stored] = rows.insert({ 1, 2, 3, 4, 5, 6, 7, 8 });
     EXPECT_TRUE(stored);
     const auto memory = urd::memory_usage(rows);
@@ -280,16 +276,16 @@ void expect_find_by_writes()
 
 TEST(Pools, FindByWrites)
 {
-    expect_find_by_writes<Store<pool<Store<sequence<int>, urd::frozen>>>>();
-    expect_find_by_writes<Store<pool<Store<sequence<int>, urd::frozen>>, urd::concurrent>>();
-    expect_find_by_writes<Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing>>();
-    expect_find_by_writes<Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing, urd::concurrent>>();
+    expect_find_by_writes<Pool<Sequence<int, urd::frozen>>>();
+    expect_find_by_writes<Pool<Sequence<int, urd::frozen>, urd::concurrent>>();
+    expect_find_by_writes<Pool<Sequence<int, urd::frozen>, urd::structural_sharing>>();
+    expect_find_by_writes<Pool<Sequence<int, urd::frozen>, urd::structural_sharing, urd::concurrent>>();
 }
 
 TEST(Pools, FindByFlips)
 {
     using Flip = urd::block_flip;
-    auto rows = Store<pool<Store<set<std::uint32_t>, urd::dense, urd::sorted>>, urd::structural_sharing, urd::concurrent>();
+    auto rows = Pool<Set<std::uint32_t, urd::dense, urd::sorted>, urd::structural_sharing, urd::concurrent>();
     const auto base = rows.insert_blocks(std::vector<std::uint32_t> { 1, 2, 3 }).first;
     const auto flips = std::array<Flip, 1> { Flip { 1, 6 } };
     const auto memory = urd::memory_usage(rows);
@@ -312,7 +308,7 @@ TYPED_TEST(Pools, GivesEqualRowsEqualHandlesThroughRandomOperations)
 // A set row is equal whatever order its elements came in.
 TEST(Pools, SetRowsAreEqualInAnyOrder)
 {
-    auto facts = Store<pool<Store<set<int>, urd::dense, urd::frozen>>>();
+    auto facts = Pool<Set<int, urd::dense, urd::frozen>>();
     const auto first = facts.insert({ 3, 1, 4 }).first;
     const auto second = facts.insert(std::vector<int> { 4, 3, 1, 1 }).first;
     EXPECT_EQ(first, second);
@@ -357,15 +353,15 @@ class Slots : public testing::Test
 {
 };
 
-using SlotContainers = testing::Types<urd::repr::SlotVector<int>, urd::repr::SlotVector<int, true>, Store<slots<int>>, Store<slots<int>, urd::concurrent>>;
+using SlotContainers = testing::Types<urd::repr::SlotVector<int>, urd::repr::SlotVector<int, true>, urd::Slots<int>, urd::Slots<int, urd::concurrent>>;
 TYPED_TEST_SUITE(Slots, SlotContainers, urd::test::Names);
 
 }  // namespace
 
 // Without unique, a pool hands out a new slot per insert: a SlotVector, thread-safe where asked.
-static_assert(std::same_as<Store<slots<int>>::representation, urd::repr::SlotVector<int>>);
-static_assert(std::same_as<Store<slots<int>, urd::concurrent>::representation, urd::repr::SlotVector<int, true>>);
-static_assert(urd::has<Store<slots<int>, urd::stable_refs>, urd::stable_refs>);
+static_assert(std::same_as<urd::Slots<int>::representation, urd::repr::SlotVector<int>>);
+static_assert(std::same_as<urd::Slots<int, urd::concurrent>::representation, urd::repr::SlotVector<int, true>>);
+static_assert(urd::has<urd::Slots<int, urd::stable_refs>, urd::stable_refs>);
 
 TYPED_TEST(Slots, KeepsElementsInPlaceAndReusesFreedSlots)
 {
@@ -379,7 +375,7 @@ TYPED_TEST(Slots, KeepsElementsInPlaceAndReusesFreedSlots)
 // A scratch buffer per task: returned and handed out again, it keeps its storage, so reuse allocates nothing.
 TEST(Slots, AReturnedElementIsHandedOutAgainAsItIs)
 {
-    auto buffers = Store<slots<std::vector<int>>>();
+    auto buffers = urd::Slots<std::vector<int>>();
     auto first = buffers.make_unique();
     first->assign(1000, 7);
     const auto* slot = first.get();
@@ -403,8 +399,8 @@ TEST(Pools, ViewsLendTheStoredRows)
         return elements;
     };
     {
-        using Set = Store<set<int>, urd::dense, urd::frozen>;
-        auto pool = Store<urd::pool<Set>>();
+        using Set = urd::Set<int, urd::dense, urd::frozen>;
+        auto pool = urd::Pool<Set>();
         static_assert(std::same_as<decltype(pool)::representation, urd::repr::RowInterner<Set>>);
         auto handles = std::vector<decltype(pool)::handle_type>();
         auto views = std::vector<decltype(pool.at(handles.front()))>();
@@ -443,7 +439,7 @@ struct Owner
 struct Item
 {
     urd::flat_string name;
-    urd::Store<urd::sequence<urd::index<Owner>>, urd::flat> owners;
+    urd::Sequence<urd::index<Owner>, urd::flat> owners;
     urd::flat_variant<urd::index<Owner>, int> alternative;
 
     using identifying_members = urd::Members<&Item::name, &Item::owners, &Item::alternative>;
@@ -451,8 +447,8 @@ struct Item
     static constexpr auto cista_members() noexcept { return urd::Members<&Item::name, &Item::owners, &Item::alternative> {}; }
 };
 
-using Owners = Store<pool<Owner>, urd::flat, urd::monotone>;
-using Items = Store<pool<Item>, urd::flat, urd::monotone>;
+using Owners = Pool<Owner, urd::flat, urd::monotone>;
+using Items = Pool<Item, urd::flat, urd::monotone>;
 
 struct Shop
 {
@@ -578,7 +574,7 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] decltype(auto) weight() const { return self().template member<&urd::record_of<V>::weight>(); }
+    [[nodiscard]] decltype(auto) weight() const { return member<&record_of<V>::weight>(*this); }
 };
 
 /// A group's items: a numbered pool of records (urd::layer, no default constructor), layered (an innermost container:
@@ -587,7 +583,7 @@ using NestItems = Store<pool<urd::data<NestItem>, urd::index<NestItem>>, urd::fl
 /// Items in nested containers: a group's index selects its items, an item's index numbers the item there. A layer's
 /// own items of a group are a pool built in place over the parent layer's pool of the group (urd::repr::Layered), so
 /// that their numbering continues the parent's.
-using NestGroups = Store<urd::map<urd::index<KeyRelation>, NestItems>, urd::dense, urd::layered>;
+using NestGroups = urd::Map<urd::index<KeyRelation>, NestItems, urd::dense, urd::layered>;
 static_assert(!std::default_initializable<NestItems>);
 // A lookup hands out its record by value: a record_ref (the default stored_ref), trivially copyable.
 static_assert(std::same_as<decltype(urd::record_at(std::declval<const NestItems&>(), urd::index<NestItem>())), urd::stored_ref<NestItem>>);
@@ -743,11 +739,11 @@ struct urd::data<Blob>
 {
     /// Its key, written by its store at insertion.
     urd::key<Blob> index;
-    urd::Store<urd::sequence<int>, urd::flat> values;
+    urd::Sequence<int, urd::flat> values;
 
     data() = default;
 
-    explicit data(urd::Store<urd::sequence<int>, urd::flat> values_) : index(), values(std::move(values_)) {}
+    explicit data(urd::Sequence<int, urd::flat> values_) : index(), values(std::move(values_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -767,7 +763,7 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] decltype(auto) values() const { return self().template member<&urd::record_of<V>::values>(); }
+    [[nodiscard]] decltype(auto) values() const { return member<&record_of<V>::values>(*this); }
 };
 
 namespace
@@ -813,8 +809,8 @@ static_assert(urd::InsertsRecordsOf<BlobStore, Blob> && urd::FindsRecordsOf<Blob
 TEST(Key, AKeyMayHoldTheHandleItsStoreNamesARecordBy)
 {
     auto store = BlobStore();
-    auto first = urd::data<Blob> { urd::Store<urd::sequence<int>, urd::flat> { 1, 2, 3 } };
-    auto second = urd::data<Blob> { urd::Store<urd::sequence<int>, urd::flat> { 4, 5 } };
+    auto first = urd::data<Blob> { urd::Sequence<int, urd::flat> { 1, 2, 3 } };
+    auto second = urd::data<Blob> { urd::Sequence<int, urd::flat> { 4, 5 } };
     const auto [a, a_new] = urd::insert_at(store, urd::key<>(), first);
     const auto [b, b_new] = urd::insert_at(store, urd::key<>(), second);
     EXPECT_TRUE(a_new && b_new);
@@ -822,10 +818,10 @@ TEST(Key, AKeyMayHoldTheHandleItsStoreNamesARecordBy)
     EXPECT_EQ(b.value.offset, 3U);
     EXPECT_EQ(b.value.size, 2U);
 
-    auto again = urd::data<Blob> { urd::Store<urd::sequence<int>, urd::flat> { 1, 2, 3 } };
+    auto again = urd::data<Blob> { urd::Sequence<int, urd::flat> { 1, 2, 3 } };
     EXPECT_EQ(urd::insert_at(store, urd::key<>(), again), std::make_pair(a, false));  // stored once
     EXPECT_EQ(urd::find_at(store, urd::key<>(), again), a);
-    EXPECT_TRUE(urd::find_at(store, urd::key<>(), urd::data<Blob> { urd::Store<urd::sequence<int>, urd::flat> { 9 } }).is_none());
+    EXPECT_TRUE(urd::find_at(store, urd::key<>(), urd::data<Blob> { urd::Sequence<int, urd::flat> { 9 } }).is_none());
 
     EXPECT_TRUE(std::ranges::equal(urd::record_at(store, b).values, std::vector<int> { 4, 5 }));
     EXPECT_TRUE(std::ranges::equal(urd::stored_field<&urd::data<Blob>::values, BlobRef>::read(urd::record_at(store, b)), std::vector<int> { 4, 5 }));
@@ -845,8 +841,8 @@ struct KeyBlock
 };
 }  // namespace
 
-using NestBlocks = Store<urd::map<urd::index<KeyBlock>, NestItems>, urd::dense, urd::layered>;
-using NestShelves = Store<urd::map<urd::index<KeyRelation>, NestBlocks>, urd::dense, urd::layered>;
+using NestBlocks = urd::Map<urd::index<KeyBlock>, NestItems, urd::dense, urd::layered>;
+using NestShelves = urd::Map<urd::index<KeyRelation>, NestBlocks, urd::dense, urd::layered>;
 static_assert(urd::SelectsForInsertBy<NestShelves, KeyRelation> && urd::InsertsRecordsOf<NestItems, NestItem>);
 
 TEST(Key, ARecordIsInsertedUnderTheKnownPartsOfItsKey)
@@ -886,7 +882,7 @@ TEST(Key, ARecordIsInsertedUnderTheKnownPartsOfItsKey)
 
 TEST(Key, StoredFlatPartByPart)
 {
-    auto records = Store<pool<Keyed>, urd::flat>(urd::layer { 0 });
+    auto records = Pool<Keyed, urd::flat>(urd::layer { 0 });
     auto record = Keyed { urd::flat_string(std::string_view("at")), RowKey(urd::index<KeyRelation>(3), urd::index<KeyRow>(4)) };
     const auto [at, inserted] = records.insert(record);
     EXPECT_TRUE(inserted);
@@ -896,9 +892,9 @@ TEST(Key, StoredFlatPartByPart)
 
 TEST(Layered, RowPoolsContinueTheirParent)
 {
-    using Row = Store<sequence<int>, urd::frozen>;
+    using Row = Sequence<int, urd::frozen>;
     using RowIndex = urd::index<Row>;
-    using Rows = Store<pool<Row>, urd::monotone, urd::layered>;
+    using Rows = Pool<Row, urd::monotone, urd::layered>;
     auto parent = Rows();
     const auto first = parent.insert({ 1, 2, 3 }).first;
     const auto second = parent.insert({ 4 }).first;
@@ -927,8 +923,8 @@ TEST(Layered, RowPoolsContinueTheirParent)
 
 TEST(Layered, AnExclusiveInsertNumbersAndFindsRowsAsAShared)
 {
-    using Row = Store<sequence<unsigned>, urd::frozen>;
-    using Rows = Store<pool<Row>, urd::monotone, urd::layered, urd::concurrent>;
+    using Row = Sequence<unsigned, urd::frozen>;
+    using Rows = Pool<Row, urd::monotone, urd::layered, urd::concurrent>;
     const auto prehash = [](const std::vector<unsigned>& row) { return urd::prehashed<std::vector<unsigned>> { row, urd::hash_range(row) }; };
     const auto rows = std::vector<std::vector<unsigned>> { { 1, 2, 3 }, { 4 }, { 5, 6 }, { 7, 8, 9, 10 } };
     auto parent = Rows();
@@ -960,7 +956,7 @@ TEST(Layered, AnExclusiveInsertNumbersAndFindsRowsAsAShared)
 
 TEST(Layered, ViewsPointAtTheOwningLayer)
 {
-    using Points = Store<pool<Point>, urd::flat, urd::layered>;
+    using Points = Pool<Point, urd::flat, urd::layered>;
     using PointView = urd::index_view<Point, Points>;
     auto root = Points(urd::layer { 0 });
     const auto one = root.insert(Point(1)).first;
@@ -1019,7 +1015,7 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] auto id() const noexcept { return self().template member<&urd::record_of<V>::id>(); }
+    [[nodiscard]] auto id() const noexcept { return member<&record_of<V>::id>(*this); }
 };
 
 namespace
@@ -1031,7 +1027,7 @@ static_assert(std::same_as<Symbols::handle_type, SymbolIndex>);
 static_assert(std::same_as<Symbols::representation, urd::repr::Numbered<urd::repr::RecordInterner<urd::data<Symbol>, false, false, SymbolIndex>>>);
 static_assert(std::same_as<LayeredSymbols::handle_type, SymbolIndex>);
 // The default is unchanged: a pool of V hands out index<V>.
-static_assert(std::same_as<Store<pool<Point>, urd::flat>::handle_type, urd::index<Point>>);
+static_assert(std::same_as<Pool<Point, urd::flat>::handle_type, urd::index<Point>>);
 }  // namespace
 
 TEST(Pools, NameTheHandleTheyHandOut)
@@ -1059,9 +1055,9 @@ TEST(Pools, NameTheHandleTheyHandOut)
 
 namespace
 {
-using IndexedRows = Store<pool<Store<sequence<int>, urd::frozen>>, urd::multi_indexed>;
-using IndexedColumns = Store<pool<Store<sequence<std::uint32_t>, urd::frozen>>, urd::by_column_widths, urd::multi_indexed>;
-static_assert(std::same_as<IndexedRows::representation, urd::repr::MultiIndexPool<Store<pool<Store<sequence<int>, urd::frozen>>>::representation>>);
+using IndexedRows = Pool<Sequence<int, urd::frozen>, urd::multi_indexed>;
+using IndexedColumns = Pool<Sequence<std::uint32_t, urd::frozen>, urd::by_column_widths, urd::multi_indexed>;
+static_assert(std::same_as<IndexedRows::representation, urd::repr::MultiIndexPool<Pool<Sequence<int, urd::frozen>>::representation>>);
 static_assert(iterable<IndexedRows> && erasable<IndexedRows> && erasable<IndexedColumns>);
 
 /// The handles of the rows of `rows` whose `columns` hold `key`, by brute force, sorted.

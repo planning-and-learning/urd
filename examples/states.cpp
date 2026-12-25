@@ -30,28 +30,27 @@
 #include <span>
 #include <vector>
 
-using urd::pool;
-using urd::sequence;
-using urd::set;
-using urd::slots;
-using urd::Store;
+using urd::Pool;
+using urd::Sequence;
+using urd::Set;
+using urd::Slots;
 
 namespace
 {
 
-using Facts = Store<set<std::uint32_t>, urd::dense, urd::frozen>;
-using Values = Store<sequence<double>, urd::frozen>;
-using FactStates = Store<pool<Facts>, urd::structural_sharing>;
-using ValueStates = Store<pool<Values>, urd::structural_sharing>;
-using Scratch = Store<slots<std::vector<std::uint32_t>>>;
+using Facts = Set<std::uint32_t, urd::dense, urd::frozen>;
+using Values = Sequence<double, urd::frozen>;
+using FactStates = Pool<Facts, urd::structural_sharing>;
+using ValueStates = Pool<Values, urd::structural_sharing>;
+using Scratch = Slots<std::vector<std::uint32_t>>;
 
 void run()
 {
     std::cout << "States:\n";
-    example::show<FactStates>("Store<pool<Facts>, structural_sharing>    fact sets, shared");
-    example::show<ValueStates>("Store<pool<Values>, structural_sharing>   numeric values, shared");
-    example::show<Store<pool<Facts>>>("Store<pool<Facts>>                        each stored in full");
-    example::show<Scratch>("Store<slots<vector<…>>>                            slots, reused when freed");
+    example::show<FactStates>("Pool<Facts, structural_sharing>           fact sets, shared");
+    example::show<ValueStates>("Pool<Values, structural_sharing>          numeric values, shared");
+    example::show<Pool<Facts>>("Pool<Facts>                               each stored in full");
+    example::show<Scratch>("Slots<vector<…>>                                   slots, reused when freed");
 
     // A state and its successors: the parent with facts added and removed.
     auto states = FactStates();

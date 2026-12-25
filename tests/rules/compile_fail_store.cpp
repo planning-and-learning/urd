@@ -15,26 +15,27 @@
 #include <type_traits>
 #include <vector>
 
-using urd::map;
-using urd::multiset;
-using urd::partition;
+using urd::Map;
+using urd::Multiset;
+using urd::Partition;
+using urd::Pool;
 using urd::pool;
-using urd::queue;
-using urd::sequence;
-using urd::set;
-using urd::slots;
+using urd::Queue;
+using urd::Sequence;
+using urd::Set;
+using urd::Slots;
 using urd::Store;
 
 template<typename T>
-using SetOf = Store<set<T>>;
+using SetOf = Set<T>;
 
 int main()
 {
-    [[maybe_unused]] auto keys = Store<set<int>>();
-    [[maybe_unused]] auto small = Store<set<int>, urd::small> { 1, 2 };
-    [[maybe_unused]] auto frozen = Store<set<int>, urd::frozen> { 1, 2 };
-    [[maybe_unused]] auto growing = Store<sequence<int>, urd::monotone>();
-    [[maybe_unused]] auto sorted = Store<multiset<int>, urd::sorted> { 1, 2 };
+    [[maybe_unused]] auto keys = Set<int>();
+    [[maybe_unused]] auto small = Set<int, urd::small> { 1, 2 };
+    [[maybe_unused]] auto frozen = Set<int, urd::frozen> { 1, 2 };
+    [[maybe_unused]] auto growing = Sequence<int, urd::monotone>();
+    [[maybe_unused]] auto sorted = Multiset<int, urd::sorted> { 1, 2 };
 
 #if URD_CASE == 1  // a set has no positions
     (void) set[0];
@@ -43,47 +44,47 @@ int main()
 #elif URD_CASE == 3  // a monotone Store only grows
     growing.pop_back();
 #elif URD_CASE == 4  // monotone_priority promises how a priority queue is pushed to: it needs by_priority
-    using S = Store<queue<int>, urd::monotone_priority>;
+    using S = Queue<int, urd::monotone_priority>;
     (void) S();
 #elif URD_CASE == 5
-    using S = Store<set<int>, urd::dense, urd::sparse>;
+    using S = Set<int, urd::dense, urd::sparse>;
     (void) S();
 #elif URD_CASE == 6   // contiguous storage moves elements when it grows
-    using S = Store<set<int>, urd::contiguous, urd::stable_refs>;
+    using S = Set<int, urd::contiguous, urd::stable_refs>;
     (void) S();
 #elif URD_CASE == 7   // dense keys need a representation for them; strings have none
-    using S = Store<set<std::string>, urd::dense>;
+    using S = Set<std::string, urd::dense>;
     (void) S();
 #elif URD_CASE == 8   // the kind comes first, with its element types
     using S = Store<int, urd::sorted>;
     (void) S();
 #elif URD_CASE == 9   // only urd properties
-    using S = Store<set<int>, int>;
+    using S = Set<int, int>;
     (void) S();
 #elif URD_CASE == 10  // changing an element in place could break the order
     sorted[0] = 3;
 #elif URD_CASE == 11  // a nonempty Store cannot start empty
-    (void) Store<set<int>, urd::nonempty>();
+    (void) Set<int, urd::nonempty>();
 #elif URD_CASE == 12  // erasing a position of a sequence moves later elements: one with stable references has no erase
-    auto s = Store<sequence<int>, urd::stable_refs>();
+    auto s = Sequence<int, urd::stable_refs>();
     s.erase(s.begin());
 #elif URD_CASE == 13  // memory is either kept for reuse or returned
-    using S = Store<set<int>, urd::retains, urd::reclaims>;
+    using S = Set<int, urd::retains, urd::reclaims>;
     (void) S();
 #elif URD_CASE == 14  // a frozen row is a view: it never changes
-    auto rows = Store<sequence<Store<sequence<int>, urd::frozen>>> { { 1, 2 } };
+    auto rows = Sequence<Sequence<int, urd::frozen>> { { 1, 2 } };
     rows[0].push_back(3);
 #elif URD_CASE == 15  // a frozen map gains no keys
-    auto constants = Store<map<int, int>, urd::frozen> { { 1, 2 } };
+    auto constants = Map<int, int, urd::frozen> { { 1, 2 } };
     constants[3] = 4;
 #elif URD_CASE == 16  // a multimap has many values per key, so none to emplace against
-    auto many = Store<map<int, int>, urd::multi>();
+    auto many = Map<int, int, urd::multi>();
     many.try_emplace(1, 2);
 #elif URD_CASE == 17  // a key is never written through an iterator: it would break the order
-    auto sorted_map = Store<map<int, int>, urd::sorted> { { 1, 2 } };
+    auto sorted_map = Map<int, int, urd::sorted> { { 1, 2 } };
     sorted_map.begin()->first = 3;
 #elif URD_CASE == 18  // a frozen map's values never change
-    auto constants = Store<map<int, int>, urd::frozen> { { 1, 2 } };
+    auto constants = Map<int, int, urd::frozen> { { 1, 2 } };
     constants.insert_or_assign(1, 4);
 #elif URD_CASE == 19  // a key with no identity, order or hash: no container can keep it
     struct Opaque
@@ -91,42 +92,42 @@ int main()
         int value;
     };
 
-    (void) Store<set<Opaque>>();
+    (void) Set<Opaque>();
 #elif URD_CASE == 20  // an interner's element is its index's: changing it in place would break the lookup
-    auto symbols = Store<set<int>, urd::positional> { 1, 2 };
+    auto symbols = Set<int, urd::positional> { 1, 2 };
     symbols[0] = 3;
 #elif URD_CASE == 21  // a queue is iterated but compares by no ==: a heap's order is no content
-    auto open = Store<queue<int>, urd::by_priority>();
+    auto open = Queue<int, urd::by_priority>();
     (void) (open == open);
 #elif URD_CASE == 22  // a queue offers the next element by its order's name: top for a priority queue
-    auto open = Store<queue<int>, urd::by_priority>();
+    auto open = Queue<int, urd::by_priority>();
     (void) open.front();
 #elif URD_CASE == 23  // a pool is reached by handle, never iterated
-    auto states = Store<pool<Store<sequence<int>, urd::frozen>>>();
+    auto states = Pool<Sequence<int, urd::frozen>>();
     (void) states.begin();
 #elif URD_CASE == 24  // handles are a pool's (or a queue's): a set reaches its keys by themselves
-    using S = Store<set<int>, urd::handles>;
+    using S = Set<int, urd::handles>;
     (void) S();
 #elif URD_CASE == 26  // order_by<C> orders a queue by priority only: one reached by arrival has no order to give
-    using S = Store<queue<int>, urd::fifo, urd::order_by<urd::Less<int>>>;
+    using S = Queue<int, urd::fifo, urd::order_by<urd::Less<int>>>;
     (void) S();
 #elif URD_CASE == 27  // a comparator compares two elements (in a map, two keys)
-    using S = Store<set<int>, urd::sorted, urd::order_by<urd::Less<std::string>>>;
+    using S = Set<int, urd::sorted, urd::order_by<urd::Less<std::string>>>;
     (void) S();
 #elif URD_CASE == 28  // an unordered Store iterates in no order its contents fix, so it is no hashed key
-    using S = Store<set<Store<set<int>>>>;
+    using S = Set<Set<int>>;
     (void) S();
 #elif URD_CASE == 29  // dense alone does not say sorted: the key must ask for the order its hash follows
-    using S = Store<set<Store<set<int>, urd::dense, urd::frozen>>>;
+    using S = Set<Set<int, urd::dense, urd::frozen>>;
     (void) S();
 #elif URD_CASE == 30  // a view reads through a context that resolves its index: a hash set has no indices
-    using Items = Store<set<int>>;
+    using Items = Set<int>;
     [[maybe_unused]] auto items = Items { 1 };
     (void) urd::index_view<int, Items>(urd::index<int>(0), &items).data();
 #elif URD_CASE == 31  // an index of A is no index of B
     struct A;
     struct B;
-    auto by_a = Store<map<urd::index<A>, int>, urd::dense>();
+    auto by_a = Map<urd::index<A>, int, urd::dense>();
     (void) by_a.contains(urd::index<B>(0));
 #elif URD_CASE == 32  // a pool interns each distinct value once: values urd cannot hash cannot be interned
     struct Point
@@ -134,10 +135,10 @@ int main()
         int x = 0;
     };
 
-    using S = Store<pool<Point>>;
+    using S = Pool<Point>;
     (void) S();
 #elif URD_CASE == 33  // flat is how a pool stores records, a question a set does not answer
-    using S = Store<set<int>, urd::flat>;
+    using S = Set<int, urd::flat>;
     (void) S();
 #elif URD_CASE == 34  // a record with a std::string is neither trivially copyable nor serializable: nothing stores it flat
     struct Note
@@ -147,7 +148,7 @@ int main()
         using identifying_members = urd::Members<&Note::text>;
     };
 
-    using S = Store<pool<Note>, urd::flat>;
+    using S = Pool<Note, urd::flat>;
     (void) S();
 #elif URD_CASE == 35  // a stored record is frozen: read by index, never written through it
     struct Point
@@ -157,78 +158,78 @@ int main()
         using identifying_members = urd::Members<&Point::x>;
     };
 
-    auto points = Store<pool<Point>, urd::flat>();
+    auto points = Pool<Point, urd::flat>();
     const auto at = points.insert(Point { 1 }).first;
     points[at].x = 2;
 #elif URD_CASE == 36  // a pool of slots has no layers: nothing continues its handles over a parent
-    using S = Store<slots<int>, urd::layered>;
+    using S = Slots<int, urd::layered>;
     (void) S();
 #elif URD_CASE == 37  // a tree pool numbers nodes, not rows: no layer continues its handles
-    using S = Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing, urd::layered>;
+    using S = Pool<Sequence<int, urd::frozen>, urd::structural_sharing, urd::layered>;
     (void) S();
 #elif URD_CASE == 38  // a tree pool hands out its own handles (a root and a size), not the index a pool names
     struct Other;
-    using S = Store<pool<Store<set<int>, urd::dense, urd::frozen>, urd::index<Other>>, urd::structural_sharing>;
+    using S = Store<pool<Set<int, urd::dense, urd::frozen>, urd::index<Other>>, urd::structural_sharing>;
     (void) S();
 #elif URD_CASE == 39  // a partition groups keys, each once: multi is a map's question
-    using S = Store<partition<int>, urd::multi>;
+    using S = Partition<int, urd::multi>;
     (void) S();
 #elif URD_CASE == 40  // fixed_shape is a sequence of rows, each a Store
-    using S = Store<sequence<int>, urd::fixed_shape>;
+    using S = Sequence<int, urd::fixed_shape>;
     (void) S();
 #elif URD_CASE == 41  // no concurrent sorted container: threads share a hashed or a dense Store
-    using S = Store<map<int, int>, urd::sorted, urd::concurrent>;
+    using S = Map<int, int, urd::sorted, urd::concurrent>;
     (void) S();
 #elif URD_CASE == 42  // a queue is reached by its front or top, which pop moves: no queue is concurrent
-    using S = Store<queue<int>, urd::fifo, urd::concurrent>;
+    using S = Queue<int, urd::fifo, urd::concurrent>;
     (void) S();
 #elif URD_CASE == 43  // inserting at a position moves the elements after it: a positional set with stable_refs needs monotone
-    using S = Store<set<int>, urd::positional, urd::stable_refs>;
+    using S = Set<int, urd::positional, urd::stable_refs>;
     (void) S();
 #elif URD_CASE == 44  // dense keys are stored by position: erase returns no storage
-    using S = Store<set<int>, urd::dense, urd::reclaims>;
+    using S = Set<int, urd::dense, urd::reclaims>;
     (void) S();
 #elif URD_CASE == 45  // constant_clear is a generation counter over a slot per index: it needs dense keys
-    using S = Store<set<int>, urd::constant_clear>;
+    using S = Set<int, urd::constant_clear>;
     (void) S();
 #elif URD_CASE == 46  // dense keys are iterated by index: no order_by applies
-    using S = Store<set<int>, urd::dense, urd::sorted, urd::order_by<urd::by<[](int key) { return -key; }>>>;
+    using S = Set<int, urd::dense, urd::sorted, urd::order_by<urd::by<[](int key) { return -key; }>>>;
     (void) S();
 #elif URD_CASE == 47  // a layer iterates its own elements, not its parent's: no order holds over both
-    using S = Store<map<int, int>, urd::dense, urd::layered, urd::sorted>;
+    using S = Map<int, int, urd::dense, urd::layered, urd::sorted>;
     (void) S();
 #elif URD_CASE == 48  // a partition's merge rewrites parents along two paths: single-threaded
-    using S = Store<partition<int>, urd::concurrent>;
+    using S = Partition<int, urd::concurrent>;
     (void) S();
 #elif URD_CASE == 49  // a layered Store's contents include its parent's: no ==
-    using S = Store<map<int, int>, urd::dense, urd::layered>;
+    using S = Map<int, int, urd::dense, urd::layered>;
     (void) (S() == S());
 #elif URD_CASE == 50  // erase moves the last row in: not where the pool only grows
-    using S = Store<pool<Store<sequence<int>, urd::frozen>>, urd::monotone>;
+    using S = Pool<Sequence<int, urd::frozen>, urd::monotone>;
     (void) S().erase({});
 #elif URD_CASE == 51  // ... nor where handles name shared nodes
-    using S = Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing>;
+    using S = Pool<Sequence<int, urd::frozen>, urd::structural_sharing>;
     (void) S().erase({});
 #elif URD_CASE == 52  // ... nor where threads read without a lock
-    using S = Store<pool<Store<sequence<int>, urd::frozen>>, urd::concurrent>;
+    using S = Pool<Sequence<int, urd::frozen>, urd::concurrent>;
     (void) S().erase({});
 #elif URD_CASE == 53  // ... nor where layers continue the handles
-    using S = Store<pool<Store<sequence<int>, urd::frozen>>, urd::layered>;
+    using S = Pool<Sequence<int, urd::frozen>, urd::layered>;
     (void) S().erase({});
 #elif URD_CASE == 54  // dense keys have no O(1) least element: their first is found by a scan
-    using S = Store<set<int>, urd::dense, urd::sorted>;
+    using S = Set<int, urd::dense, urd::sorted>;
     (void) S().front();
 #elif URD_CASE == 55  // a bucket queue would visit every priority's bucket
-    using S = Store<queue<int>, urd::by_priority, urd::monotone_priority>;
+    using S = Queue<int, urd::by_priority, urd::monotone_priority>;
     (void) S().begin();
 #elif URD_CASE == 56  // only a fifo queue has a back
-    using S = Store<queue<int>, urd::lifo>;
+    using S = Queue<int, urd::lifo>;
     (void) S().back();
 #elif URD_CASE == 57  // a queue without handles has nothing to read an element by
-    using S = Store<queue<int>, urd::by_priority>;
+    using S = Queue<int, urd::by_priority>;
     (void) S()[0];
 #elif URD_CASE == 58  // a partition holds each element once
-    using S = Store<partition<int>>;
+    using S = Partition<int>;
     (void) S().count(0);
 #elif URD_CASE == 59  // a layered pool of records reaches each through the layer that owns it
     struct Name
@@ -238,27 +239,27 @@ int main()
         using identifying_members = urd::Members<&Name::id>;
     };
 
-    using S = Store<pool<Name>, urd::flat, urd::layered>;
+    using S = Pool<Name, urd::flat, urd::layered>;
     (void) S().begin();
 #elif URD_CASE == 60  // a queue has no direction: bidirectional is no question its requests answer
-    using S = Store<queue<int>, urd::fifo, urd::bidirectional>;
+    using S = Queue<int, urd::fifo, urd::bidirectional>;
     (void) S();
 #elif URD_CASE == 61  // a Store that hands out indices for views is numbered by its builder: none without urd::layer
-    using S = Store<set<int>, urd::positional>;
+    using S = Set<int, urd::positional>;
     (void) S();
 #elif URD_CASE == 62  // a map with each key once is reached by key: positions would name at and [] again
-    using S = Store<map<int, int>, urd::sorted, urd::positional>;
+    using S = Map<int, int, urd::sorted, urd::positional>;
     (void) S();
 #elif URD_CASE == 63  // a monotone Store is never emptied: clear is removal too (monotone_until_clear offers it)
     growing.clear();
 #elif URD_CASE == 64  // a monotone_until_clear Store removes by clear() alone
-    auto names = Store<set<int>, urd::monotone_until_clear> { 1, 2 };
+    auto names = Set<int, urd::monotone_until_clear> { 1, 2 };
     (void) names.erase(1);
 #elif URD_CASE == 65  // a move-only element is moved in, never copied: the const& form is denied
     const auto element = std::unique_ptr<int>();
-    Store<sequence<std::unique_ptr<int>>>().push_back(element);
+    Sequence<std::unique_ptr<int>>().push_back(element);
 #elif URD_CASE == 25  // order_by<C> orders a set only where it is sorted: unsorted, it orders nothing asked for
-    using S = Store<set<int>, urd::order_by<urd::by<[](int key) { return -key; }>>>;
+    using S = Set<int, urd::order_by<urd::by<[](int key) { return -key; }>>>;
     (void) S();
 #endif
 }

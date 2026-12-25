@@ -10,9 +10,9 @@
 
 int main()
 {
-    auto ids = urd::Store<urd::set<int>>();
+    auto ids = urd::Set<int>();
     ids.insert(3);
-    auto shared = urd::Store<urd::set<int>, urd::concurrent>();
+    auto shared = urd::Set<int, urd::concurrent>();
     shared.insert(3);
     if (!shared.contains(3))
         return 1;

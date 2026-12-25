@@ -6,11 +6,11 @@ Maps
 .. code-block:: cpp
 
    template<typename K, typename V, typename... Properties>
-   using Map = Store<map<K, V>, Properties...>;   // written out as Store<map<K, V>, ...> in code
+   using Map = urd::Map<K, V, Properties...>;
 
 .. cpp:class:: Map
 
-   A map: ``Store<map<K, V>, Properties...>``. The name ``Map`` stands for the resolved Store type on this page.
+   A map: ``Map<K, V, Properties...>``. The name ``Map`` stands for the resolved Store type on this page.
 
 .. cpp:namespace:: urd::Map
 
@@ -23,35 +23,35 @@ A map holds one value per key, or many (``multi``: a multimap). Its elements are
 
    * - Request
      - Representation
-   * - ``Store<map<K, V>>``
+   * - ``Map<K, V>``
      - ``gtl::flat_hash_map``
-   * - ``Store<map<K, V>, sorted>``
+   * - ``Map<K, V, sorted>``
      - ``std::map``; with ``frozen``, ``boost::container::flat_map``
-   * - ``Store<map<K, V>, stable_refs>``
+   * - ``Map<K, V, stable_refs>``
      - ``std::unordered_map``
-   * - ``Store<map<K, Row>>`` with a ``retains`` row
+   * - ``Map<K, Row>`` with a ``retains`` row
      - ``Recycling`` hash map (a tree with ``sorted``): erased keys leave their nodes and values for the next keys
-   * - ``Store<map<I, V>, dense>``
+   * - ``Map<I, V, dense>``
      - ``IndexMap`` (a slot per index); with ``constant_clear``, with generations; with ``stable_refs``, slots in
        segments that never move (what is stable is the value ``at``, ``operator[]`` and ``update`` reach, and the
        ``.second`` of an iterated entry); with ``constant_clear, concurrent``, a spin lock per slot too. Only a
        request that says ``dense`` gets it: a slot per index demands keys that are indices
-   * - ``Store<map<K, V>, concurrent>``
+   * - ``Map<K, V, concurrent>``
      - ``gtl::parallel_flat_hash_map``; ``update`` and ``read`` under the key's shard lock; with ``stable_refs``,
        ``parallel_node_hash_map`` (a node per entry)
-   * - ``Store<map<K, V>, insertion_ordered>``
+   * - ``Map<K, V, insertion_ordered>``
      - ``OrderedMap`` (over a ``SparseSet`` with ``dense``)
-   * - ``Store<map<K, V>, multi>``
+   * - ``Map<K, V, multi>``
      - ``PostingMap`` (a flat hash table of value vectors); with ``retains``, ``ChainedPostingMap`` (its values in
        one pool of slots, so churning keys and clearing allocate nothing once warm); with ``sorted``, ``std::multimap``
-   * - ``Store<map<I, V>, multi, dense, frozen>``
+   * - ``Map<I, V, multi, dense, frozen>``
      - ``CsrMultiMap`` (compressed sparse rows); with ``bidirectional`` and values of ``I`` (``map<I, I>``), ``BidirectionalCsr``
-   * - ``Store<map<I, V>, multi, dense>``
+   * - ``Map<I, V, multi, dense>``
      - ``DenseMultiMap``: a vector of values per index, growing; erase and clear keep the rows
-   * - ``Store<map<K, V>, scoped>``
+   * - ``Map<K, V, scoped>``
      - ``Scoped`` over a flat hash map (scopes undone by a log); over a tree with ``sorted``, an ``IndexMap`` with
        ``dense``
-   * - ``Store<map<I, V>, dense, layered>``
+   * - ``Map<I, V, dense, layered>``
      - ``Layered`` over an ``IndexMap``; with ``concurrent`` (or ``constant_clear``), over the thread-safe generation
        map. Keys that are no indices have no layer.
 
@@ -232,26 +232,26 @@ hands out a row as a view (``Rows::reference`` names what a row is handed out as
      - Container
      - A row is
    * - never change
-     - ``Store<sequence<Store<sequence<T>, frozen>>>`` (any depth)
+     - ``Sequence<Sequence<T, frozen>>`` (any depth)
      - ``Jagged``: CSR, one array per level
      - ``std::span<const T>``, or a range of the rows below
    * - fixed lengths, changing contents
-     - ``Store<sequence<Store<sequence<T>>>, fixed_shape>``
+     - ``Sequence<Sequence<T>, fixed_shape>``
      - ``Jagged`` built from :cpp:struct:`row_lengths`
      - ``std::span<T>``
    * - … of dense indices
-     - ``Store<sequence<Store<set<I>, dense>>, fixed_shape>``
+     - ``Sequence<Set<I, dense>, fixed_shape>``
      - ``Jagged`` over one word array
      - a ``BitsetSpan`` (one bit per index)
    * - reused after removal
-     - ``Store<sequence<Row>, retains>`` with a ``retains`` row
+     - ``Sequence<Row, retains>`` with a ``retains`` row
      - ``RowPool``
      - the row Store, cleared, not freed
    * - map values reused after erase
-     - ``Store<map<K, Row>>`` with a ``retains`` row
+     - ``Map<K, Row>`` with a ``retains`` row
      - ``Recycling`` over the map
      - the value Store, cleared, kept with its node
    * - interned, by handle
-     - ``Store<pool<Row>>``
+     - ``Pool<Row>``
      - ``RowInterner``, tree pools
      - the row, read by handle (:doc:`pools`)

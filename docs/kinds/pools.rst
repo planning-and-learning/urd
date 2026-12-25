@@ -6,15 +6,15 @@ Pools
 .. code-block:: cpp
 
    template<typename Row, typename... Properties>
-   using Interned = Store<pool<Row>, Properties...>;   // rows, each stored once, by handle
+   using Interned = Pool<Row, Properties...>;   // rows, each stored once, by handle
    template<typename Row, typename Handle, typename... Properties>
    using Named = Store<pool<Row, Handle>, Properties...>;      // the same, handing out the index Handle
    template<typename T, typename... Properties>
-   using Slots = Store<slots<T>, Properties...>;                // elements in slots that never move
+   using Slots = urd::Slots<T, Properties...>;                // elements in slots that never move
 
 .. cpp:class:: Pool
 
-   A pool: ``Store<slots<Row>, Properties...>``, interning with ``unique``. The name ``Pool`` stands for the resolved Store type on this page.
+   A pool: ``Pool<Row, Properties...>``, interning with ``unique``. The name ``Pool`` stands for the resolved Store type on this page.
 
 .. cpp:namespace:: urd::Pool
 
@@ -35,23 +35,23 @@ no row to name, as a pool of records does.
 
    * - Request
      - Representation
-   * - ``Store<pool<Row>>``
+   * - ``Pool<Row>``
      - ``RowInterner``: each distinct row once, in full; rows of dense indices as bitset words
-   * - ``Store<pool<Row>, structural_sharing>``
+   * - ``Pool<Row, structural_sharing>``
      - ``TreeVectorSet`` (sequence rows), ``TreeBitsetSet`` (rows of dense indices): equal subtrees stored once
-   * - ``Store<slots<T>>``
+   * - ``Slots<T>``
      - ``SlotVector``: stable slots, freed ones reused
    * - any of them with ``concurrent``
      - the same, thread-safe
-   * - ``Store<pool<Row>, bit>``
+   * - ``Pool<Row, bit>``
      - the bit row interner: rows of indices, each element in the ``urd::bit_width`` the pool is built with
-   * - ``Store<pool<Row>, by_column_widths>``
+   * - ``Pool<Row, by_column_widths>``
      - the schema row interner: rows of unsigned columns stored by the ``urd::column_widths`` the pool is built with
        (below)
-   * - ``Store<pool<Row>, multi_indexed>``
+   * - ``Pool<Row, multi_indexed>``
      - ``MultiIndexPool`` over the row interner of sequence rows; with ``by_column_widths``, over the schema row
        interner: hashed non-unique indexes on sets of columns, added at run time (below)
-   * - ``Store<pool<Row>, layered>``
+   * - ``Pool<Row, layered>``
      - ``LayeredPool`` over the row interner (:doc:`records`); with ``bit`` or ``by_column_widths``, over the bit or
        schema row interner, built with its width or column widths
 
@@ -59,7 +59,7 @@ Template parameters
 -------------------
 
 ``Row``
-   A Store (``Store<sequence<T>, frozen>``, ``Store<set<I>, dense, frozen>``), or any range constructible from its
+   A Store (``Sequence<T, frozen>``, ``Set<I, dense, frozen>``), or any range constructible from its
    elements. The Row's own rules decide which rows are equal: a set's in any order, once.
 
 ``H``
@@ -166,7 +166,7 @@ Member functions: slots (``handles`` without ``unique``)
 
 .. cpp:class:: Slots
 
-   A pool of slots: ``Store<slots<T>, Properties...>``. The name ``Slots`` stands for the resolved Store
+   A pool of slots: ``Slots<T, Properties...>``. The name ``Slots`` stands for the resolved Store
    type below.
 
 .. cpp:namespace:: urd::Slots
@@ -190,7 +190,7 @@ Member functions: slots (``handles`` without ``unique``)
 ``make_unique()`` and ``make_shared()`` own an acquired slot as ``std::unique_ptr`` and ``std::shared_ptr`` do:
 the slot goes back with its (last) owner, and once as many owners have lived at once nothing allocates.
 
-.. cpp:function:: template<typename R, typename... Tags> std::shared_ptr<const R> share(Store<slots<handle<R>>, Tags...>& holders, handle<R> held, std::shared_ptr<const void> keep)
+.. cpp:function:: template<typename R, typename... Tags> std::shared_ptr<const R> share(Slots<handle<R>, Tags...>& holders, handle<R> held, std::shared_ptr<const void> keep)
 
    A pooled record shared: its :cpp:type:`handle` moved into a slot of ``holders``, which holds ``keep`` until the
    slot and its control block (from the holders' pool: ``make_shared(keep)``) are back. A slot of a handle gives the
@@ -205,7 +205,7 @@ column widths keeps its shape); once each key has had as many owners at once, no
 
 .. code-block:: cpp
 
-   using Buffers = Store<slots<Rows>, keyed<column_widths>>;
+   using Buffers = Slots<Rows, keyed<column_widths>>;
    auto buffers = Buffers();
    auto rows = buffers.make_shared(column_widths { 8, 16 });   // Rows(widths), or one given back under equal widths
 
@@ -222,7 +222,7 @@ Example
 
 .. code-block:: cpp
 
-   using States = Store<pool<Store<set<Atom>, dense, frozen>>, structural_sharing>;
+   using States = Pool<Set<Atom, dense, frozen>, structural_sharing>;
    auto states = States();
    const auto initial = states.insert(facts);                                 // index<...>
    const auto next = states.insert(initial, added, removed);                  // a delta: only the changed path is new
@@ -237,7 +237,7 @@ its columns, each the bits (1 to 64) of the unsigned value it holds. urd knows n
 
 .. code-block:: cpp
 
-   using Objects = Store<pool<Store<sequence<index<Object>>, frozen>>, by_column_widths>;
+   using Objects = Pool<Sequence<index<Object>, frozen>, by_column_widths>;
    auto rows = Objects(column_widths(3, 10));        // three objects of 10 bits per row
    rows.insert(std::vector { a, b, c });             // any range of values, one per column
    rows.view(h).get<index<Object>>(0);               // a row_type (SchemaRow): get(i), get<T>(i), as<T>(), size()
@@ -282,7 +282,7 @@ row's handle); inserting and erasing cost O(1) expected per index, however many 
 
 .. code-block:: cpp
 
-   using Facts = Store<pool<Store<sequence<std::uint32_t>, frozen>>, by_column_widths, multi_indexed>;
+   using Facts = Pool<Sequence<std::uint32_t, frozen>, by_column_widths, multi_indexed>;
    auto facts = Facts(column_widths(3, 16));
    const auto by_first = facts.add_index(std::array<std::size_t, 1> { 0 });
    facts.insert(std::array<std::uint32_t, 3> { 1, 2, 3 });

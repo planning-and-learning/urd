@@ -35,7 +35,7 @@ TEST(Dot, LabelsByData)
 TEST(Dot, LabelsAndEscapes)
 {
     const auto edges = std::vector<std::pair<V, V>> { { 0, 1 } };
-    const auto g = urd::Store<urd::graph<V>, urd::frozen>(urd::graph_data<std::pair<V, V>> { 2, edges, {} });
+    const auto g = urd::Graph<V, urd::frozen>(urd::graph_data<std::pair<V, V>> { 2, edges, {} });
     const auto text = urd::to_dot(
         g,
         [](const auto&, V v) { return v == 0 ? std::string("say \"hi\"") : std::string(); },
@@ -45,7 +45,7 @@ TEST(Dot, LabelsAndEscapes)
 
 TEST(Dot, AnUndirectedGraphWritesEachEdgeOnce)
 {
-    auto g = urd::Store<urd::graph<V>, urd::monotone, urd::undirected, urd::constant_adjacency>(urd::graph_data<std::pair<V, V>> { 3, {}, {} });
+    auto g = urd::Graph<V, urd::monotone, urd::undirected, urd::constant_adjacency>(urd::graph_data<std::pair<V, V>> { 3, {}, {} });
     g.add_edge(2, 0);
     g.add_edge(1, 2);
     EXPECT_EQ(urd::to_dot(g, urd::unlabeled, urd::unlabeled, "pairs"), "graph pairs {\n  rankdir=LR;\n  v0;\n  v1;\n  v2;\n  v0 -- v2;\n  v1 -- v2;\n}\n");

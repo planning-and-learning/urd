@@ -41,7 +41,7 @@ using bag = spec<urd::multiset<int>>;
 
 static_assert(agrees<sorted_set>());
 static_assert(agrees<bag>());
-static_assert(agrees<spec<urd::set<urd::Store<urd::set<int>>>>>());
+static_assert(agrees<spec<urd::set<urd::Set<int>>>>());
 static_assert(agrees<spec<urd::map<int, int>, urd::frozen>>());
 static_assert(agrees<spec<urd::queue<int>, urd::by_priority>>());
 

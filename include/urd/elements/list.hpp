@@ -43,11 +43,11 @@ template<typename K>
 struct data<List<K>>
 {
     urd::key<List<K>> index;
-    Store<sequence<urd::list_record_element_t<K>>, flat> elements;
+    Sequence<urd::list_record_element_t<K>, flat> elements;
 
     data() = default;
 
-    explicit data(Store<sequence<urd::list_record_element_t<K>>, flat> elements_) : index(), elements(std::move(elements_)) {}
+    explicit data(Sequence<urd::list_record_element_t<K>, flat> elements_) : index(), elements(std::move(elements_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -65,7 +65,7 @@ template<typename K, typename C>
 struct builder<List<K>, C>
 {
     urd::key<List<K>> index;
-    Store<sequence<urd::list_builder_element_t<K, C>>> elements;
+    Sequence<urd::list_builder_element_t<K, C>> elements;
 
     using fields = Fields<field<"elements", &builder::elements>>;
 };
@@ -74,10 +74,6 @@ struct builder<List<K>, C>
 template<typename K, typename V>
 struct view_mixin<List<K>, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    [[nodiscard]] auto elements() const { return self().template member<&record_of<V>::elements>(); }
+    [[nodiscard]] auto elements() const { return member<&record_of<V>::elements>(*this); }
 };
 }  // namespace urd

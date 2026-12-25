@@ -109,13 +109,13 @@ struct urd::data<Bough>
 {
     urd::key<Bough> index;
     urd::index<Twig> tip;
-    urd::Store<urd::sequence<urd::index<Twig>>, urd::flat> twigs;
+    urd::Sequence<urd::index<Twig>, urd::flat> twigs;
     urd::index<Twig> spare;
     int depth = 0;
 
     data() = default;
 
-    data(urd::index<Twig> tip_, urd::Store<urd::sequence<urd::index<Twig>>, urd::flat> twigs_, urd::index<Twig> spare_, int depth_) :
+    data(urd::index<Twig> tip_, urd::Sequence<urd::index<Twig>, urd::flat> twigs_, urd::index<Twig> spare_, int depth_) :
         index(),
         tip(tip_),
         twigs(std::move(twigs_)),
@@ -152,7 +152,7 @@ struct urd::builder<Bough, Trees>
 {
     urd::key<Bough> index;
     urd::child<Twig, Trees> tip;
-    urd::Store<urd::sequence<urd::child<Twig, Trees>>> twigs;
+    urd::Sequence<urd::child<Twig, Trees>> twigs;
     urd::child<Twig, Trees> spare;
     int depth {};
 
@@ -169,7 +169,7 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] decltype(auto) weight() const noexcept { return self().template member<&urd::record_of<V>::weight>(); }
+    [[nodiscard]] decltype(auto) weight() const noexcept { return member<&record_of<V>::weight>(*this); }
 };
 
 template<typename V>
@@ -179,7 +179,7 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] decltype(auto) value() const noexcept { return self().template member<&urd::record_of<V>::value>(); }
+    [[nodiscard]] decltype(auto) value() const noexcept { return member<&record_of<V>::value>(*this); }
 };
 
 template<typename V>
@@ -189,13 +189,13 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] decltype(auto) tip() const noexcept { return self().template member<&urd::record_of<V>::tip>(); }
+    [[nodiscard]] decltype(auto) tip() const noexcept { return member<&record_of<V>::tip>(*this); }
 
-    [[nodiscard]] decltype(auto) twigs() const noexcept { return self().template member<&urd::record_of<V>::twigs>(); }
+    [[nodiscard]] decltype(auto) twigs() const noexcept { return member<&record_of<V>::twigs>(*this); }
 
-    [[nodiscard]] decltype(auto) spare() const noexcept { return self().template member<&urd::record_of<V>::spare>(); }
+    [[nodiscard]] decltype(auto) spare() const noexcept { return member<&record_of<V>::spare>(*this); }
 
-    [[nodiscard]] decltype(auto) depth() const noexcept { return self().template member<&urd::record_of<V>::depth>(); }
+    [[nodiscard]] decltype(auto) depth() const noexcept { return member<&record_of<V>::depth>(*this); }
 };
 
 namespace

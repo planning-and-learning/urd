@@ -22,22 +22,21 @@
 #include <string>
 #include <utility>
 
-using urd::map;
-using urd::Store;
+using urd::Map;
 
 namespace
 {
 
-using Symbols = Store<map<std::string, int>, urd::scoped>;
+using Symbols = Map<std::string, int, urd::scoped>;
 using Predicate = urd::index<struct PredicateTag>;
-using Translations = Store<map<Predicate, std::string>, urd::dense, urd::layered>;
-using Memo = Store<map<int, std::int64_t>>;
+using Translations = Map<Predicate, std::string, urd::dense, urd::layered>;
+using Memo = Map<int, std::int64_t>;
 
 void run()
 {
     std::cout << "Scopes and layers:\n";
-    example::show<Symbols>("Store<map<string, int>, scoped>      bindings that end with their scope");
-    example::show<Translations>("Store<map<index<P>, string>, dense, layered>  a layer over a parent's entries");
+    example::show<Symbols>("Map<string, int, scoped>             bindings that end with their scope");
+    example::show<Translations>("Map<index<P>, string, dense, layered>         a layer over a parent's entries");
 
     // A parser's symbol table: x is bound outside, rebound inside an action, and back once the action ends.
     auto symbols = Symbols();

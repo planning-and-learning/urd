@@ -27,7 +27,7 @@ namespace urd
 {
 
 /// The containers of a record stored flat: cista's, which serialize as a whole. Its lists are flat sequence Stores
-/// (urd::Store<urd::sequence<T>, urd::flat>, over cista's offset vector).
+/// (urd::Sequence<T, urd::flat>, over cista's offset vector).
 using flat_string = ::cista::offset::string;
 template<typename T>
 using flat_optional = ::cista::optional<T>;

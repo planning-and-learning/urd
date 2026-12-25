@@ -70,7 +70,7 @@ So a builder is filled by assignment::
 
 .. cpp:type:: template<typename R> handle = std::unique_ptr<R, release>
 
-   A record held by its handle, from a Store of slots (``Store<slots<R>>::make_handle()``): given back to its Store,
+   A record held by its handle, from a Store of slots (``Slots<R>::make_handle()``): given back to its Store,
    its buffers kept, when the handle goes. :cpp:struct:`release` names no Store, so that a record may hold handles of
    its own kind and a library may keep its pools out of its headers.
 

@@ -132,8 +132,8 @@ using Types = testing::Types<int,
                              std::array<int, 2>,
                              Atom,
                              // Stores whose contents fix their order: a sorted set, a bitset.
-                             urd::Store<urd::set<int>, urd::sorted, urd::frozen>,
-                             urd::Store<urd::set<int>, urd::dense, urd::sorted>>;
+                             urd::Set<int, urd::sorted, urd::frozen>,
+                             urd::Set<int, urd::dense, urd::sorted>>;
 
 template<typename T>
 class Semantics : public testing::Test
@@ -276,9 +276,9 @@ concept OrderedByAllPredicates =
         { urd::ThreeWayCompare<T> {}(lhs, rhs) } -> std::same_as<std::strong_ordering>;
     };
 
-using Segmented = urd::Store<urd::sequence<int>, urd::stable_refs>;
-using SortedSet = urd::Store<urd::set<int>, urd::sorted>;
-using SortedMap = urd::Store<urd::map<int, int>, urd::sorted>;
+using Segmented = urd::Sequence<int, urd::stable_refs>;
+using SortedSet = urd::Set<int, urd::sorted>;
+using SortedMap = urd::Map<int, int, urd::sorted>;
 
 }  // namespace
 
@@ -286,12 +286,12 @@ using SortedMap = urd::Store<urd::map<int, int>, urd::sorted>;
 TEST(Predicates, CapabilitiesCoverTheVocabularyAndRejectUnsupportedValues)
 {
     static_assert(OrderedByAllPredicates<double> && OrderedByAllPredicates<Named> && OrderedByAllPredicates<std::array<int, 2>>);
-    static_assert(OrderedByAllPredicates<urd::Store<urd::sequence<int>>> && OrderedByAllPredicates<Segmented>);
+    static_assert(OrderedByAllPredicates<urd::Sequence<int>> && OrderedByAllPredicates<Segmented>);
     static_assert(OrderedByAllPredicates<SortedSet> && OrderedByAllPredicates<SortedMap>);
     static_assert(OrderedByAllPredicates<std::pair<int, int>> && OrderedByAllPredicates<std::tuple<int, int>>);
     static_assert(OrderedByAllPredicates<std::variant<int, unsigned>> && OrderedByAllPredicates<std::optional<int>>);
     static_assert(OrderedByAllPredicates<std::reference_wrapper<int>> && OrderedByAllPredicates<std::span<const int>>);
-    static_assert(OrderedByAllPredicates<urd::flat_string> && OrderedByAllPredicates<urd::Store<urd::sequence<int>, urd::flat>>);
+    static_assert(OrderedByAllPredicates<urd::flat_string> && OrderedByAllPredicates<urd::Sequence<int, urd::flat>>);
     static_assert(OrderedByAllPredicates<urd::flat_optional<int>> && OrderedByAllPredicates<urd::flat_variant<int, unsigned>>);
     static_assert(urd::OrderedByLess<std::set<int>> && urd::OrderedByLess<std::map<int, int>>);
 
@@ -303,15 +303,15 @@ TEST(Predicates, CapabilitiesCoverTheVocabularyAndRejectUnsupportedValues)
     const auto rejected = []<typename T>() { return !urd::Hashable<T> && !urd::EqualityComparableByEqualTo<T> && !urd::OrderedByLess<T>; };
     static_assert(rejected.operator()<Unsupported>());
     static_assert(rejected.operator()<std::array<Unsupported, 1>>());
-    static_assert(rejected.operator()<urd::Store<urd::sequence<Unsupported>>>());
-    static_assert(rejected.operator()<urd::Store<urd::sequence<Unsupported>, urd::stable_refs>>());
+    static_assert(rejected.operator()<urd::Sequence<Unsupported>>());
+    static_assert(rejected.operator()<urd::Sequence<Unsupported, urd::stable_refs>>());
     static_assert(rejected.operator()<std::pair<int, Unsupported>>());
     static_assert(rejected.operator()<std::tuple<int, Unsupported>>());
     static_assert(rejected.operator()<std::optional<Unsupported>>());
     static_assert(rejected.operator()<std::variant<int, Unsupported>>());
     static_assert(rejected.operator()<std::span<const Unsupported>>());
     static_assert(rejected.operator()<std::reference_wrapper<Unsupported>>());
-    static_assert(rejected.operator()<urd::Store<urd::sequence<Unsupported>, urd::flat>>());
+    static_assert(rejected.operator()<urd::Sequence<Unsupported, urd::flat>>());
     static_assert(rejected.operator()<urd::flat_pair<int, Unsupported>>());
     static_assert(rejected.operator()<urd::flat_optional<Unsupported>>());
     static_assert(rejected.operator()<urd::flat_variant<int, Unsupported>>());
@@ -350,9 +350,9 @@ TEST(Hashing, RangesHashTheirValuesWhateverHoldsThem)
         for (const auto size : { 0U, 1U, 7U, 8U, 17U, 65U, 1000U })
         {
             SCOPED_TRACE(size);
-            auto values = urd::Store<urd::sequence<T>, urd::contiguous> {};
-            auto cista_values = urd::Store<urd::sequence<T>, urd::flat> {};
-            auto segmented = urd::Store<urd::sequence<T>, urd::stable_refs> {};
+            auto values = urd::Sequence<T, urd::contiguous> {};
+            auto cista_values = urd::Sequence<T, urd::flat> {};
+            auto segmented = urd::Sequence<T, urd::stable_refs> {};
             for (auto i = 0U; i < size; ++i)
             {
                 const auto value = static_cast<T>(static_cast<int>(i % 251) - 125);
@@ -385,9 +385,9 @@ TEST(Hashing, RangesHashTheirValuesWhateverHoldsThem)
 
     auto fixed = std::array<std::uint8_t, 4> { 0, 1, 127, 255 };
     EXPECT_EQ(urd::Hash<> {}(std::span<std::uint8_t, 4>(fixed)), urd::hash_range(fixed));
-    const auto ints = urd::Store<urd::sequence<int>> { 1, 2, 3, 4 };
+    const auto ints = urd::Sequence<int> { 1, 2, 3, 4 };
     auto even_squares = ints | std::views::filter([](int value) { return value % 2 == 0; }) | std::views::transform([](int value) { return value * value; });
-    EXPECT_EQ(urd::hash_range(even_squares), urd::hash_range(urd::Store<urd::sequence<int>> { 4, 16 }));  // not sized
+    EXPECT_EQ(urd::hash_range(even_squares), urd::hash_range(urd::Sequence<int> { 4, 16 }));  // not sized
     EXPECT_NE(urd::hash_range(std::array { 0 }), urd::hash_range(std::array { 0, 0 }));
     const auto set = SortedSet { 1, 2 };
     EXPECT_EQ(urd::hash_range(set), urd::Hash<SortedSet> {}(set));
@@ -477,9 +477,7 @@ TEST(Predicates, ForeignContainersCompareAndHashByTheirValues)
         EXPECT_NE(urd::Hash<T> {}(lhs), urd::Hash<T> {}(rhs));
     };
     ordered(urd::flat_string("ab"), urd::flat_string("ab"), urd::flat_string("ac"));
-    ordered(urd::Store<urd::sequence<int>, urd::flat> { 1, 2 },
-            urd::Store<urd::sequence<int>, urd::flat> { 1, 2 },
-            urd::Store<urd::sequence<int>, urd::flat> { 1, 3 });
+    ordered(urd::Sequence<int, urd::flat> { 1, 2 }, urd::Sequence<int, urd::flat> { 1, 2 }, urd::Sequence<int, urd::flat> { 1, 3 });
     ordered(urd::flat_optional<int> { 7 }, urd::flat_optional<int> { 7 }, urd::flat_optional<int> { 8 });
     ordered(Segmented { 1, 2 }, Segmented { 1, 2 }, Segmented { 1, 3 });
     ordered(SortedSet { 1, 2 }, SortedSet { 1, 2 }, SortedSet { 1, 3 });
@@ -499,13 +497,13 @@ TEST(Predicates, ForeignContainersCompareAndHashByTheirValues)
 // references), with sizes and prefixes; the transparent predicates take an identity for a record.
 TEST(Predicates, RangeComparisonsTakeAnyInputRange)
 {
-    const auto values = urd::Store<urd::sequence<int>> { 1, 2, 3, 4 };
+    const auto values = urd::Sequence<int> { 1, 2, 3, 4 };
     auto even_squares = values | std::views::filter([](int value) { return value % 2 == 0; }) | std::views::transform([](int value) { return value * value; });
     EXPECT_TRUE(urd::equal_elements(even_squares, std::array { 4, 16 }));
     EXPECT_FALSE(urd::equal_elements(even_squares, std::array { 4, 9 }));
     EXPECT_FALSE(urd::equal_elements(std::array { 1, 2 }, std::array { 1, 2, 3 }));
 
-    const auto first_two = std::views::take(urd::Store<urd::sequence<int>> { 1, 2, 3 }, 2);  // an owning_view: moves only
+    const auto first_two = std::views::take(urd::Sequence<int> { 1, 2, 3 }, 2);  // an owning_view: moves only
     EXPECT_TRUE(urd::equal_elements(first_two, std::array { 1, 2 }));
 
     auto proxies = std::vector<bool> { false, true };
@@ -548,8 +546,8 @@ TEST(Predicates, FailuresOfUserOperationsPropagate)
     EXPECT_THROW((urd::Less<std::pair<int, ThrowingLess>> {}({ 0, value }, { 0, value })), std::runtime_error);
     EXPECT_THROW(urd::Less<std::tuple<ThrowingLess>> {}({ value }, { value }), std::runtime_error);
     EXPECT_THROW(urd::ThreeWayCompare<ThrowingLess> {}(value, value), std::runtime_error);
-    const auto stored = urd::Store<urd::sequence<ThrowingLess>> { value };
-    EXPECT_THROW(urd::Less<urd::Store<urd::sequence<ThrowingLess>>> {}(stored, stored), std::runtime_error);
+    const auto stored = urd::Sequence<ThrowingLess> { value };
+    EXPECT_THROW(urd::Less<urd::Sequence<ThrowingLess>> {}(stored, stored), std::runtime_error);
     EXPECT_THROW(urd::Less<std::reference_wrapper<const ThrowingLess>> {}(std::cref(value), std::cref(value)), std::runtime_error);
 
     const auto values = std::array { 1U, 2U, 3U };

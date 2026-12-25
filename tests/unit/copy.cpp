@@ -84,13 +84,13 @@ struct urd::data<Bundle>
 {
     urd::key<Bundle> index;
     urd::index<Leaf> first;
-    urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> rest;
+    urd::Sequence<urd::index<Leaf>, urd::flat> rest;
     int depth = 0;
     urd::index<Mark> mark;
 
     data() = default;
 
-    data(urd::index<Leaf> first_, urd::Store<urd::sequence<urd::index<Leaf>>, urd::flat> rest_, int depth_, urd::index<Mark> mark_) :
+    data(urd::index<Leaf> first_, urd::Sequence<urd::index<Leaf>, urd::flat> rest_, int depth_, urd::index<Mark> mark_) :
         index(),
         first(first_),
         rest(std::move(rest_)),
@@ -125,7 +125,7 @@ struct urd::builder<Bundle, Layer>
 {
     urd::key<Bundle> index;
     urd::child<Leaf, Layer> first;
-    urd::Store<urd::sequence<urd::child<Leaf, Layer>>> rest;
+    urd::Sequence<urd::child<Leaf, Layer>> rest;
     int depth {};
     urd::key<Mark> mark;
 
@@ -142,7 +142,7 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] decltype(auto) weight() const { return self().template member<&urd::record_of<V>::weight>(); }
+    [[nodiscard]] decltype(auto) weight() const { return member<&record_of<V>::weight>(*this); }
 };
 
 template<typename V>
@@ -152,13 +152,13 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] decltype(auto) first() const { return self().template member<&urd::record_of<V>::first>(); }
+    [[nodiscard]] decltype(auto) first() const { return member<&record_of<V>::first>(*this); }
 
-    [[nodiscard]] decltype(auto) rest() const { return self().template member<&urd::record_of<V>::rest>(); }
+    [[nodiscard]] decltype(auto) rest() const { return member<&record_of<V>::rest>(*this); }
 
-    [[nodiscard]] decltype(auto) depth() const { return self().template member<&urd::record_of<V>::depth>(); }
+    [[nodiscard]] decltype(auto) depth() const { return member<&record_of<V>::depth>(*this); }
 
-    [[nodiscard]] decltype(auto) mark() const { return self().template member<&urd::record_of<V>::mark>(); }
+    [[nodiscard]] decltype(auto) mark() const { return member<&record_of<V>::mark>(*this); }
 };
 
 namespace
@@ -268,8 +268,8 @@ private:
 /// The builders a copy draws.
 struct Storage
 {
-    urd::Store<urd::slots<urd::builder<Leaf, Layer>>> leaves;
-    urd::Store<urd::slots<urd::builder<Bundle, Layer>>> nodes;
+    urd::Slots<urd::builder<Leaf, Layer>> leaves;
+    urd::Slots<urd::builder<Bundle, Layer>> nodes;
 
     template<typename T>
     auto checkout()
@@ -348,7 +348,7 @@ TEST(Copy, ChildrenAreBuiltFromTheirRecordsAndInternedBack)
     auto storage = Storage {};
     auto source = Layer();
     auto target = Layer();
-    auto leaves = urd::Store<urd::sequence<urd::child<Leaf, Layer>>> {};
+    auto leaves = urd::Sequence<urd::child<Leaf, Layer>> {};
     leaves.emplace_back(leaf_in(source, storage, 3));
     leaves.emplace_back(leaf_in(source, storage, 5));
 

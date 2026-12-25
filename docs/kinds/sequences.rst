@@ -6,11 +6,11 @@ Sequences
 .. code-block:: cpp
 
    template<typename T, typename... Properties>
-   using Sequence = Store<sequence<T>, Properties...>;   // written out as Store<sequence<T>, ...> in code
+   using Sequence = urd::Sequence<T, Properties...>;
 
 .. cpp:class:: Sequence
 
-   A sequence: ``Store<sequence<T>, Properties...>``. The name ``Sequence`` stands for the resolved Store type on this page.
+   A sequence: ``Sequence<T, Properties...>``. The name ``Sequence`` stands for the resolved Store type on this page.
 
 .. cpp:namespace:: urd::Sequence
 
@@ -23,22 +23,22 @@ With ``sorted`` it keeps its elements in order and takes ``insert`` instead of `
 
    * - Request
      - Representation
-   * - ``Store<sequence<T>>``
+   * - ``Sequence<T>``
      - ``std::vector``
-   * - ``Store<multiset<T>, sorted>``
+   * - ``Multiset<T, sorted>``
      - ``boost::container::flat_multiset``
-   * - ``Store<multiset<T>, sorted, unique>``
+   * - ``Multiset<T, sorted, unique>``
      - ``SortedBlockSet``: a sorted sequence of unique values in blocks, inserting and erasing in O(log n), its
        elements by position (``frozen`` or ``small``: a flat container)
-   * - ``Store<sequence<T>, stable_refs>``
+   * - ``Sequence<T, stable_refs>``
      - ``SegmentedVector`` (thread-safe with ``concurrent``, which implies ``stable_refs``). A sequence with stable
        references changes at its end only: ``pop_back``, ``clear`` and a shrinking ``resize``, no ``erase`` or
        ``insert`` at a position, which would move the elements after; with ``monotone``, not even those.
-   * - ``Store<sequence<Store<sequence<T>, frozen>>>``
+   * - ``Sequence<Sequence<T, frozen>>``
      - ``Jagged`` (compressed rows, any depth)
-   * - ``Store<sequence<Store<...>>, fixed_shape>``
+   * - ``Sequence<Store<...>, fixed_shape>``
      - ``Jagged`` built from :cpp:struct:`row_lengths`
-   * - ``Store<sequence<Row>, retains>`` with a ``retains`` row
+   * - ``Sequence<Row, retains>`` with a ``retains`` row
      - ``RowPool``
 
 Template parameters
@@ -142,10 +142,10 @@ Example
 
 .. code-block:: cpp
 
-   using Log = Store<sequence<Event>, monotone>;                       // only grows
-   using Rows = Store<sequence<Store<sequence<int>, frozen>>>;             // compressed rows: one array, one of offsets
+   using Log = Sequence<Event, monotone>;                       // only grows
+   using Rows = Sequence<Sequence<int, frozen>>;             // compressed rows: one array, one of offsets
    auto rows = Rows { { 1, 2, 3 }, { 4 } };
    std::span<const int> first = rows[0];
-   using Bits = Store<sequence<Store<set<Vertex>, dense>>, fixed_shape>;   // a bit matrix
+   using Bits = Sequence<Set<Vertex, dense>, fixed_shape>;   // a bit matrix
    auto bits = Bits(row_lengths { 8, 8, 8 });
    bits[1].insert(Vertex { 3 });

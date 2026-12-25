@@ -196,7 +196,7 @@ static_assert(urd::detail::in_format(urd::detail::format_of<tally::tally_kind> {
                                      urd::detail::property_set::of({ tally::tallying::tallied, urd::threading::concurrent })));
 static_assert(tally::tally_decl::words == 3);
 // urd's own kinds are untouched by the new one.
-static_assert(std::same_as<urd::Store<urd::sequence<int>>::representation, std::vector<int>>);
+static_assert(std::same_as<urd::Sequence<int>::representation, std::vector<int>>);
 
 TEST(OutsideKind, ResolvesAndOffersItsFacet)
 {

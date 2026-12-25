@@ -59,8 +59,7 @@ struct urd::Hash<Probe>
 namespace
 {
 
-using urd::pool;
-using urd::Store;
+using urd::Pool;
 
 // prehash hashes once; lookups by its result do not hash again.
 template<typename Pool>
@@ -96,22 +95,22 @@ void finds_and_inserts_hashing_once()
     EXPECT_EQ(hashes_of[3], 1);
 }
 
-TEST(Prehashed, RecordInterner) { finds_and_inserts_hashing_once<Store<pool<Probe>, urd::flat>>(); }
+TEST(Prehashed, RecordInterner) { finds_and_inserts_hashing_once<Pool<Probe, urd::flat>>(); }
 
-TEST(Prehashed, ThreadSafeRecordInterner) { finds_and_inserts_hashing_once<Store<pool<Probe>, urd::flat, urd::concurrent>>(); }
+TEST(Prehashed, ThreadSafeRecordInterner) { finds_and_inserts_hashing_once<Pool<Probe, urd::flat, urd::concurrent>>(); }
 
-TEST(Prehashed, ValueInterner) { finds_and_inserts_hashing_once<Store<pool<Probe>>>(); }
+TEST(Prehashed, ValueInterner) { finds_and_inserts_hashing_once<Pool<Probe>>(); }
 
 TEST(Prehashed, ArenaInterner) { finds_and_inserts_hashing_once<urd::repr::Numbered<urd::repr::ArenaInterner<Probe>>>(); }
 
 TEST(Prehashed, ThreadSafeArenaInterner) { finds_and_inserts_hashing_once<urd::repr::Numbered<urd::repr::ArenaInterner<Probe, true>>>(); }
 
-TEST(Prehashed, LayeredPool) { finds_and_inserts_hashing_once<Store<pool<Probe>, urd::flat, urd::layered>>(); }
+TEST(Prehashed, LayeredPool) { finds_and_inserts_hashing_once<Pool<Probe, urd::flat, urd::layered>>(); }
 
 // A layered pool hashes a key once for its whole chain of layers, not once per layer.
 TEST(Prehashed, LayeredPoolHashesOnceForTheChain)
 {
-    using Keys = Store<pool<Probe>, urd::flat, urd::layered>;
+    using Keys = Pool<Probe, urd::flat, urd::layered>;
     auto root = Keys(urd::layer { 0 });
     const auto one = root.insert(Probe { 1 }).first;
     auto middle = Keys(urd::layer { 1 });
@@ -153,7 +152,7 @@ struct Unique
 // A factory may give a reference to the record: the arena interner serializes it, and needs no copy of its own.
 TEST(Prehashed, FactoryGivesAReference)
 {
-    auto names = Store<pool<Unique>, urd::flat>(urd::layer { 0 });
+    auto names = Pool<Unique, urd::flat>(urd::layer { 0 });
     const auto on = Unique("on");
     const auto key = urd::prehash(on);
     const auto [index, inserted] = names.insert(key, [&on](auto) -> const Unique& { return on; });
@@ -196,14 +195,14 @@ TEST(Prehashed, ArenaInternsRecordsNamingBaseMembers)
         EXPECT_EQ(records[on].arity, 2U);
         EXPECT_GT(urd::memory_usage(records), 0U);
     };
-    check.template operator()<Store<pool<Derived>, urd::flat>>();
-    check.template operator()<Store<pool<Derived>, urd::flat, urd::stable_refs, urd::concurrent>>();
+    check.template operator()<Pool<Derived, urd::flat>>();
+    check.template operator()<Pool<Derived, urd::flat, urd::stable_refs, urd::concurrent>>();
 }
 
 // A single-threaded arena pool owns nothing until its first record (a repository holds one per record type).
 TEST(Prehashed, EmptyPoolsOwnNoMemory)
 {
-    auto names = Store<pool<Unique>, urd::flat>(urd::layer { 0 });
+    auto names = Pool<Unique, urd::flat>(urd::layer { 0 });
     EXPECT_EQ(urd::memory_usage(names), 0U);
     EXPECT_TRUE(names.find(Unique("on")).is_none());
     EXPECT_EQ(names.size(), 0U);
@@ -213,8 +212,8 @@ TEST(Prehashed, EmptyPoolsOwnNoMemory)
     EXPECT_GT(urd::memory_usage(names), 0U);
 
     // So does a single-threaded indexed set (a positional set, a value or record interner).
-    auto symbols = Store<urd::set<int>, urd::positional, urd::monotone>(urd::layer { 0 });
-    auto values = Store<pool<Probe>>(urd::layer { 0 });
+    auto symbols = urd::Set<int, urd::positional, urd::monotone>(urd::layer { 0 });
+    auto values = Pool<Probe>(urd::layer { 0 });
     EXPECT_EQ(urd::memory_usage(symbols), 0U);
     EXPECT_EQ(urd::memory_usage(values), 0U);
     EXPECT_FALSE(symbols.contains(3));
@@ -227,7 +226,7 @@ TEST(Prehashed, EmptyPoolsOwnNoMemory)
 // A positional set (an indexed set) inserts by a prehashed key too.
 TEST(Prehashed, PositionalSet)
 {
-    auto keys = Store<urd::set<Probe>, urd::positional, urd::monotone>(urd::layer { 0 });
+    auto keys = urd::Set<Probe, urd::positional, urd::monotone>(urd::layer { 0 });
     hashes = 0;
     const auto seven = Probe { 7 };
     const auto key = urd::prehash(seven);
@@ -241,7 +240,7 @@ TEST(Prehashed, PositionalSet)
 // A hash set and a hash map find by a prehashed key, as by their heterogeneous lookup.
 TEST(Prehashed, HashSetAndMap)
 {
-    auto keys = Store<urd::set<Probe>> { Probe { 4 } };
+    auto keys = urd::Set<Probe> { Probe { 4 } };
     hashes = 0;
     const auto four_key = Probe { 4 };
     const auto four = urd::prehash(four_key);
@@ -252,7 +251,7 @@ TEST(Prehashed, HashSetAndMap)
     EXPECT_EQ(*keys.find(four), Probe { 4 });
     EXPECT_EQ(hashes, 2);
 
-    auto arity = Store<urd::map<std::string, int>> { { "on", 2 }, { "clear", 1 } };
+    auto arity = urd::Map<std::string, int> { { "on", 2 }, { "clear", 1 } };
     const auto name = std::string("on");
     const auto on = urd::prehash(name);
     EXPECT_EQ(arity.find(on)->second, 2);

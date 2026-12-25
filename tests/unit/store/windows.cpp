@@ -24,7 +24,7 @@
 namespace
 {
 
-using Set = urd::Store<urd::set<std::uint32_t>, urd::dense>;
+using Set = urd::Set<std::uint32_t, urd::dense>;
 using Model = std::set<std::uint32_t>;
 
 std::vector<std::uint32_t> keys_of(const Set& set) { return { set.begin(), set.end() }; }

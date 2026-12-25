@@ -33,7 +33,7 @@ template<typename V, bool Partitioned, bool Undirected, bool InRows>
 class BitMatrix : public graphs::PartRows<BitMatrix<V, Partitioned, Undirected, InRows>, V, Partitioned, Undirected, InRows>
 {
     using base = graphs::PartRows<BitMatrix<V, Partitioned, Undirected, InRows>, V, Partitioned, Undirected, InRows>;
-    using Rows = Store<sequence<Store<sequence<Store<set<std::size_t>, dense>>, fixed_shape>>, fixed_shape>;
+    using Rows = Sequence<Sequence<Set<std::size_t, dense>, fixed_shape>, fixed_shape>;
 
 public:
     BitMatrix() = default;

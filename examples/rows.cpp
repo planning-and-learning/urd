@@ -22,22 +22,21 @@
 #include <utility>
 #include <vector>
 
-using urd::map;
-using urd::sequence;
-using urd::Store;
+using urd::Map;
+using urd::Sequence;
 
-using Row = Store<sequence<int>, urd::frozen>;                      // written once
-using GrowingRow = Store<sequence<int>, urd::retains>;              // grows, keeps its storage when cleared
-using Rows = Store<sequence<Row>>;                                  // rows written once
-using Scratch = Store<sequence<GrowingRow>, urd::retains>;          // a buffer of buffers, reset every round
-using Blocks = Store<sequence<Store<sequence<Row>, urd::frozen>>>;  // three levels
+using Row = Sequence<int, urd::frozen>;               // written once
+using GrowingRow = Sequence<int, urd::retains>;       // grows, keeps its storage when cleared
+using Rows = Sequence<Row>;                           // rows written once
+using Scratch = Sequence<GrowingRow, urd::retains>;   // a buffer of buffers, reset every round
+using Blocks = Sequence<Sequence<Row, urd::frozen>>;  // three levels
 
 int main()
 {
     std::cout << "Rows:\n";
-    example::show<Rows>("Store<sequence<Store<sequence<int>, frozen>>>               rows written once");
-    example::show<Scratch>("Store<sequence<Store<sequence<int>, retains>>, retains>    rows that grow, reset every round");
-    example::show<Store<sequence<Store<sequence<int>>>>>("Store<sequence<Store<sequence<int>>>>                       anything else");
+    example::show<Rows>("Sequence<Sequence<int, frozen>>                             rows written once");
+    example::show<Scratch>("Sequence<Sequence<int, retains>, retains>                  rows that grow, reset every round");
+    example::show<Sequence<Sequence<int>>>("Sequence<Sequence<int>>                                     anything else");
     example::show<Blocks>("three levels, all frozen                              (one offsets array per level)");
 
     // Frozen rows lie in one array; a row is a read-only slice of it (a std::span).
@@ -69,8 +68,8 @@ int main()
     std::cout << "\nblock 0, row 1, element 1: " << blocks[0][1][1] << '\n';
 
     // By key instead of position: a frozen multimap with dense keys is CSR too, built from pairs in any order.
-    using Edges = Store<map<int, int>, urd::multi, urd::dense, urd::frozen>;
-    example::show<Edges>("Store<map<int, int>, multi, dense, frozen>     each key's values together");
+    using Edges = Map<int, int, urd::multi, urd::dense, urd::frozen>;
+    example::show<Edges>("Map<int, int, multi, dense, frozen>            each key's values together");
     const auto pairs = std::vector<std::pair<int, int>> { { 2, 3 }, { 0, 1 }, { 2, 0 }, { 1, 2 } };
     const auto edges = Edges(pairs.begin(), pairs.end());
     std::cout << "values of 2:";
@@ -78,7 +77,7 @@ int main()
         std::cout << ' ' << (*edge).second;
 
     // A graph: with bidirectional, the keys of a value too, so a vertex's predecessors as well as its successors.
-    const auto graph = Store<map<int, int>, urd::multi, urd::dense, urd::frozen, urd::bidirectional>(pairs.begin(), pairs.end());
+    const auto graph = Map<int, int, urd::multi, urd::dense, urd::frozen, urd::bidirectional>(pairs.begin(), pairs.end());
     std::cout << "\npredecessors of 0:";
     for (const int source : graph.keys(0))
         std::cout << ' ' << source;

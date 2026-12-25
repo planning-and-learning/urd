@@ -64,14 +64,13 @@
 namespace
 {
 
-using urd::map;
-using urd::multiset;
-using urd::queue;
-using urd::sequence;
-using urd::set;
-using urd::Store;
-using SortedKey = Store<set<int>, urd::sorted, urd::frozen>;
-using BitKey = Store<set<int>, urd::dense, urd::frozen, urd::sorted>;
+using urd::Map;
+using urd::Multiset;
+using urd::Queue;
+using urd::Sequence;
+using urd::Set;
+using SortedKey = Set<int, urd::sorted, urd::frozen>;
+using BitKey = Set<int, urd::dense, urd::frozen, urd::sorted>;
 
 constexpr int RANGE = 25;
 constexpr int STEPS = 2000;
@@ -157,18 +156,18 @@ struct Fact
 TEST(Store, KeysThatNameTheirIdentity)
 {
     const auto facts = std::vector<Fact> { { 3, {} }, { 1, { 2 } }, { 1, { 2 } }, { 1, { 1 } } };
-    const auto hashed = Store<set<Fact>>(facts.begin(), facts.end());
+    const auto hashed = Set<Fact>(facts.begin(), facts.end());
     EXPECT_EQ(hashed.size(), 3U);
     EXPECT_TRUE(hashed.contains(Fact { 1, { 2 } }));
 
     // Ordered member by member: predicate, then objects.
-    const auto tree = Store<set<Fact>, urd::sorted>(facts.begin(), facts.end());
-    const auto flat = Store<set<Fact>, urd::sorted, urd::frozen>(facts.begin(), facts.end());
+    const auto tree = Set<Fact, urd::sorted>(facts.begin(), facts.end());
+    const auto flat = Set<Fact, urd::sorted, urd::frozen>(facts.begin(), facts.end());
     EXPECT_EQ(tree.begin()->objects, std::vector<int>({ 1 }));
     EXPECT_EQ(flat.begin()->objects, std::vector<int>({ 1 }));
     EXPECT_EQ(std::prev(flat.end())->predicate, 3);
 
-    auto counts = Store<map<Fact, int>>();
+    auto counts = Map<Fact, int>();
     counts[Fact { 1, {} }] += 2;
     EXPECT_EQ(counts.at(Fact { 1, {} }), 2);
 }
@@ -180,32 +179,32 @@ TEST(Store, BehavesLikeTheStandardContainers)
 {
     for (unsigned seed = 0; seed < 5; ++seed)
     {
-        behaves_like_std_set<Store<set<int>>>(seed);
-        behaves_like_std_set<Store<set<int>, urd::sorted>>(seed);
-        behaves_like_std_set<Store<set<int>, urd::small>>(seed);
-        behaves_like_std_set<Store<set<int>, urd::sorted, urd::small>>(seed);
-        behaves_like_std_multiset<Store<multiset<int>, urd::sorted>>(seed);
+        behaves_like_std_set<Set<int>>(seed);
+        behaves_like_std_set<Set<int, urd::sorted>>(seed);
+        behaves_like_std_set<Set<int, urd::small>>(seed);
+        behaves_like_std_set<Set<int, urd::sorted, urd::small>>(seed);
+        behaves_like_std_multiset<Multiset<int, urd::sorted>>(seed);
     }
 }
 
 TEST(Store, BuildsAndChangesAsAsked)
 {
     // Built from elements, which the representation puts in the order asked for.
-    const auto ids = Store<set<int>, urd::sorted> { 3, 1, 3, 2 };
+    const auto ids = Set<int, urd::sorted> { 3, 1, 3, 2 };
     EXPECT_TRUE(std::vector<int>(ids.begin(), ids.end()) == std::vector<int>({ 1, 2, 3 }));
     EXPECT_TRUE(*ids.lower_bound(2) == 2 && ids.upper_bound(3) == ids.end() && *ids.rbegin() == 3);
-    const auto first = Store<multiset<int>, urd::sorted, urd::nonempty> { 5, 4 };
+    const auto first = Multiset<int, urd::sorted, urd::nonempty> { 5, 4 };
     EXPECT_TRUE(first.front() == 4 && first[1] == 5 && first.back() == 5);
 
-    const auto frozen = Store<set<int>, urd::sorted, urd::frozen> { 2, 3, 5 };
+    const auto frozen = Set<int, urd::sorted, urd::frozen> { 2, 3, 5 };
     EXPECT_TRUE(frozen.contains(5) && !frozen.contains(4));
 
     // A plain sequence reads and changes like std::vector.
-    auto numbers = Store<sequence<int>> { 1, 2, 3, 2 };
+    auto numbers = Sequence<int> { 1, 2, 3, 2 };
     numbers[0] = 7;
     numbers.insert(numbers.begin() + 1, 9);
     EXPECT_TRUE(erase(numbers, 2) == 2);
-    EXPECT_TRUE(numbers == (Store<sequence<int>> { 7, 9, 3 }) && numbers.at(2) == 3 && numbers < Store<sequence<int>> { 8 });
+    EXPECT_TRUE(numbers == (Sequence<int> { 7, 9, 3 }) && numbers.at(2) == 3 && numbers < Sequence<int> { 8 });
     EXPECT_TRUE(erase_if(numbers, [](int element) { return element > 8; }) == 1 && numbers.size() == 2);
 }
 
@@ -213,13 +212,13 @@ TEST(Store, BuildsAndChangesAsAsked)
 TEST(Store, OrdersAndErasesAsItCompares)
 {
     const auto nan = std::numeric_limits<double>::quiet_NaN();
-    const auto with_nan = Store<sequence<double>> { 1.0, nan };
-    EXPECT_TRUE(with_nan == (Store<sequence<double>> { 1.0, nan }));
-    EXPECT_EQ(with_nan <=> (Store<sequence<double>> { 1.0, nan }), std::strong_ordering::equal);
-    EXPECT_EQ(with_nan <=> (Store<sequence<double>> { 1.0, 2.0 }), std::strong_ordering::greater);
-    auto numbers = Store<sequence<double>> { nan, 1.0, nan };
+    const auto with_nan = Sequence<double> { 1.0, nan };
+    EXPECT_TRUE(with_nan == (Sequence<double> { 1.0, nan }));
+    EXPECT_EQ(with_nan <=> (Sequence<double> { 1.0, nan }), std::strong_ordering::equal);
+    EXPECT_EQ(with_nan <=> (Sequence<double> { 1.0, 2.0 }), std::strong_ordering::greater);
+    auto numbers = Sequence<double> { nan, 1.0, nan };
     EXPECT_EQ(erase(numbers, nan), 2U);
-    EXPECT_TRUE(numbers == (Store<sequence<double>> { 1.0 }));
+    EXPECT_TRUE(numbers == (Sequence<double> { 1.0 }));
 }
 
 namespace
@@ -230,14 +229,14 @@ class SetAlgebra : public testing::Test
 {
 };
 
-using Sets = testing::Types<Store<set<int>>,
-                            Store<set<int>, urd::sorted>,
-                            Store<set<int>, urd::small>,
-                            Store<set<int>, urd::stable_refs>,
-                            Store<set<int>, urd::dense>,
-                            Store<set<int>, urd::dense, urd::constant_clear>,
-                            Store<set<int>, urd::insertion_ordered>,
-                            Store<set<int>, urd::dense, urd::proportional_clear>>;
+using Sets = testing::Types<Set<int>,
+                            Set<int, urd::sorted>,
+                            Set<int, urd::small>,
+                            Set<int, urd::stable_refs>,
+                            Set<int, urd::dense>,
+                            Set<int, urd::dense, urd::constant_clear>,
+                            Set<int, urd::insertion_ordered>,
+                            Set<int, urd::dense, urd::proportional_clear>>;
 TYPED_TEST_SUITE(SetAlgebra, Sets);
 
 // Inclusion, overlap, union, intersection and difference: the Stores whose container has them (a bitset's words).
@@ -246,7 +245,7 @@ class DenseSetAlgebra : public testing::Test
 {
 };
 
-using DenseSets = testing::Types<Store<set<int>, urd::dense>, Store<set<int>, urd::dense, urd::proportional_clear>>;
+using DenseSets = testing::Types<Set<int, urd::dense>, Set<int, urd::dense, urd::proportional_clear>>;
 TYPED_TEST_SUITE(DenseSetAlgebra, DenseSets);
 
 std::vector<int> sorted_copy(const auto& set)
@@ -300,7 +299,7 @@ TYPED_TEST(DenseSetAlgebra, AgreesWithTheStandardAlgorithms)
 // An insertion-ordered set keeps its elements in one array, so it has positions without asking for positional.
 TEST(Positions, InsertionOrderedSetsHaveThem)
 {
-    auto names = Store<set<std::string>, urd::insertion_ordered>(urd::layer { 0 });
+    auto names = Set<std::string, urd::insertion_ordered>(urd::layer { 0 });
     names.insert("b");
     names.insert("a");
     EXPECT_EQ(names[0], "b");
@@ -311,24 +310,24 @@ TEST(Positions, InsertionOrderedSetsHaveThem)
 // A sorted Store's least and greatest elements are its first and last, O(1) in a tree or a sorted array.
 TEST(Ends, SortedStoresHaveTheirLeastAndGreatest)
 {
-    const auto tree = Store<set<int>, urd::sorted> { 5, 1, 3 };
+    const auto tree = Set<int, urd::sorted> { 5, 1, 3 };
     EXPECT_EQ(tree.front(), 1);
     EXPECT_EQ(tree.back(), 5);
-    const auto flat = Store<set<int>, urd::sorted, urd::frozen> { 5, 1, 3 };
+    const auto flat = Set<int, urd::sorted, urd::frozen> { 5, 1, 3 };
     EXPECT_EQ(flat.front(), 1);
-    const auto map = Store<urd::map<int, int>, urd::sorted> { { 2, 20 }, { 1, 10 } };
+    const auto map = urd::Map<int, int, urd::sorted> { { 2, 20 }, { 1, 10 } };
     EXPECT_EQ(map.front().second, 10);
     EXPECT_EQ(map.back().first, 2);
 }
 
 template<typename S>
 concept has_front = requires(const S& store) { store.front(); };
-static_assert(!has_front<Store<set<int>, urd::dense, urd::sorted>> && !has_front<Store<set<int>>>);
+static_assert(!has_front<Set<int, urd::dense, urd::sorted>> && !has_front<Set<int>>);
 
 // An insertion-ordered map gives its keys and values as spans in insertion order, and an entry's position.
 TEST(Entries, KeysAndValuesInInsertionOrder)
 {
-    auto costs = Store<map<int, double>, urd::dense, urd::insertion_ordered>();
+    auto costs = Map<int, double, urd::dense, urd::insertion_ordered>();
     costs.try_emplace(7, 1.5);
     costs.try_emplace(2, 0.5);
     costs.insert_or_assign(7, 2.5);
@@ -397,14 +396,14 @@ TYPED_TEST(SetAlgebra, MergeAgreesWithTheStandardSets)
 // Stores as sorted keys: ordered lexicographically by their elements, equal by contents.
 TEST(Less, StoresAsKeys)
 {
-    using Inner = Store<set<int>, urd::sorted>;
+    using Inner = Set<int, urd::sorted>;
     const auto less = urd::Less<Inner> {};
     EXPECT_TRUE(less(Inner { 1, 2 }, Inner { 1, 3 }));
     EXPECT_TRUE(less(Inner { 1, 2 }, Inner { 1, 2, 3 }));
     EXPECT_FALSE(less(Inner { 2, 1 }, Inner { 1, 2 }));
     EXPECT_TRUE(urd::EqualTo<Inner> {}(Inner { 2, 1 }, Inner { 1, 2 }));
 
-    auto by_contents = Store<set<Inner>, urd::sorted>();
+    auto by_contents = Set<Inner, urd::sorted>();
     by_contents.insert(Inner { 3 });
     by_contents.insert(Inner { 1, 2 });
     by_contents.insert(Inner { 2, 1 });
@@ -415,19 +414,19 @@ TEST(Less, StoresAsKeys)
 // Stores as hashed keys: found whatever order the key was built in, and whatever storage a bitset grew to.
 TEST(Hash, StoresAsKeys)
 {
-    auto plans = Store<map<SortedKey, int>>();
+    auto plans = Map<SortedKey, int>();
     plans.insert({ SortedKey { 3, 1, 2 }, 7 });
     EXPECT_EQ(plans.at(SortedKey { 1, 2, 3 }), 7);
     EXPECT_FALSE(plans.contains(SortedKey { 1, 2 }));
 
-    auto grown = Store<set<int>, urd::dense, urd::sorted> { 1, 2 };
+    auto grown = Set<int, urd::dense, urd::sorted> { 1, 2 };
     grown.insert(200);
     grown.erase(200);
-    const auto small = Store<set<int>, urd::dense, urd::sorted> { 1, 2 };
+    const auto small = Set<int, urd::dense, urd::sorted> { 1, 2 };
     EXPECT_EQ(grown, small);
-    using Key = Store<set<int>, urd::dense, urd::sorted>;
+    using Key = Set<int, urd::dense, urd::sorted>;
     EXPECT_EQ(urd::Hash<Key> {}(grown), urd::Hash<Key> {}(small));
-    auto seen = Store<set<Key>>();
+    auto seen = Set<Key>();
     seen.insert(grown);
     EXPECT_TRUE(seen.contains(small));
 }
@@ -461,7 +460,7 @@ struct ByDistance
 TEST(OrderBy, AStoreIsBuiltWithAnInstanceOfItsOrder)
 {
     const auto origin = 10;
-    auto near = Store<set<int>, urd::sorted, urd::order_by<ByDistance>>(ByDistance { &origin });
+    auto near = Set<int, urd::sorted, urd::order_by<ByDistance>>(ByDistance { &origin });
     near.insert(3);
     near.insert(12);
     near.insert(9);
@@ -472,7 +471,7 @@ TEST(OrderBy, AStoreIsBuiltWithAnInstanceOfItsOrder)
 // any comparator; to keep both, the projection names what tells them apart.
 TEST(OrderBy, EqualProjectionsAreOneElement)
 {
-    using ByF = Store<set<Node>, urd::sorted, urd::order_by<urd::by<&Node::f>>>;
+    using ByF = Set<Node, urd::sorted, urd::order_by<urd::by<&Node::f>>>;
     static_assert(std::same_as<ByF::representation, std::set<Node, urd::by<&Node::f>>>);
     const auto ids = [](const auto& nodes)
     {
@@ -485,14 +484,14 @@ TEST(OrderBy, EqualProjectionsAreOneElement)
     EXPECT_EQ(ids(nodes), (std::vector<int> { 4, 2, 1 }));
     EXPECT_TRUE(nodes.contains(Node { 3, 5, 0 }));  // equivalent to node 1
 
-    using ByFThenId = Store<set<Node>, urd::sorted, urd::order_by<urd::by<[](const Node& node) { return std::tuple(node.f, node.id); }>>>;
+    using ByFThenId = Set<Node, urd::sorted, urd::order_by<urd::by<[](const Node& node) { return std::tuple(node.f, node.id); }>>>;
     const auto distinct = ByFThenId { Node { 1, 5, 0 }, Node { 2, 3, 0 }, Node { 3, 5, 0 }, Node { 4, 1, 0 } };
     EXPECT_EQ(ids(distinct), (std::vector<int> { 4, 2, 1, 3 }));
 }
 
 TEST(OrderBy, MapsOrderTheirKeysByTheProjection)
 {
-    auto costs = Store<map<Node, std::string>, urd::sorted, urd::order_by<urd::by<&Node::f>>>();
+    auto costs = Map<Node, std::string, urd::sorted, urd::order_by<urd::by<&Node::f>>>();
     costs.insert_or_assign(Node { 1, 9, 0 }, "late");
     costs.insert_or_assign(Node { 2, 2, 0 }, "early");
     EXPECT_EQ(costs.begin()->second, "early");
@@ -500,7 +499,7 @@ TEST(OrderBy, MapsOrderTheirKeysByTheProjection)
 
 TEST(OrderBy, PriorityQueuePopsByTheProjection)
 {
-    using Open = Store<queue<Node>, urd::by_priority, urd::order_by<urd::by<[](const Node& node) { return std::tuple(node.f, -node.g); }>>>;
+    using Open = Queue<Node, urd::by_priority, urd::order_by<urd::by<[](const Node& node) { return std::tuple(node.f, -node.g); }>>>;
     auto open = Open();
     open.push(Node { 1, 4, 1 });
     open.push(Node { 2, 4, 3 });
@@ -523,7 +522,7 @@ TEST(OrderBy, QueueOfUnorderedElements)
         std::string name;
     };
 
-    auto tasks = Store<queue<Task>, urd::by_priority, urd::order_by<urd::by<&Task::cost>>>();
+    auto tasks = Queue<Task, urd::by_priority, urd::order_by<urd::by<&Task::cost>>>();
     tasks.push(Task { 7, "b" });
     tasks.push(Task { 2, "a" });
     EXPECT_EQ(tasks.top().name, "a");
@@ -533,12 +532,12 @@ TEST(OrderBy, QueueOfUnorderedElements)
 
 // Unique values in order that change: a sorted multiset in blocks, which inserts and erases in O(log n) and keeps their
 // positions; not where duplicates are kept, nor where it is frozen or small (one array serves those best).
-using LargeSorted = Store<multiset<int>, urd::sorted, urd::unique>;
+using LargeSorted = Multiset<int, urd::sorted, urd::unique>;
 using Blocks512 = urd::repr::SortedBlockSet<int, urd::Less<int>, 512>;
 static_assert(std::same_as<LargeSorted::representation, Blocks512>);
-static_assert(!std::same_as<Store<multiset<int>, urd::sorted>::representation, Blocks512>);
-static_assert(!std::same_as<Store<multiset<int>, urd::sorted, urd::unique, urd::frozen>::representation, Blocks512>);
-static_assert(!std::same_as<Store<multiset<int>, urd::sorted, urd::unique, urd::small>::representation, Blocks512>);
+static_assert(!std::same_as<Multiset<int, urd::sorted>::representation, Blocks512>);
+static_assert(!std::same_as<Multiset<int, urd::sorted, urd::unique, urd::frozen>::representation, Blocks512>);
+static_assert(!std::same_as<Multiset<int, urd::sorted, urd::unique, urd::small>::representation, Blocks512>);
 
 TEST(SortedBlockSet, IsASortedMultisetOfUniqueValuesWithPositions)
 {
@@ -670,7 +669,7 @@ struct ByFirst
 // A transparent order takes another form of a key in the ordered lookups, in the Store and in a range read from it.
 TEST(SortedBlockSet, LooksUpByAnyKeyItsOrderCompares)
 {
-    auto pairs = Store<multiset<std::pair<int, int>>, urd::sorted, urd::unique, urd::order_by<ByFirst>>();
+    auto pairs = Multiset<std::pair<int, int>, urd::sorted, urd::unique, urd::order_by<ByFirst>>();
     for (int i = 0; i < 2000; i += 2)
         pairs.insert({ i, -i });
     EXPECT_EQ(pairs.lower_bound(501)->first, 502);

@@ -6,11 +6,11 @@ Sets
 .. code-block:: cpp
 
    template<typename K, typename... Properties>
-   using Set = Store<set<K>, Properties...>;        // written out as Store<set<K>, ...> in code
+   using Set = urd::Set<K, Properties...>;
 
 .. cpp:class:: Set
 
-   A set: ``Store<set<K>, Properties...>``. The name ``Set`` stands for the resolved Store type on this page.
+   A set: ``Set<K, Properties...>``. The name ``Set`` stands for the resolved Store type on this page.
 
 .. cpp:namespace:: urd::Set
 
@@ -23,29 +23,29 @@ what the request says; the registry picks the container (:doc:`../RESOLUTION`).
 
    * - Request
      - Representation
-   * - ``Store<set<K>>``
+   * - ``Set<K>``
      - ``gtl::flat_hash_set`` (open addressing)
-   * - ``Store<set<K>, sorted>``
+   * - ``Set<K, sorted>``
      - ``std::set``
-   * - ``Store<set<K>, sorted, frozen>``
+   * - ``Set<K, sorted, frozen>``
      - ``boost::container::flat_set`` (a sorted vector); also a ``small`` sorted set
-   * - ``Store<set<K>, sorted, positional>``, and a sorted set that changes and needs what ``std::set`` lacks
+   * - ``Set<K, sorted, positional>``, and a sorted set that changes and needs what ``std::set`` lacks
      - ``SortedBlockSet``: sorted blocks (``layout`` ``blocks``) and a Fenwick tree over their sizes; insert, erase and
        lookup in O(log n), positions by the tree; emptied blocks kept (``retains``)
-   * - ``Store<set<K>, stable_refs>``
+   * - ``Set<K, stable_refs>``
      - ``std::unordered_set``
-   * - ``Store<set<K>, stable_refs, retains>``
+   * - ``Set<K, stable_refs, retains>``
      - ``RecyclingSet`` over ``std::unordered_set`` (over ``std::set`` with ``sorted``): erased nodes are kept for the
        next elements
-   * - ``Store<set<I>, dense>``
+   * - ``Set<I, dense>``
      - ``DenseSet`` (a bitset), with ``proportional_clear`` one that clears only the words it set
-   * - ``Store<set<I>, dense, constant_clear>``
+   * - ``Set<I, dense, constant_clear>``
      - ``SparseSet`` (Briggs–Torczon)
-   * - ``Store<set<K>, insertion_ordered>``, ``positional``
+   * - ``Set<K, insertion_ordered>``, ``positional``
      - ``IndexedSet`` (a vector plus a hash table of positions); with ``monotone``, an interner
-   * - ``Store<set<K>, positional, monotone, stable_refs>``
+   * - ``Set<K, positional, monotone, stable_refs>``
      - ``StableIndexedSet``: the elements in segments that never move, no lock
-   * - ``Store<set<K>, concurrent>``
+   * - ``Set<K, concurrent>``
      - ``gtl::parallel_flat_hash_set`` (16 shards, a mutex each); with ``stable_refs``, ``parallel_node_hash_set``
        (a node per element); ``positional, monotone, concurrent``: ``ConcurrentIndexedSet``
 
@@ -271,11 +271,11 @@ Example
 
 .. code-block:: cpp
 
-   using Seen = Store<set<User>, dense>;                 // a bitset: User 17 is bit 17
+   using Seen = Set<User, dense>;                 // a bitset: User 17 is bit 17
    auto seen = Seen { start };
    if (seen.insert(next).second) frontier.push(next);
 
-   using Names = Store<set<std::string>, positional, monotone>;   // an interner
+   using Names = Set<std::string, positional, monotone>;   // an interner
    auto names = Names(urd::layer { 0 });                         // numbered: its views are (index, 0)
    const auto [it, fresh] = names.insert("block");
    const urd::index<std::string> block = names.index(it);         // 0

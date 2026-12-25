@@ -18,13 +18,13 @@ resolve to, as it includes the representation itself.
 
 .. code-block:: cpp
 
-   #include <urd/python/sequences/sequence.hpp>      // Store<sequence<T>>: std::vector
-   #include <urd/python/maps/unordered_flat_map.hpp>  // Store<map<K, V>>: gtl::flat_hash_map
+   #include <urd/python/sequences/sequence.hpp>      // Sequence<T>: std::vector
+   #include <urd/python/maps/unordered_flat_map.hpp>  // Map<K, V>: gtl::flat_hash_map
 
    NB_MODULE(example, m)
    {
-       m.def("names", [] { return urd::Store<urd::sequence<std::string>> { "on", "clear" }; });
-       m.def("arity", [](urd::Store<urd::map<std::string, int>> arity) { return arity.size(); });
+       m.def("names", [] { return urd::Sequence<std::string> { "on", "clear" }; });
+       m.def("arity", [](urd::Map<std::string, int> arity) { return arity.size(); });
    }
 
 Casters exist for the sequences (``sequence``, ``segmented``), the sets (``dense_set``, ``flat_set``, ``indexed``,

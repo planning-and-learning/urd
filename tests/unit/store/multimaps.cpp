@@ -54,10 +54,9 @@
 namespace
 {
 
-using urd::map;
-using urd::sequence;
-using urd::set;
-using urd::Store;
+using urd::Map;
+using urd::Sequence;
+using urd::Set;
 
 // The values of a key, in the order given: a span of a CSR multimap, a view of any other multimap's equal_range.
 /// The values of `key`, by equal_range, as with the standard's multimaps.
@@ -91,17 +90,17 @@ void check_gaps()
 
 TEST(MultiValues, EqualRangeOverKeysWithoutValues)
 {
-    check_gaps<Store<map<int, int>, urd::multi, urd::dense>>();
-    check_gaps<Store<map<int, int>, urd::multi, urd::dense, urd::frozen>>();
+    check_gaps<Map<int, int, urd::multi, urd::dense>>();
+    check_gaps<Map<int, int, urd::multi, urd::dense, urd::frozen>>();
 }
 
 TEST(MultiValues, GivesEachKeysValuesInOrder)
 {
     const auto pairs = std::vector<std::pair<int, int>> { { 2, 20 }, { 0, 1 }, { 2, 21 }, { 0, 2 }, { 2, 22 } };
-    const auto csr = Store<map<int, int>, urd::multi, urd::dense, urd::frozen>(pairs.begin(), pairs.end());
-    const auto tree = Store<map<int, int>, urd::multi, urd::sorted>(pairs.begin(), pairs.end());
-    const auto postings = Store<map<int, int>, urd::multi>(pairs.begin(), pairs.end());
-    const auto nodes = Store<map<int, int>, urd::multi, urd::stable_refs>(pairs.begin(), pairs.end());
+    const auto csr = Map<int, int, urd::multi, urd::dense, urd::frozen>(pairs.begin(), pairs.end());
+    const auto tree = Map<int, int, urd::multi, urd::sorted>(pairs.begin(), pairs.end());
+    const auto postings = Map<int, int, urd::multi>(pairs.begin(), pairs.end());
+    const auto nodes = Map<int, int, urd::multi, urd::stable_refs>(pairs.begin(), pairs.end());
     EXPECT_TRUE(std::ranges::equal(values_of(postings, 2), std::vector<int> { 20, 21, 22 }));
     EXPECT_TRUE(std::ranges::equal(values_of(tree, 2), std::vector<int> { 20, 21, 22 }));
     EXPECT_EQ(std::ranges::distance(values_of(nodes, 2)), 3);
@@ -125,7 +124,7 @@ TEST(MultiValues, CsrBuildsWhatAMultimapHolds)
         auto pairs = std::vector<std::pair<int, int>>();
         for (int count = static_cast<int>(random() % 40); count > 0; --count)
             pairs.emplace_back(static_cast<int>(random() % 12), static_cast<int>(random() % 100));
-        const auto csr = Store<map<int, int>, urd::multi, urd::dense, urd::frozen, urd::sorted>(pairs.begin(), pairs.end());
+        const auto csr = Map<int, int, urd::multi, urd::dense, urd::frozen, urd::sorted>(pairs.begin(), pairs.end());
         const auto expected = std::multimap<int, int>(pairs.begin(), pairs.end());
         ASSERT_TRUE(std::ranges::equal(csr, expected, [](const auto& lhs, const auto& rhs) { return lhs.first == rhs.first && lhs.second == rhs.second; }));
         for (int each = -1; each < 14; ++each)
@@ -142,8 +141,7 @@ TEST(MultiValues, CsrBuildsWhatAMultimapHolds)
 
 // A frozen graph: a multimap from sources to targets that answers by value too, so successors are a vertex's values
 // and predecessors its keys, each in the order the edges were given.
-static_assert(
-    std::same_as<Store<map<int, int>, urd::multi, urd::dense, urd::frozen, urd::bidirectional>::representation, urd::repr::BidirectionalCsr<int, int>>);
+static_assert(std::same_as<Map<int, int, urd::multi, urd::dense, urd::frozen, urd::bidirectional>::representation, urd::repr::BidirectionalCsr<int, int>>);
 
 // Built from pairs in any order, the keys of each value are those paired with it, in the order given.
 TEST(Graph, KeysOfAValueAreItsPairsInOrder)
@@ -154,7 +152,7 @@ TEST(Graph, KeysOfAValueAreItsPairsInOrder)
         auto pairs = std::vector<std::pair<int, int>>();
         for (int count = static_cast<int>(random() % 40); count > 0; --count)
             pairs.emplace_back(static_cast<int>(random() % 12), static_cast<int>(random() % 12));
-        const auto graph = Store<map<int, int>, urd::multi, urd::dense, urd::frozen, urd::bidirectional>(pairs.begin(), pairs.end());
+        const auto graph = Map<int, int, urd::multi, urd::dense, urd::frozen, urd::bidirectional>(pairs.begin(), pairs.end());
         for (int target = 0; target < 14; ++target)
         {
             auto expected = std::vector<int>();
@@ -169,7 +167,7 @@ TEST(Graph, KeysOfAValueAreItsPairsInOrder)
 TEST(Graph, GivesSuccessorsAndPredecessors)
 {
     const auto edges = std::vector<std::pair<int, int>> { { 2, 0 }, { 0, 1 }, { 2, 1 }, { 1, 2 }, { 0, 2 } };
-    const auto graph = Store<map<int, int>, urd::multi, urd::dense, urd::frozen, urd::bidirectional>(edges.begin(), edges.end());
+    const auto graph = Map<int, int, urd::multi, urd::dense, urd::frozen, urd::bidirectional>(edges.begin(), edges.end());
     EXPECT_EQ(graph.size(), 5U);
     EXPECT_TRUE(std::ranges::equal(values_of(graph, 0), std::vector<int> { 1, 2 }));
     EXPECT_TRUE(std::ranges::equal(values_of(graph, 2), std::vector<int> { 0, 1 }));
@@ -181,24 +179,24 @@ TEST(Graph, GivesSuccessorsAndPredecessors)
 // Frozen rows rebuild in their arrays by assign, a sequence's; a Store of another kind is built anew, with the same result.
 TEST(Assign, RebuildsRowsAndOthers)
 {
-    using Rows = Store<sequence<Store<sequence<int>, urd::frozen>>, urd::frozen>;
-    using Row = Store<sequence<int>, urd::frozen>;
+    using Rows = Sequence<Sequence<int, urd::frozen>, urd::frozen>;
+    using Row = Sequence<int, urd::frozen>;
     auto rows = Rows { Row { 1, 2, 3 }, Row { 4 } };
     const auto next = std::vector<Row> { Row { 5 }, Row {}, Row { 6, 7 } };
     rows.assign(next.begin(), next.end());
     EXPECT_EQ(rows, Rows(next.begin(), next.end()));
-    using Sorted = Store<set<int>, urd::sorted, urd::frozen>;
+    using Sorted = Set<int, urd::sorted, urd::frozen>;
     auto sorted = Sorted { 3, 1 };
     const auto values = std::vector<int> { 9, 4, 4 };
     sorted = Sorted(values.begin(), values.end());  // assign is a sequence's: any other Store is built anew
     EXPECT_EQ(sorted, (Sorted { 4, 9 }));
-    using Successors = Store<map<int, int>, urd::multi, urd::dense, urd::frozen>;
+    using Successors = Map<int, int, urd::multi, urd::dense, urd::frozen>;
     const auto pairs = std::vector<std::pair<int, int>> { { 2, 7 }, { 0, 1 }, { 2, 8 } };
     auto graph = Successors();
     graph = Successors(pairs.begin(), pairs.end());
     EXPECT_TRUE(std::ranges::equal(values_of(graph, 2), std::vector<int> { 7, 8 }));
     // A multimap that is refilled is not frozen: clear keeps its rows' storage, insert fills them again.
-    auto refilled = Store<map<int, int>, urd::multi, urd::dense>(pairs.begin(), pairs.end());
+    auto refilled = Map<int, int, urd::multi, urd::dense>(pairs.begin(), pairs.end());
     refilled.clear();
     refilled.emplace(2, 9);
     EXPECT_TRUE(std::ranges::equal(values_of(refilled, 2), std::vector<int> { 9 }));
@@ -208,8 +206,8 @@ TEST(Assign, RebuildsRowsAndOthers)
 // What every sequence has, rows too: resize and assign, as std::vector's; and what contiguous storage tells of its room.
 TEST(Sequences, ResizeAndAssignWhateverHoldsThem)
 {
-    using Row = Store<sequence<int>, urd::frozen>;
-    auto jagged = Store<sequence<Row>>();
+    using Row = Sequence<int, urd::frozen>;
+    auto jagged = Sequence<Row>();
     jagged.push_back(Row { 1, 2 });
     jagged.resize(3);
     ASSERT_EQ(jagged.size(), 3U);
@@ -222,8 +220,8 @@ TEST(Sequences, ResizeAndAssignWhateverHoldsThem)
     ASSERT_EQ(jagged.size(), 2U);
     EXPECT_TRUE(std::ranges::equal(jagged[1], std::vector<int> { 5, 6 }));
 
-    using Kept = Store<sequence<int>, urd::retains>;
-    auto pool = Store<sequence<Kept>, urd::retains>();
+    using Kept = Sequence<int, urd::retains>;
+    auto pool = Sequence<Kept, urd::retains>();
     pool.resize(2);
     pool.resize(3, Kept { 4 });
     ASSERT_EQ(pool.size(), 3U);
@@ -239,19 +237,19 @@ TEST(Sequences, ResizeAndAssignWhateverHoldsThem)
     pool.shrink_to_fit();
     EXPECT_GE(pool.max_size(), pool.capacity());
 
-    auto segments = Store<sequence<int>, urd::stable_refs>();
+    auto segments = Sequence<int, urd::stable_refs>();
     segments.assign(3, 7);
     EXPECT_EQ(segments.size(), 3U);
     const auto values = std::vector<int> { 1, 2 };
     segments.assign(values.begin(), values.end());
     EXPECT_TRUE(std::ranges::equal(segments, values));
 
-    auto indexed = Store<set<int>, urd::insertion_ordered>(urd::layer { 0 });
+    auto indexed = Set<int, urd::insertion_ordered>(urd::layer { 0 });
     indexed.reserve(100);
     EXPECT_GE(indexed.capacity(), 100U);
     EXPECT_GE(indexed.max_size(), indexed.capacity());
     indexed.shrink_to_fit();
-    auto sparse = Store<set<int>, urd::dense, urd::insertion_ordered>(urd::layer { 0 });
+    auto sparse = Set<int, urd::dense, urd::insertion_ordered>(urd::layer { 0 });
     sparse.reserve(100);
     EXPECT_GE(sparse.capacity(), 100U);
     sparse.shrink_to_fit();
@@ -262,7 +260,7 @@ TEST(Sequences, ResizeAndAssignWhateverHoldsThem)
 // The standard's equal_range, ordered or not: a multimap's values of a key; a unique container's one element or none.
 TEST(Multimap, EqualRangeOfAnUnorderedMultimapAndOfAUniqueSet)
 {
-    auto edges = urd::Store<urd::map<int, int>, urd::multi, urd::retains>();
+    auto edges = urd::Map<int, int, urd::multi, urd::retains>();
     edges.insert({ 1, 10 });
     edges.insert({ 2, 20 });
     edges.insert({ 1, 11 });
@@ -277,7 +275,7 @@ TEST(Multimap, EqualRangeOfAnUnorderedMultimapAndOfAUniqueSet)
     EXPECT_EQ(edges.count(1), 1U);
     EXPECT_EQ(edges.size(), 2U);
 
-    const auto seen = urd::Store<urd::set<int>> { 3, 5 };
+    const auto seen = urd::Set<int> { 3, 5 };
     EXPECT_EQ(std::distance(seen.equal_range(3).first, seen.equal_range(3).second), 1);
     EXPECT_EQ(seen.equal_range(4).first, seen.equal_range(4).second);
 }

@@ -44,10 +44,10 @@ concept resolves = requires(const C& context, key<T> at) {
     { context.view(at) } -> std::same_as<index_view<T, C>>;
 };
 
-/// Hook for the named accessors of a record's views, one line each over member<>: `template<typename V> struct
-/// urd::view_mixin<Atom, V> { auto predicate() const { return static_cast<const V&>(*this).template member<&urd::record_of<V>::predicate>(); } };`
+/// Hook for the named accessors of a record's views, one line each over urd::member: `template<typename V> struct
+/// urd::view_mixin<Atom, V> { auto predicate() const { return member<&record_of<V>::predicate>(*this); } };`
 /// (record_of<V>: the record, named through V, so that it may still be incomplete where the mixin is declared). A mixin
-/// must not declare member itself, which the view's member<&T::m>() would hide.
+/// must not declare member itself, which would hide urd::member and the view's.
 template<typename T, typename V>
 struct view_mixin : detail::no_view_mixin
 {
@@ -68,6 +68,12 @@ struct view_mixin<R, V> : view_mixin<kind_of_t<R>, V>
 /// handle and data<T> the schema.
 template<typename V>
 using record_of = typename std::remove_cvref_t<V>::record_type;
+
+/// A member of the record that the mixin's view reads, resolved through the view's context: what a mixin's named accessors
+/// are written with, `auto predicate() const { return member<&record_of<V>::predicate>(*this); }`.
+template<auto Member, typename T, typename V>
+[[nodiscard]] decltype(auto) member(const view_mixin<T, V>& mixin)
+{ return static_cast<const V&>(mixin).template member<Member>(); }
 
 /// How a view resolves a member of type M through its context (urd::resolve): `resolution<M>::of(member, context)`.
 /// As it is, unless a specialization for M says otherwise: given below for indices, ranges, pairs, variants and

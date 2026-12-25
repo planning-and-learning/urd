@@ -8,11 +8,11 @@ Graphs
    template<typename I, typename E = std::monostate, typename D = std::monostate>
    using Graph = Store<graph<I, E, D>, ...>;   // AdjacencyLists, CsrGraph, BitMatrix or BitRows
 
-   using Follows = Store<graph<User>, frozen, bidirectional>;                        // compressed sparse rows, both ways
+   using Follows = Graph<User, frozen, bidirectional>;                        // compressed sparse rows, both ways
    using Labeled = Store<graph<State, Action, Label>, monotone>;                     // adjacency lists, data on both
-   using Dense = Store<graph<Vertex>, frozen, constant_adjacency>;                                // rows of bits, each once
-   using Compatible = Store<graph<Vertex>, frozen, partitioned, undirected, constant_adjacency>;  // the same, per part
-   using Building = Store<graph<Vertex>, monotone, partitioned, undirected, constant_adjacency>; // rows that grow
+   using Dense = Graph<Vertex, frozen, constant_adjacency>;                                // rows of bits, each once
+   using Compatible = Graph<Vertex, frozen, partitioned, undirected, constant_adjacency>;  // the same, per part
+   using Building = Graph<Vertex, monotone, partitioned, undirected, constant_adjacency>; // rows that grow
 
 .. cpp:class:: Graph
 
@@ -189,8 +189,8 @@ Operations on any graph
 -----------------------
 
 ``urd/graphs.hpp`` writes operations once from a graph's primitives (``urd::graph_like``; ``urd::partitioned_graph``
-adds the parts), so they run on a graph of one's own too. What they combine a graph's neighbours with are sets of vertices (``Store<set<I>>``), never bits. Where the
-graph keeps rows of bits (``constant_adjacency``) and the set is dense (``Store<set<I>, dense>``), they go a word at a
+adds the parts), so they run on a graph of one's own too. What they combine a graph's neighbours with are sets of vertices (``Set<I>``), never bits. Where the
+graph keeps rows of bits (``constant_adjacency``) and the set is dense (``Set<I, dense>``), they go a word at a
 time inside urd: an operation on part ``p`` costs the words of ``p``, the set built over the part's window of keys
 (``urd::key_range``) or over all vertices. Elsewhere they go a vertex at a time.
 

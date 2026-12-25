@@ -82,25 +82,20 @@ struct urd::data<CellTag>
 template<typename V>
 struct urd::view_mixin<CellTag, V>
 {
-private:
-    const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    auto id() const noexcept { return self().template member<&urd::record_of<V>::id>(); }
+    auto id() const noexcept { return member<&record_of<V>::id>(*this); }
 };
 
 namespace
 {
 
-using urd::partition;
-using urd::pool;
-using urd::set;
-using urd::Store;
+using urd::Partition;
+using urd::Pool;
+using urd::Set;
 
 // An interner: each new element gets the next index, which stays its index; a known one keeps its index.
 TEST(Interner, GivesEachElementItsIndex)
 {
-    auto symbols = Store<set<std::string>, urd::positional, urd::monotone>(urd::layer { 0 });
+    auto symbols = Set<std::string, urd::positional, urd::monotone>(urd::layer { 0 });
     const auto index = [&symbols](const std::string& symbol) { return symbols.position(symbols.insert(symbol).first); };
     EXPECT_EQ(index("on"), 0U);
     EXPECT_EQ(index("clear"), 1U);
@@ -114,7 +109,7 @@ TEST(Interner, GivesEachElementItsIndex)
 // A partition says whether a key is an element.
 TEST(Partition, Contains)
 {
-    auto classes = Store<partition<int>>();
+    auto classes = Partition<int>();
     classes.insert(3);
     EXPECT_TRUE(classes.contains(0) && classes.contains(3) && !classes.contains(4));
 }
@@ -129,7 +124,7 @@ TEST(Records, Iterate)
         using identifying_members = urd::Members<&Name::id>;
     };
 
-    auto names = Store<pool<Name>, urd::flat>(urd::layer { 0 });
+    auto names = Pool<Name, urd::flat>(urd::layer { 0 });
     names.insert(Name { 7 });
     names.insert(Name { 2 });
     names.insert(Name { 7 });
@@ -149,7 +144,7 @@ TEST(Records, Count)
         using identifying_members = urd::Members<&Point::x>;
     };
 
-    auto points = Store<pool<Point>, urd::flat>(urd::layer { 0 });
+    auto points = Pool<Point, urd::flat>(urd::layer { 0 });
     points.insert(Point { 1 });
     EXPECT_EQ(points.count(Point { 1 }), 1U);
     EXPECT_EQ(points.count(Point { 2 }), 0U);
@@ -158,7 +153,7 @@ TEST(Records, Count)
 /// A move-only record that owns memory: interned serialized (flat, the arena).
 struct Owning
 {
-    urd::Store<urd::sequence<std::uint32_t>, urd::flat> items;
+    urd::Sequence<std::uint32_t, urd::flat> items;
 
     Owning() = default;
     Owning(const Owning&) = delete;
@@ -190,15 +185,15 @@ void interns_from_a_reference()
 
 TEST(Records, InternFromAReference)
 {
-    interns_from_a_reference<Store<pool<urd::data<CellTag>>>>();
-    interns_from_a_reference<Store<pool<urd::data<CellTag>>, urd::flat>>();
-    interns_from_a_reference<Store<pool<urd::data<CellTag>>, urd::flat, urd::monotone, urd::layered>>();
+    interns_from_a_reference<Pool<urd::data<CellTag>>>();
+    interns_from_a_reference<Pool<urd::data<CellTag>, urd::flat>>();
+    interns_from_a_reference<Pool<urd::data<CellTag>, urd::flat, urd::monotone, urd::layered>>();
 }
 
 // A scratch record interned is the caller's still: its buffer, contents and all, as a checked-out builder reuses it.
 TEST(Records, InternLeavesTheRecordAsItWas)
 {
-    auto records = Store<pool<Owning>, urd::flat>(urd::layer { 0 });
+    auto records = Pool<Owning, urd::flat>(urd::layer { 0 });
     auto scratch = Owning();
     for (std::uint32_t item = 0; item < 3; ++item)
         scratch.items.push_back(item);
@@ -266,14 +261,14 @@ void hands_over_only_where_new(bool moves_where_new)
 
 TEST(Records, HandOverOnlyWhereNew)
 {
-    hands_over_only_where_new<Store<pool<Moving>>>(true);
-    hands_over_only_where_new<Store<pool<Moving>, urd::stable_refs>>(true);
-    hands_over_only_where_new<Store<pool<Moving>, urd::flat>>(false);
-    hands_over_only_where_new<Store<pool<Moving>, urd::flat, urd::monotone, urd::layered>>(false);
+    hands_over_only_where_new<Pool<Moving>>(true);
+    hands_over_only_where_new<Pool<Moving, urd::stable_refs>>(true);
+    hands_over_only_where_new<Pool<Moving, urd::flat>>(false);
+    hands_over_only_where_new<Pool<Moving, urd::flat, urd::monotone, urd::layered>>(false);
 }
 
 // A partition: union-find over indices, by request.
-static_assert(std::same_as<Store<partition<int>>::representation, urd::repr::DisjointSets<int>>);
+static_assert(std::same_as<Partition<int>::representation, urd::repr::DisjointSets<int>>);
 
 // A partition answers what a labeling recomputed after each merge answers.
 TEST(Partition, AgreesWithRelabeling)
@@ -282,7 +277,7 @@ TEST(Partition, AgreesWithRelabeling)
     for (int round = 0; round < 50; ++round)
     {
         constexpr std::size_t size = 24;
-        auto partition = Store<urd::partition<int>>();
+        auto partition = urd::Partition<int>();
         partition.insert(static_cast<int>(size) - 1);
         auto label = std::vector<std::size_t>(size);
         std::iota(label.begin(), label.end(), std::size_t { 0 });
@@ -307,7 +302,7 @@ TEST(Partition, AgreesWithRelabeling)
 // starts empty and works.
 TEST(Interner, CopiesAndMovesKeepTheirOwnIndex)
 {
-    using Symbols = Store<set<std::string>, urd::positional>;
+    using Symbols = Set<std::string, urd::positional>;
     auto symbols = Symbols(urd::layer { 0 }, { "on", "clear" });
     auto copy = symbols;
     copy.insert("holding");
@@ -327,7 +322,7 @@ TEST(Interner, CopiesAndMovesKeepTheirOwnIndex)
 // Integer elements of the same width as the positions the table holds are never taken for positions.
 TEST(Interner, IntegerElementsAreNotPositions)
 {
-    auto ids = Store<set<std::uint32_t>, urd::positional>(urd::layer { 0 });
+    auto ids = Set<std::uint32_t, urd::positional>(urd::layer { 0 });
     for (const std::uint32_t id : { 2U, 0U, 1U, 0U, 7U })
         ids.insert(id);
     EXPECT_EQ(ids.size(), 4U);
@@ -340,7 +335,7 @@ TEST(Interner, IntegerElementsAreNotPositions)
 // positions run 0..n-1 without gaps.
 TEST(Interner, ThreadsAgreeOnPositions)
 {
-    auto symbols = Store<set<int>, urd::positional, urd::monotone, urd::concurrent>(urd::layer { 0 });
+    auto symbols = Set<int, urd::positional, urd::monotone, urd::concurrent>(urd::layer { 0 });
     constexpr int threads = 4;
     constexpr int each = 5000;
     auto seen = std::vector<std::vector<std::size_t>>(threads, std::vector<std::size_t>(each));
@@ -372,7 +367,7 @@ TEST(Interner, ThreadsAgreeOnPositions)
 // A dense set hands out its words and takes them back, through the Store (key k: bit k % 64 of word k / 64).
 TEST(DenseSets, WordsGoOutAndBackThroughTheStore)
 {
-    using Bits = Store<set<int>, urd::dense>;
+    using Bits = Set<int, urd::dense>;
     auto keys = Bits();
     for (const int key : { 1, 64, 130 })
         keys.insert(key);
@@ -392,8 +387,8 @@ TEST(DenseSets, WordsGoOutAndBackThroughTheStore)
 // elements, or the row into a set that holds its words already allocates nothing.
 TEST(TreeBitsets, RowsGoInAndOutByWordsWithoutAllocating)
 {
-    using Row = Store<set<int>, urd::dense, urd::frozen>;
-    using Rows = Store<pool<Row>, urd::structural_sharing>;
+    using Row = Set<int, urd::dense, urd::frozen>;
+    using Rows = Pool<Row, urd::structural_sharing>;
     auto rows = Rows();
     const auto values = std::vector<int> { 1, 33, 64, 200 };
     const auto row = Row(values.begin(), values.end());
@@ -431,15 +426,15 @@ TEST(TreeBitsets, RowsGoInAndOutByWordsWithoutAllocating)
 // sequence of rows kept for reuse.
 TEST(Sizing, EmptyIsTheContainers)
 {
-    auto partition = Store<urd::partition<int>>();
+    auto partition = urd::Partition<int>();
     EXPECT_TRUE(partition.empty());
     partition.insert(2);
     EXPECT_FALSE(partition.empty());
-    auto rows = Store<urd::pool<Store<urd::sequence<int>, urd::stable_refs, urd::frozen>>>();
+    auto rows = urd::Pool<urd::Sequence<int, urd::stable_refs, urd::frozen>>();
     EXPECT_TRUE(rows.empty());
     rows.insert(std::vector<int> { 1, 2 });
     EXPECT_FALSE(rows.empty());
-    auto kept = Store<urd::sequence<Store<urd::sequence<int>, urd::retains>>, urd::retains>();
+    auto kept = urd::Sequence<urd::Sequence<int, urd::retains>, urd::retains>();
     EXPECT_TRUE(kept.empty());
     kept.emplace_back();
     EXPECT_FALSE(kept.empty());

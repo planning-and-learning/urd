@@ -53,11 +53,7 @@ struct urd::data<Bare>
 template<typename V>
 struct urd::view_mixin<Bare, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    [[nodiscard]] auto weight() const noexcept { return self().template member<&urd::record_of<V>::weight>(); }
+    [[nodiscard]] auto weight() const noexcept { return member<&record_of<V>::weight>(*this); }
 };
 #endif
 

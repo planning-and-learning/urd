@@ -18,28 +18,27 @@
 
 #include <iostream>
 
-using urd::set;
-using urd::Store;
+using urd::Set;
 
 int main()
 {
     std::cout << "Sets of ints:\n";
-    example::show<Store<set<int>>>("Store<set<int>>                          a set, nothing more asked");
-    example::show<Store<set<int>, urd::sorted>>("Store<set<int>, sorted>                  iterated in order");
-    example::show<Store<set<int>, urd::sorted, urd::frozen>>("Store<set<int>, sorted, frozen>          built once, then only read");
-    example::show<Store<set<int>, urd::small>>("Store<set<int>, small>                   a few elements");
-    example::show<Store<set<int>, urd::stable_refs>>("Store<set<int>, stable_refs>             references to elements stay valid");
-    example::show<Store<set<int>, urd::retains>>("Store<set<int>, retains>                 cleared and refilled, no allocation");
+    example::show<Set<int>>("Set<int>                                 a set, nothing more asked");
+    example::show<Set<int, urd::sorted>>("Set<int, sorted>                         iterated in order");
+    example::show<Set<int, urd::sorted, urd::frozen>>("Set<int, sorted, frozen>                 built once, then only read");
+    example::show<Set<int, urd::small>>("Set<int, small>                          a few elements");
+    example::show<Set<int, urd::stable_refs>>("Set<int, stable_refs>                    references to elements stay valid");
+    example::show<Set<int, urd::retains>>("Set<int, retains>                        cleared and refilled, no allocation");
 
     // The same interface as the standard containers, limited to what was asked for.
-    auto goals = Store<set<int>, urd::sorted> { 7, 3, 9 };
+    auto goals = Set<int, urd::sorted> { 7, 3, 9 };
     goals.insert(5);
     std::cout << "\ngoals in order:";
     for (const int goal : goals)
         std::cout << ' ' << goal;
     std::cout << "\nfirst goal >= 6: " << *goals.lower_bound(6) << '\n';  // offered because sorted was asked
 
-    const auto constants = Store<set<int>, urd::frozen> { 3, 5, 11 };
+    const auto constants = Set<int, urd::frozen> { 3, 5, 11 };
     std::cout << "5 is a constant: " << std::boolalpha << constants.contains(5) << '\n';
     // constants.insert(4);  // does not compile: frozen
 }

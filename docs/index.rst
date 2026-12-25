@@ -8,10 +8,10 @@ A ``Store`` is described by what it holds and how it is used, not by which conta
 .. code-block:: cpp
 
    #include <urd/store.hpp>
-   #include <urd/repr/values/indexed.hpp>            // the containers these Stores resolve to: an interner,
+   #include <urd/repr/values/indexed.hpp>          // the containers these Stores resolve to: an interner,
    #include <urd/repr/maps/bidirectional_csr.hpp>  // a graph by index both ways,
-   #include <urd/repr/values/dense_set.hpp>          // a bitset,
-   #include <urd/repr/queues/queue.hpp>              // a queue,
+   #include <urd/repr/values/dense_set.hpp>        // a bitset,
+   #include <urd/repr/queues/queue.hpp>            // a queue,
    #include <urd/repr/maps/index_map.hpp>          // a slot per index
    using namespace urd;
 
@@ -21,11 +21,11 @@ A ``Store`` is described by what it holds and how it is used, not by which conta
        using identifying_members = Members<&User::id>;
    };
 
-   using Names    = Store<set<std::string>, positional, monotone>;         // an interner: each name gets an index
-   using Follows  = Store<map<User, User>, multi, dense, frozen, bidirectional>;  // a frozen graph
-   using Seen     = Store<set<User>, dense>;                               // a bitset
-   using Frontier = Store<queue<User>, fifo>;                              // a queue
-   using Distance = Store<map<User, int>, dense, constant_clear>;   // cleared per search in O(1)
+   using Names    = Set<std::string, positional, monotone>;                // an interner: each name gets an index
+   using Follows  = Map<User, User, multi, dense, frozen, bidirectional>;  // a frozen graph
+   using Seen     = Set<User, dense>;                                      // a bitset
+   using Frontier = Queue<User, fifo>;                                     // a queue
+   using Distance = Map<User, int, dense, constant_clear>;                 // cleared per search in O(1)
 
 urd resolves each request at compile time to a container from the standard library, Boost, or its own
 ``urd::repr``, and gives the Store exactly the interface those properties allow: a ``frozen`` Store has no

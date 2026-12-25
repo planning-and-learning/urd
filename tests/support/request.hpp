@@ -99,7 +99,7 @@ struct stated_spelling<boost::mp11::mp_list<Ps...>>
 
 }  // namespace detail
 
-/// Request Q (urd::request) as it is written: Store<set<int>, sorted>, its parameters in the order stated.
+/// Request Q (urd::request) as it is written: Set<int, sorted>, its parameters in the order stated.
 template<typename Q>
 std::string spelling_of_request()
 { return detail::stated_spelling<typename Q::stated>::spelled(); }

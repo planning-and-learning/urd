@@ -21,8 +21,8 @@ namespace
 struct Node
 {
     int value = 0;
-    urd::Store<urd::sequence<Node>> children;
-    urd::Store<urd::sequence<urd::Store<urd::sequence<Node>>>> levels;
+    urd::Sequence<Node> children;
+    urd::Sequence<urd::Sequence<Node>> levels;
 
     // Written out: a comparison defaulted in the class would ask the Stores', which ask Node's.
     friend bool operator==(const Node& lhs, const Node& rhs) { return lhs.value == rhs.value && lhs.children == rhs.children; }
@@ -43,7 +43,7 @@ struct Branch;
 
 struct Forest
 {
-    urd::Store<urd::sequence<std::variant<Leaf, Branch>>> trees;
+    urd::Sequence<std::variant<Leaf, Branch>> trees;
 };
 
 struct Leaf
@@ -61,10 +61,10 @@ struct Opaque
     int value = 0;
 };
 
-static_assert(std::equality_comparable<urd::Store<urd::sequence<Node>>>);
-static_assert(std::three_way_comparable<urd::Store<urd::sequence<Node>>>);
-static_assert(!std::equality_comparable<urd::Store<urd::sequence<Opaque>>>, "a Store compares where its elements do");
-static_assert(!std::three_way_comparable<urd::Store<urd::sequence<Opaque>>>);
+static_assert(std::equality_comparable<urd::Sequence<Node>>);
+static_assert(std::three_way_comparable<urd::Sequence<Node>>);
+static_assert(!std::equality_comparable<urd::Sequence<Opaque>>, "a Store compares where its elements do");
+static_assert(!std::three_way_comparable<urd::Sequence<Opaque>>);
 
 Node tree(int value, int depth)
 {

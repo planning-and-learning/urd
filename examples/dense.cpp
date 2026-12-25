@@ -19,9 +19,8 @@
 #include <exception>
 #include <iostream>
 
-using urd::map;
-using urd::set;
-using urd::Store;
+using urd::Map;
+using urd::Set;
 
 namespace
 {
@@ -37,22 +36,22 @@ struct Fact
 void run()
 {
     std::cout << "Dense keys:\n";
-    example::show<Store<set<Fact>, urd::dense>>("Store<set<Fact>, dense>                          a set of indices");
-    example::show<Store<set<Fact>, urd::dense, urd::constant_clear>>("Store<set<Fact>, dense, constant_clear>          cleared every round, in O(1)");
-    example::show<Store<map<Fact, double>, urd::dense>>("Store<map<Fact, double>, dense>           a value per index");
-    example::show<Store<map<Fact, double>, urd::dense, urd::constant_clear>>("Store<map<Fact, double>, dense, constant_clear>  reset every round, in O(1)");
+    example::show<Set<Fact, urd::dense>>("Set<Fact, dense>                                 a set of indices");
+    example::show<Set<Fact, urd::dense, urd::constant_clear>>("Set<Fact, dense, constant_clear>                 cleared every round, in O(1)");
+    example::show<Map<Fact, double, urd::dense>>("Map<Fact, double, dense>                  a value per index");
+    example::show<Map<Fact, double, urd::dense, urd::constant_clear>>("Map<Fact, double, dense, constant_clear>         reset every round, in O(1)");
 
     // The facts of a state, and of a goal: set algebra, word by word on a bitset.
-    auto state = Store<set<Fact>, urd::dense> { Fact { 1 }, Fact { 4 }, Fact { 9 } };
-    const auto goal = Store<set<Fact>, urd::dense> { Fact { 4 }, Fact { 9 } };
+    auto state = Set<Fact, urd::dense> { Fact { 1 }, Fact { 4 }, Fact { 9 } };
+    const auto goal = Set<Fact, urd::dense> { Fact { 4 }, Fact { 9 } };
     std::cout << "\nstate reaches the goal: " << std::boolalpha << state.includes(goal) << '\n';
-    state |= Store<set<Fact>, urd::dense> { Fact { 12 } };
+    state |= Set<Fact, urd::dense> { Fact { 12 } };
     std::cout << "facts after an action:";
     for (const auto fact : state)
         std::cout << ' ' << fact.value;
 
     // A marking per round: clearing does not depend on how many facts were ever marked.
-    auto marked = Store<set<Fact>, urd::dense, urd::constant_clear>();
+    auto marked = Set<Fact, urd::dense, urd::constant_clear>();
     for (std::uint32_t round = 0; round < 3; ++round)
     {
         marked.clear();
@@ -62,7 +61,7 @@ void run()
     std::cout << "\nmarked in the last round: " << marked.size();
 
     // Costs per fact, reset every round by a new generation.
-    auto costs = Store<map<Fact, double>, urd::dense, urd::constant_clear>();
+    auto costs = Map<Fact, double, urd::dense, urd::constant_clear>();
     costs[Fact { 3 }] = 2.5;
     costs.clear();
     costs[Fact { 5 }] = 1.0;

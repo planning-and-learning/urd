@@ -55,16 +55,15 @@
 namespace
 {
 
-using urd::map;
-using urd::pool;
-using urd::sequence;
-using urd::set;
-using urd::Store;
+using urd::Map;
+using urd::Pool;
+using urd::Sequence;
+using urd::Set;
 
 // Scopes undo, latest first, every change made in them: random changes and scopes against a stack of copies.
 TEST(Scoped, PopUndoesTheScopesChanges)
 {
-    using Symbols = Store<map<int, int>, urd::scoped>;
+    using Symbols = Map<int, int, urd::scoped>;
     auto random = std::mt19937(3);
     for (int round = 0; round < 50; ++round)
     {
@@ -114,7 +113,7 @@ TEST(Scoped, PopUndoesTheScopesChanges)
 // A binding is in the innermost scope where that scope made it (loki's redeclaration check).
 TEST(Scoped, BoundInScopeIsTheInnermostScopesOwn)
 {
-    auto symbols = Store<map<std::string, int>, urd::scoped>();
+    auto symbols = Map<std::string, int, urd::scoped>();
     symbols.insert_or_assign("x", 1);
     EXPECT_TRUE(symbols.bound_in_scope("x"));  // no scope open: bound at all
     symbols.push_scope();
@@ -137,7 +136,7 @@ TEST(Scoped, BoundInScopeIsTheInnermostScopesOwn)
 // other never grew, so their slots differ.
 TEST(Scoped, EqualBindingsCompareEqual)
 {
-    using Symbols = Store<map<int, int>, urd::scoped>;
+    using Symbols = Map<int, int, urd::scoped>;
     auto grown = Symbols();
     for (int key = 0; key < 4096; ++key)
         grown.insert_or_assign(key, key);
@@ -159,7 +158,7 @@ TEST(Scoped, EqualBindingsCompareEqual)
 TEST(Layered, AnswersFromItselfThenItsParent)
 {
     using Name = urd::index<struct NameTag>;
-    using Names = Store<map<Name, int>, urd::dense, urd::layered>;
+    using Names = Map<Name, int, urd::dense, urd::layered>;
     const auto on = Name(0);
     const auto clear = Name(1);
     const auto holding = Name(2);
@@ -208,7 +207,7 @@ namespace
 {
 
 template<typename T>
-using Interned = Store<set<T>, urd::positional, urd::monotone>;
+using Interned = Set<T, urd::positional, urd::monotone>;
 
 }  // namespace
 
@@ -222,9 +221,9 @@ namespace
 struct PredicateTag;
 struct ObjectTag;
 using Object = urd::index<ObjectTag>;
-using Row = Store<sequence<Object>, urd::frozen>;
-using Rows = Store<pool<Row>, urd::monotone, urd::layered>;
-using Relations = Store<map<urd::index<PredicateTag>, Rows>, urd::dense, urd::layered>;
+using Row = Sequence<Object, urd::frozen>;
+using Rows = Pool<Row, urd::monotone, urd::layered>;
+using Relations = Map<urd::index<PredicateTag>, Rows, urd::dense, urd::layered>;
 static_assert(std::same_as<Relations::representation, urd::repr::Layered<urd::repr::IndexMap<urd::index<PredicateTag>, Rows, false>>>);
 
 }  // namespace
@@ -278,8 +277,8 @@ TEST(Layered, RelationsLayerThroughBothLevels)
 namespace
 {
 
-using BitRows = Store<pool<Row>, urd::monotone, urd::bit, urd::layered>;
-using BitRelations = Store<map<urd::index<PredicateTag>, BitRows>, urd::dense, urd::layered>;
+using BitRows = Pool<Row, urd::monotone, urd::bit, urd::layered>;
+using BitRelations = Map<urd::index<PredicateTag>, BitRows, urd::dense, urd::layered>;
 static_assert(std::same_as<BitRows::representation, urd::repr::LayeredPool<urd::repr::RowInterner<Row, false, urd::width::bit>>>);
 
 }  // namespace

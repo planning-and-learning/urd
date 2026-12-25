@@ -29,8 +29,8 @@
 namespace
 {
 
-using Row = urd::Store<urd::sequence<std::uint32_t>, urd::frozen>;
-using Rows = urd::Store<urd::pool<Row>>;
+using Row = urd::Sequence<std::uint32_t, urd::frozen>;
+using Rows = urd::Pool<Row>;
 
 }  // namespace
 
@@ -150,7 +150,7 @@ struct urd::Hash<Counted>
 // parent) gives.
 TEST(RowPools, PrehashedRowsAreHashedOnce)
 {
-    auto rows = urd::Store<urd::pool<urd::Store<urd::sequence<Counted>, urd::frozen>>>();
+    auto rows = urd::Pool<urd::Sequence<Counted, urd::frozen>>();
     const auto row = std::array<Counted, 3> { Counted { 1 }, Counted { 2 }, Counted { 3 } };
     hashes = 0;
     const auto hash = urd::hash_range(row);
@@ -168,7 +168,7 @@ TEST(RowPools, PrehashedRowsAreHashedOnce)
 // A layered pool passes a prehashed row through its chain: found in the parent without hashing again.
 TEST(RowPools, LayeredPrehashedRowsAreHashedOnce)
 {
-    using CountedRows = urd::Store<urd::pool<urd::Store<urd::sequence<Counted>, urd::frozen>>, urd::monotone, urd::layered>;
+    using CountedRows = urd::Pool<urd::Sequence<Counted, urd::frozen>, urd::monotone, urd::layered>;
     const auto row = std::array<Counted, 3> { Counted { 1 }, Counted { 2 }, Counted { 3 } };
     auto parent = CountedRows();
     const auto handle = parent.insert(row).first;
@@ -190,14 +190,14 @@ TEST(RowPools, LayeredPrehashedRowsAreHashedOnce)
 TEST(RowPools, BitRowsPackElements)
 {
     using Index = urd::index<struct BitObject>;
-    using IndexRow = urd::Store<urd::sequence<Index>, urd::frozen>;
-    using Packed = urd::Store<urd::pool<IndexRow>, urd::bit>;
-    using ConcurrentPacked = urd::Store<urd::pool<IndexRow>, urd::bit, urd::concurrent>;
+    using IndexRow = urd::Sequence<Index, urd::frozen>;
+    using Packed = urd::Pool<IndexRow, urd::bit>;
+    using ConcurrentPacked = urd::Pool<IndexRow, urd::bit, urd::concurrent>;
     static_assert(std::same_as<Packed::representation, urd::repr::RowInterner<IndexRow, false, urd::width::bit>>);
     static_assert(std::same_as<ConcurrentPacked::representation, urd::repr::RowInterner<IndexRow, true, urd::width::bit>>);
     // A word representation still serves a request of urd::bit it cannot use (rows of strings have no indices).
-    using TextRow = urd::Store<urd::sequence<std::string>, urd::frozen>;
-    static_assert(std::same_as<urd::Store<urd::pool<TextRow>, urd::bit>::representation, urd::repr::RowInterner<TextRow>>);
+    using TextRow = urd::Sequence<std::string, urd::frozen>;
+    static_assert(std::same_as<urd::Pool<TextRow, urd::bit>::representation, urd::repr::RowInterner<TextRow>>);
 
     const auto check = []<typename Pool>()
     {
@@ -247,7 +247,7 @@ TEST(RowPools, BitRowsPackElements)
     // Ten bits per element: a row of three takes 30 bits, not 12 bytes. Both pools also hold a table of positions;
     // the packed one saves at least most of the 8 bytes per row the narrower elements leave.
     auto packed = Packed(urd::bit_width { 10 });
-    auto words = urd::Store<urd::pool<IndexRow>>();
+    auto words = urd::Pool<IndexRow>();
     for (std::uint32_t row = 0; row < 100000; ++row)
     {
         const auto elements = std::vector<Index> { Index(row % 1000), Index((row / 1000) % 1000), Index(row % 7) };
@@ -261,9 +261,9 @@ TEST(RowPools, BitRowsPackElements)
 // its width gives it: rows read back column by column (get), equal rows found however given.
 TEST(RowPools, SchemaRowsMixColumns)
 {
-    using Values = urd::Store<urd::sequence<std::uint64_t>, urd::frozen>;
-    using ColumnRows = urd::Store<urd::pool<Values>, urd::by_column_widths>;
-    using ConcurrentRows = urd::Store<urd::pool<Values>, urd::by_column_widths, urd::concurrent>;
+    using Values = urd::Sequence<std::uint64_t, urd::frozen>;
+    using ColumnRows = urd::Pool<Values, urd::by_column_widths>;
+    using ConcurrentRows = urd::Pool<Values, urd::by_column_widths, urd::concurrent>;
     static_assert(std::same_as<ColumnRows::representation, urd::repr::RowInterner<Values, false, urd::width::by_column_widths>>);
     static_assert(std::same_as<ColumnRows::row_type, urd::repr::SchemaRow<false>>);
     static_assert(std::same_as<ColumnRows::row_builder_type, urd::repr::EncodedRow<false>>);
@@ -326,8 +326,8 @@ TEST(RowPools, SchemaRowsMixColumns)
 TEST(RowPools, SchemaRowsOfIndices)
 {
     using Index = urd::index<struct SchemaObject>;
-    using IndexRow = urd::Store<urd::sequence<Index>, urd::frozen>;
-    using Typed = urd::Store<urd::pool<IndexRow>, urd::by_column_widths>;
+    using IndexRow = urd::Sequence<Index, urd::frozen>;
+    using Typed = urd::Pool<IndexRow, urd::by_column_widths>;
     static_assert(std::same_as<Typed::representation, urd::repr::RowInterner<IndexRow, false, urd::width::by_column_widths>>);
     auto rows = Typed(urd::column_widths(3, 10));
     const auto row = std::vector<Index> { Index(1), Index(1000), Index(7) };
@@ -344,8 +344,8 @@ TEST(RowPools, SchemaRowsOfIndices)
 // handles continue its parent's.
 TEST(RowPools, SubsetViewsReadAndFindTheirRows)
 {
-    using Values = urd::Store<urd::sequence<std::uint64_t>, urd::frozen>;
-    using ColumnRows = urd::Store<urd::pool<Values>, urd::by_column_widths>;
+    using Values = urd::Sequence<std::uint64_t, urd::frozen>;
+    using ColumnRows = urd::Pool<Values, urd::by_column_widths>;
     auto rows = ColumnRows(urd::column_widths { 8, 16 });
     auto handles = std::vector<ColumnRows::handle_type>();
     for (std::uint64_t at = 0; at < 10; ++at)
@@ -366,7 +366,7 @@ TEST(RowPools, SubsetViewsReadAndFindTheirRows)
     EXPECT_TRUE(subset.contains(rows.at(handles[5])));
     EXPECT_TRUE(urd::subset_view(rows, std::span<const ColumnRows::handle_type>()).empty());
 
-    using Layered = urd::Store<urd::pool<urd::Store<urd::sequence<std::uint32_t>, urd::frozen>>, urd::monotone, urd::layered>;
+    using Layered = urd::Pool<urd::Sequence<std::uint32_t, urd::frozen>, urd::monotone, urd::layered>;
     auto parent = Layered();
     const auto low = parent.insert(std::array<std::uint32_t, 2> { 1, 2 }).first;
     auto child = Layered();

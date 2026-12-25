@@ -21,7 +21,7 @@ namespace urd
 template<typename T, typename C>
 struct detail::builder_pool
 {
-    Store<slots<pooled_builder<T, C>>> builders;
+    Slots<pooled_builder<T, C>> builders;
 };
 
 template<typename C, typename... Ts>

@@ -20,8 +20,7 @@
 #include <exception>
 #include <iostream>
 
-using urd::partition;
-using urd::Store;
+using urd::Partition;
 
 namespace
 {
@@ -29,7 +28,7 @@ namespace
 void run()
 {
     // Classes of equal terms: merge what is equal, ask which class each term is in.
-    auto terms = Store<partition<int>>();
+    auto terms = Partition<int>();
     terms.insert(4);  // terms 0..4, each in a class of its own
     terms.merge(0, 3);
     terms.merge(3, 4);

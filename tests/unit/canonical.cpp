@@ -64,15 +64,13 @@ struct CanonicalizationSetsTag
 template<>
 struct urd::data<urd::tests::CanonicalizationSetsTag>
 {
-    urd::Store<urd::sequence<std::uint32_t>, urd::flat> set;
-    urd::Store<urd::sequence<std::uint32_t>, urd::flat> bag;
-    urd::Store<urd::sequence<std::uint32_t>, urd::flat> order;
+    urd::Sequence<std::uint32_t, urd::flat> set;
+    urd::Sequence<std::uint32_t, urd::flat> bag;
+    urd::Sequence<std::uint32_t, urd::flat> order;
 
     data() = default;
 
-    data(urd::Store<urd::sequence<std::uint32_t>, urd::flat> set_,
-         urd::Store<urd::sequence<std::uint32_t>, urd::flat> bag_,
-         urd::Store<urd::sequence<std::uint32_t>, urd::flat> order_) :
+    data(urd::Sequence<std::uint32_t, urd::flat> set_, urd::Sequence<std::uint32_t, urd::flat> bag_, urd::Sequence<std::uint32_t, urd::flat> order_) :
         set(std::move(set_)),
         bag(std::move(bag_)),
         order(std::move(order_))
@@ -122,11 +120,7 @@ struct urd::data<urd::tests::CanonicalizationNestedTag>
 template<typename V>
 struct urd::view_mixin<urd::tests::CanonicalizationTestTag, V>
 {
-private:
-    [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
-
-public:
-    [[nodiscard]] decltype(auto) value() const { return self().template member<&urd::record_of<V>::value>(); }
+    [[nodiscard]] decltype(auto) value() const { return member<&record_of<V>::value>(*this); }
 };
 
 namespace urd::tests
@@ -134,7 +128,7 @@ namespace urd::tests
 
 TEST(UrdCanonical, CommonCanonicalizeIndexListSortsAndDeduplicates)
 {
-    auto list = urd::Store<urd::sequence<urd::index<Tag>>, urd::flat> {};
+    auto list = urd::Sequence<urd::index<Tag>, urd::flat> {};
     list.push_back(urd::index<Tag>(2));
     list.push_back(urd::index<Tag>(1));
     list.push_back(urd::index<Tag>(2));
@@ -164,7 +158,7 @@ TEST(UrdCanonical, CommonCanonicalizeIndexListSortsAndDeduplicates)
 
 TEST(UrdCanonical, CommonCanonicalizeRecordListSortsAndDeduplicates)
 {
-    auto list = urd::Store<urd::sequence<urd::data<Tag>>, urd::flat> {};
+    auto list = urd::Sequence<urd::data<Tag>, urd::flat> {};
     list.push_back(urd::data<Tag>(3));
     list.push_back(urd::data<Tag>(1));
     list.push_back(urd::data<Tag>(3));

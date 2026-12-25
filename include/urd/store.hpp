@@ -69,12 +69,12 @@ concept Layers = requires(S& store, const S* parent) { store.layer_over(parent);
 
 /// A data structure described by its kind, with its element types, then its properties, in any order:
 ///
-///     using Ids = urd::Store<urd::set<int>, urd::sorted>;            // a sorted set of ints
-///     using Log = urd::Store<urd::sequence<Event>, urd::monotone>;   // a sequence that only grows
+///     using Ids = urd::Set<int, urd::sorted>;            // a sorted set of ints
+///     using Log = urd::Sequence<Event, urd::monotone>;   // a sequence that only grows
 ///
 /// urd picks the representation; Store<…>::representation names it, for tests that pin it. A class template, not an
 /// alias, so that a function template deduces what a Store holds from it (`template<typename K> void f(const
-/// Store<set<K>>&)`), as it does from the standard's containers; each spelling of a request is its own class, over the
+/// Set<K>&)`), as it does from the standard's containers; each spelling of a request is its own class, over the
 /// same representation.
 ///
 /// It offers the standard interface its requested properties allow (its facets), and container_traits reports the
@@ -288,17 +288,17 @@ struct memory_of<Store<Kind, Tags...>>
     static std::size_t bytes(const Store<Kind, Tags...>& store) { return memory_usage(detail::store_access::representation(store)); }
 };
 
-/// The owner make_unique gives of an element of Store<slots<T>, Tags...> (urd/store/slots.hpp): a std::unique_ptr
+/// The owner make_unique gives of an element of Slots<T, Tags...> (urd/store/slots.hpp): a std::unique_ptr
 /// whose deleter gives the slot back. A shared owner is a std::shared_ptr<T>.
 template<typename T, typename... Tags>
-using unique_slot_ptr = std::unique_ptr<T, typename Store<slots<T>, Tags...>::releaser>;
+using unique_slot_ptr = std::unique_ptr<T, typename Slots<T, Tags...>::releaser>;
 
 /// A pooled record R shared: its handle moved into a slot of `holders`, which holds `keep` until the slot and its
 /// control block (drawn from the holders' pool: make_shared(keep)) are back. The record goes back to its own pool with
 /// the last copy (slot_release<handle<R>>), `keep` dropped after it. `holders` goes before the pool the handle names
 /// (declared after it), as the slots given back to it give their records back to that pool.
 template<typename R, typename... Tags>
-std::shared_ptr<const R> share(Store<slots<handle<R>>, Tags...>& holders, handle<R> held, std::shared_ptr<const void> keep)
+std::shared_ptr<const R> share(Slots<handle<R>, Tags...>& holders, handle<R> held, std::shared_ptr<const void> keep)
 {
     auto holder = holders.make_shared(std::move(keep));
     *holder = std::move(held);

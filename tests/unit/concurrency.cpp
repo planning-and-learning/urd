@@ -51,12 +51,11 @@
 #include <utility>
 #include <vector>
 
-using urd::map;
-using urd::pool;
-using urd::sequence;
-using urd::set;
-using urd::slots;
-using urd::Store;
+using urd::Map;
+using urd::Pool;
+using urd::Sequence;
+using urd::Set;
+using urd::Slots;
 
 namespace
 {
@@ -82,10 +81,10 @@ class ConcurrentSets : public testing::Test
 {
 };
 
-using Sets = testing::Types<Store<set<int>, urd::positional, urd::monotone, urd::concurrent>,
+using Sets = testing::Types<Set<int, urd::positional, urd::monotone, urd::concurrent>,
                             urd::repr::ConcurrentIndexedSet<int>,
-                            Store<set<int>, urd::concurrent>,
-                            Store<set<int>, urd::stable_refs, urd::concurrent>>;
+                            Set<int, urd::concurrent>,
+                            Set<int, urd::stable_refs, urd::concurrent>>;
 TYPED_TEST_SUITE(ConcurrentSets, Sets, urd::test::Names);
 
 TYPED_TEST(ConcurrentSets, InsertsFromThreadsAgree)
@@ -131,7 +130,7 @@ TYPED_TEST(ConcurrentSets, LookupsOfPublishedElementsBesideInserts)
 TEST(ConcurrentSequences, PushesFromThreadsAllArrive)
 {
     constexpr int count = 5000;
-    auto sequence = Store<urd::sequence<int>, urd::monotone, urd::concurrent>();
+    auto sequence = urd::Sequence<int, urd::monotone, urd::concurrent>();
     in_threads(
         [&sequence](int thread)
         {
@@ -150,7 +149,7 @@ TEST(ConcurrentSequences, ReadsOfPublishedPositionsBesidePushes)
 {
     constexpr int published = 2000;
     constexpr int count = 5000;
-    auto sequence = Store<urd::sequence<int>, urd::monotone, urd::concurrent>();
+    auto sequence = urd::Sequence<int, urd::monotone, urd::concurrent>();
     for (int element = 0; element < published; ++element)
         sequence.push_back(element);
     auto wrong = std::vector<int>(threads);
@@ -175,9 +174,8 @@ class ConcurrentMaps : public testing::Test
 {
 };
 
-using Maps = testing::Types<Store<map<int, int>, urd::dense, urd::constant_clear, urd::concurrent>,
-                            Store<map<int, int>, urd::concurrent>,
-                            Store<map<int, int>, urd::stable_refs, urd::concurrent>>;
+using Maps = testing::
+    Types<Map<int, int, urd::dense, urd::constant_clear, urd::concurrent>, Map<int, int, urd::concurrent>, Map<int, int, urd::stable_refs, urd::concurrent>>;
 TYPED_TEST_SUITE(ConcurrentMaps, Maps, urd::test::Names);
 
 TYPED_TEST(ConcurrentMaps, InsertsFromThreadsAgree)
@@ -280,9 +278,9 @@ class ConcurrentRowPools : public testing::Test
 {
 };
 
-using RowPools = testing::Types<Store<pool<Store<sequence<int>, urd::frozen>>, urd::concurrent>,
-                                Store<pool<Store<sequence<int>, urd::frozen>>, urd::structural_sharing, urd::concurrent>,
-                                Store<pool<Store<set<int>, urd::dense, urd::frozen>>, urd::structural_sharing, urd::concurrent>>;
+using RowPools = testing::Types<Pool<Sequence<int, urd::frozen>, urd::concurrent>,
+                                Pool<Sequence<int, urd::frozen>, urd::structural_sharing, urd::concurrent>,
+                                Pool<Set<int, urd::dense, urd::frozen>, urd::structural_sharing, urd::concurrent>>;
 TYPED_TEST_SUITE(ConcurrentRowPools, RowPools, urd::test::Names);
 
 /// The row of `step`: a few small elements, so that equal rows recur across threads.
@@ -379,10 +377,10 @@ class ConcurrentRecordPools : public testing::Test
 {
 };
 
-using RecordPools = testing::Types<Store<pool<Point>, urd::flat, urd::concurrent>,
-                                   Store<pool<Named>, urd::flat, urd::concurrent>,
-                                   Store<pool<Point>, urd::flat, urd::monotone, urd::layered, urd::concurrent>,
-                                   Store<pool<Named>, urd::flat, urd::monotone, urd::layered, urd::concurrent>>;
+using RecordPools = testing::Types<Pool<Point, urd::flat, urd::concurrent>,
+                                   Pool<Named, urd::flat, urd::concurrent>,
+                                   Pool<Point, urd::flat, urd::monotone, urd::layered, urd::concurrent>,
+                                   Pool<Named, urd::flat, urd::monotone, urd::layered, urd::concurrent>>;
 TYPED_TEST_SUITE(ConcurrentRecordPools, RecordPools, urd::test::Names);
 
 template<typename P>
@@ -451,7 +449,7 @@ TYPED_TEST(ConcurrentRecordPools, EqualRecordsGetEqualIndicesAcrossThreads)
 TEST(ConcurrentSlots, ThreadsWorkOnTheirOwnHandlesAtOnce)
 {
     constexpr int rounds = 5000;
-    auto pool = Store<slots<int>, urd::concurrent>();
+    auto pool = Slots<int, urd::concurrent>();
     auto wrong = std::vector<int>(threads);
     in_threads(
         [&pool, &wrong](int thread)
@@ -485,9 +483,9 @@ TEST(ConcurrentSlots, ThreadsWorkOnTheirOwnHandlesAtOnce)
 // inserts into that one pool, equal rows get equal handles, and the handles continue the parent's.
 
 struct ConcurrentPredicate;
-using ConcurrentRow = Store<sequence<std::uint32_t>, urd::frozen>;
-using ConcurrentRows = Store<pool<ConcurrentRow>, urd::monotone, urd::layered, urd::concurrent>;
-using ConcurrentRelations = Store<map<urd::index<ConcurrentPredicate>, ConcurrentRows>, urd::dense, urd::layered, urd::concurrent>;
+using ConcurrentRow = Sequence<std::uint32_t, urd::frozen>;
+using ConcurrentRows = Pool<ConcurrentRow, urd::monotone, urd::layered, urd::concurrent>;
+using ConcurrentRelations = Map<urd::index<ConcurrentPredicate>, ConcurrentRows, urd::dense, urd::layered, urd::concurrent>;
 static_assert(
     std::same_as<ConcurrentRelations::representation, urd::repr::Layered<urd::repr::IndexMap<urd::index<ConcurrentPredicate>, ConcurrentRows, true, true>>>);
 

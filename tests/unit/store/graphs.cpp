@@ -35,6 +35,7 @@ using urd::bidirectional;
 using urd::constant_adjacency;
 using urd::constant_endpoints;
 using urd::frozen;
+using urd::Graph;
 using urd::graph;
 using urd::monotone;
 using urd::multi;
@@ -45,18 +46,18 @@ using urd::undirected;
 using V = std::uint32_t;
 
 // What a request resolves to.
-static_assert(std::same_as<Store<graph<V>>::representation, urd::repr::AdjacencyLists<V, std::monostate, std::monostate>>);
+static_assert(std::same_as<Graph<V>::representation, urd::repr::AdjacencyLists<V, std::monostate, std::monostate>>);
 static_assert(std::same_as<Store<graph<V, int>, monotone>::representation, urd::repr::AdjacencyLists<V, int, std::monostate>>);
-static_assert(std::same_as<Store<graph<V>, frozen>::representation, urd::repr::CsrGraph<V, std::monostate, std::monostate, false>>);
-static_assert(std::same_as<Store<graph<V>, frozen, bidirectional>::representation, urd::repr::CsrGraph<V, std::monostate, std::monostate, true>>);
-static_assert(std::same_as<Store<graph<V>, frozen, constant_endpoints>::representation, urd::repr::CsrGraph<V, std::monostate, std::monostate, false>>);
+static_assert(std::same_as<Graph<V, frozen>::representation, urd::repr::CsrGraph<V, std::monostate, std::monostate, false>>);
+static_assert(std::same_as<Graph<V, frozen, bidirectional>::representation, urd::repr::CsrGraph<V, std::monostate, std::monostate, true>>);
+static_assert(std::same_as<Graph<V, frozen, constant_endpoints>::representation, urd::repr::CsrGraph<V, std::monostate, std::monostate, false>>);
 static_assert(std::same_as<Store<graph<V, int, char>, frozen>::representation, urd::repr::CsrGraph<V, int, char, false>>);
 // Rows of bits: frozen, stored once; growing, a matrix; partitioned or not, directed, with in-rows, or undirected.
-static_assert(std::same_as<Store<graph<V>, frozen, partitioned, undirected, constant_adjacency>::representation, urd::repr::BitRows<V, true, true, false>>);
-static_assert(std::same_as<Store<graph<V>, monotone, partitioned, undirected, constant_adjacency>::representation, urd::repr::BitMatrix<V, true, true, false>>);
-static_assert(std::same_as<Store<graph<V>, frozen, constant_adjacency>::representation, urd::repr::BitRows<V, false, false, false>>);
-static_assert(std::same_as<Store<graph<V>, frozen, constant_adjacency, bidirectional>::representation, urd::repr::BitRows<V, false, false, true>>);
-static_assert(std::same_as<Store<graph<V>, monotone, constant_adjacency, undirected>::representation, urd::repr::BitMatrix<V, false, true, false>>);
+static_assert(std::same_as<Graph<V, frozen, partitioned, undirected, constant_adjacency>::representation, urd::repr::BitRows<V, true, true, false>>);
+static_assert(std::same_as<Graph<V, monotone, partitioned, undirected, constant_adjacency>::representation, urd::repr::BitMatrix<V, true, true, false>>);
+static_assert(std::same_as<Graph<V, frozen, constant_adjacency>::representation, urd::repr::BitRows<V, false, false, false>>);
+static_assert(std::same_as<Graph<V, frozen, constant_adjacency, bidirectional>::representation, urd::repr::BitRows<V, false, false, true>>);
+static_assert(std::same_as<Graph<V, monotone, constant_adjacency, undirected>::representation, urd::repr::BitMatrix<V, false, true, false>>);
 
 // The interface follows the request: a frozen graph adds nothing, a monotone one removes nothing, edges have numbers
 // wherever the graph keeps edge lists (not rows of bits), in-neighbours only where bidirectional.
@@ -70,29 +71,27 @@ template<typename G>
 concept reads_in = requires(const G g) { g.in_neighbours(V { 0 }); };
 template<typename G>
 concept reads_bits = requires(const G g) { g.neighbours_in(V { 0 }, std::size_t { 0 }); } || requires(const G g) { g.layout(); };
-static_assert(adds<Store<graph<V>>> && removes<Store<graph<V>>>);
-static_assert(adds<Store<graph<V>, monotone>> && !removes<Store<graph<V>, monotone>>);
-static_assert(!adds<Store<graph<V>, frozen>> && !removes<Store<graph<V>, frozen>>);
-static_assert(numbers_edges<Store<graph<V>>> && numbers_edges<Store<graph<V>, frozen>> && !numbers_edges<Store<graph<V>, frozen, constant_adjacency>>);
+static_assert(adds<Graph<V>> && removes<Graph<V>>);
+static_assert(adds<Graph<V, monotone>> && !removes<Graph<V, monotone>>);
+static_assert(!adds<Graph<V, frozen>> && !removes<Graph<V, frozen>>);
+static_assert(numbers_edges<Graph<V>> && numbers_edges<Graph<V, frozen>> && !numbers_edges<Graph<V, frozen, constant_adjacency>>);
 // The concepts each models (urd/graphs.hpp): edge lists are incidence and edge list graphs, rows of bits are not.
-static_assert(urd::bidirectional_graph<Store<graph<V>, frozen, bidirectional>> && urd::edge_list_graph<Store<graph<V>, frozen>>
-              && urd::mutable_graph<Store<graph<V>>> && !urd::mutable_graph<Store<graph<V>, frozen>>);
-static_assert(urd::graph_like<Store<graph<V>, frozen, constant_adjacency, undirected>>
-              && urd::in_adjacency_graph<Store<graph<V>, frozen, constant_adjacency, undirected>>
-              && !urd::edge_list_graph<Store<graph<V>, frozen, constant_adjacency>> && !urd::incidence_graph<Store<graph<V>, frozen, constant_adjacency>>);
-static_assert(!reads_in<Store<graph<V>>> && reads_in<Store<graph<V>, bidirectional>> && reads_in<Store<graph<V>, frozen, bidirectional>>);
-static_assert(!reads_bits<Store<graph<V>, frozen, partitioned, undirected, constant_adjacency>> && !reads_bits<Store<graph<V>, frozen, constant_adjacency>>);
-static_assert(reads_in<Store<graph<V>, frozen, constant_adjacency, undirected>>);
+static_assert(urd::bidirectional_graph<Graph<V, frozen, bidirectional>> && urd::edge_list_graph<Graph<V, frozen>> && urd::mutable_graph<Graph<V>>
+              && !urd::mutable_graph<Graph<V, frozen>>);
+static_assert(urd::graph_like<Graph<V, frozen, constant_adjacency, undirected>> && urd::in_adjacency_graph<Graph<V, frozen, constant_adjacency, undirected>>
+              && !urd::edge_list_graph<Graph<V, frozen, constant_adjacency>> && !urd::incidence_graph<Graph<V, frozen, constant_adjacency>>);
+static_assert(!reads_in<Graph<V>> && reads_in<Graph<V, bidirectional>> && reads_in<Graph<V, frozen, bidirectional>>);
+static_assert(!reads_bits<Graph<V, frozen, partitioned, undirected, constant_adjacency>> && !reads_bits<Graph<V, frozen, constant_adjacency>>);
+static_assert(reads_in<Graph<V, frozen, constant_adjacency, undirected>>);
 // The operations go a word at a time for rows of bits with dense sets, and by the defaults otherwise.
-static_assert(urd::detail::by_words<Store<graph<V>, frozen, constant_adjacency>, Store<urd::set<V>, urd::dense>>);
-static_assert(!urd::detail::by_words<Store<graph<V>, frozen, constant_adjacency>, Store<urd::set<V>>>
-              && !urd::detail::by_words<Store<graph<V>, frozen>, Store<urd::set<V>, urd::dense>>);
-static_assert(reads_in<Store<graph<V>, frozen, constant_adjacency, bidirectional>>);
+static_assert(urd::detail::by_words<Graph<V, frozen, constant_adjacency>, urd::Set<V, urd::dense>>);
+static_assert(!urd::detail::by_words<Graph<V, frozen, constant_adjacency>, urd::Set<V>> && !urd::detail::by_words<Graph<V, frozen>, urd::Set<V, urd::dense>>);
+static_assert(reads_in<Graph<V, frozen, constant_adjacency, bidirectional>>);
 template<typename G>
 concept adds_vertices = requires(G g) { g.add_vertex(); };
-static_assert(adds_vertices<Store<graph<V>, monotone>> && !adds_vertices<Store<graph<V>, monotone, partitioned, undirected, constant_adjacency>>
-              && !adds_vertices<Store<graph<V>, monotone, constant_adjacency>>);
-static_assert(urd::graph_like<Store<graph<V>>> && urd::partitioned_graph<Store<graph<V>, frozen, partitioned, undirected, constant_adjacency>>);
+static_assert(adds_vertices<Graph<V, monotone>> && !adds_vertices<Graph<V, monotone, partitioned, undirected, constant_adjacency>>
+              && !adds_vertices<Graph<V, monotone, constant_adjacency>>);
+static_assert(urd::graph_like<Graph<V>> && urd::partitioned_graph<Graph<V, frozen, partitioned, undirected, constant_adjacency>>);
 
 /// An edge of the model: its endpoints, its data, whether it is still there.
 struct model_edge
@@ -273,8 +272,8 @@ TEST(Graph, NumberedEdgesWithoutData)
         EXPECT_EQ(ids, (std::vector<std::size_t> { 0, 1 }));
         EXPECT_EQ(g.source(1), V { 0 });
     };
-    check(Store<graph<V>, positional>(given.begin(), given.end()));
-    check(Store<graph<V>, frozen, positional>(given.begin(), given.end()));
+    check(Graph<V, positional>(given.begin(), given.end()));
+    check(Graph<V, frozen, positional>(given.begin(), given.end()));
 }
 
 /// Vertex and edge data stay with the graph: added, frozen (edges keep their numbers, where none was removed) and in
@@ -297,7 +296,7 @@ TEST(Graph, DataThroughFreezeAndInduced)
     for (V v = 0; v < 3; ++v)
         EXPECT_EQ(f.vertex_value(v), g.vertex_value(v));
 
-    auto keep = Store<urd::set<V>>();
+    auto keep = urd::Set<V>();
     keep.insert(V { 0 });
     keep.insert(V { 2 });
     const auto sub = urd::induced<Store<graph<V, int, char>, frozen>>(f, keep);
@@ -329,7 +328,7 @@ TEST(Graph, VertexDataWithoutDefault)
     const auto g = Frozen(urd::graph_data<std::pair<V, V>, Name> { 3, edges, {}, names });
     EXPECT_EQ(g.vertex_value(2).value, 'c');
     EXPECT_THROW((Frozen(urd::graph_data<std::pair<V, V>, Name> { 3, edges, {}, {} })), std::invalid_argument);
-    auto keep = Store<urd::set<V>>();
+    auto keep = urd::Set<V>();
     keep.insert(V { 2 });
     EXPECT_EQ(urd::induced<Frozen>(g, keep).vertex_value(0).value, 'c');
     EXPECT_EQ(urd::freeze<Frozen>(g).vertex_value(1).value, 'b');
@@ -339,10 +338,10 @@ TEST(Graph, VertexDataWithoutDefault)
 TEST(Graph, FrozenFromEdges)
 {
     const auto given = std::vector<std::pair<V, V>> { { 0, 3 }, { 3, 1 } };
-    const auto g = Store<graph<V>, frozen>(given.begin(), given.end());
+    const auto g = Graph<V, frozen>(given.begin(), given.end());
     EXPECT_EQ(g.num_vertices(), 4U);
     EXPECT_EQ(sorted(g.neighbours(3)), std::vector<V> { 1 });
-    EXPECT_THROW((Store<graph<V>, frozen>(urd::graph_data<std::pair<V, V>> { 3, given, {} })), std::out_of_range);
+    EXPECT_THROW((Graph<V, frozen>(urd::graph_data<std::pair<V, V>> { 3, given, {} })), std::out_of_range);
 }
 
 /// Whether two graphs on the same vertices have the same edges.
@@ -358,8 +357,8 @@ bool same_edges(const A& a, const B& b)
     return true;
 }
 
-using Dense = Store<urd::set<V>, urd::dense>;  // combines with rows of bits a word at a time
-using Hashed = Store<urd::set<V>>;             // the defaults
+using Dense = urd::Set<V, urd::dense>;  // combines with rows of bits a word at a time
+using Hashed = urd::Set<V>;             // the defaults
 
 /// A dense graph of one shape, against a model: a matrix built up edge by edge (whether each edge is new), frozen into
 /// rows from its rows and from its edges (Plain: compressed sparse rows, built from edges, read by the defaults),
@@ -522,34 +521,25 @@ void check_dense(unsigned seed)
 
 TEST(Graph, DenseAgreesWithModel)
 {
-    check_dense<Store<graph<V>, monotone, constant_adjacency>, Store<graph<V>, frozen, constant_adjacency>, Store<graph<V>, frozen>, false, false, false>(3);
-    check_dense<Store<graph<V>, monotone, constant_adjacency, bidirectional>,
-                Store<graph<V>, frozen, constant_adjacency, bidirectional>,
-                Store<graph<V>, frozen, bidirectional>,
+    check_dense<Graph<V, monotone, constant_adjacency>, Graph<V, frozen, constant_adjacency>, Graph<V, frozen>, false, false, false>(3);
+    check_dense<Graph<V, monotone, constant_adjacency, bidirectional>,
+                Graph<V, frozen, constant_adjacency, bidirectional>,
+                Graph<V, frozen, bidirectional>,
                 false,
                 false,
                 true>(4);
-    check_dense<Store<graph<V>, monotone, constant_adjacency, undirected>,
-                Store<graph<V>, frozen, constant_adjacency, undirected>,
-                Store<graph<V>, frozen>,
-                false,
-                true,
-                false>(5);
-    check_dense<Store<graph<V>, monotone, constant_adjacency, partitioned>,
-                Store<graph<V>, frozen, constant_adjacency, partitioned>,
-                Store<graph<V>, frozen>,
-                true,
-                false,
-                false>(6);
-    check_dense<Store<graph<V>, monotone, constant_adjacency, partitioned, bidirectional>,
-                Store<graph<V>, frozen, constant_adjacency, partitioned, bidirectional>,
-                Store<graph<V>, frozen, bidirectional>,
+    check_dense<Graph<V, monotone, constant_adjacency, undirected>, Graph<V, frozen, constant_adjacency, undirected>, Graph<V, frozen>, false, true, false>(5);
+    check_dense<Graph<V, monotone, constant_adjacency, partitioned>, Graph<V, frozen, constant_adjacency, partitioned>, Graph<V, frozen>, true, false, false>(
+        6);
+    check_dense<Graph<V, monotone, constant_adjacency, partitioned, bidirectional>,
+                Graph<V, frozen, constant_adjacency, partitioned, bidirectional>,
+                Graph<V, frozen, bidirectional>,
                 true,
                 false,
                 true>(7);
-    check_dense<Store<graph<V>, monotone, constant_adjacency, partitioned, undirected>,
-                Store<graph<V>, frozen, constant_adjacency, partitioned, undirected>,
-                Store<graph<V>, frozen>,
+    check_dense<Graph<V, monotone, constant_adjacency, partitioned, undirected>,
+                Graph<V, frozen, constant_adjacency, partitioned, undirected>,
+                Graph<V, frozen>,
                 true,
                 true,
                 false>(8);
@@ -559,8 +549,8 @@ TEST(Graph, DenseAgreesWithModel)
 /// vertices, into a third set or in place, agrees with the default, which goes a vertex at a time.
 TEST(Graph, IntersectNeighboursFromAgreesWithTheDefault)
 {
-    using matrix = Store<graph<V>, monotone, partitioned, undirected, constant_adjacency>;
-    using rows = Store<graph<V>, frozen, partitioned, undirected, constant_adjacency>;
+    using matrix = Graph<V, monotone, partitioned, undirected, constant_adjacency>;
+    using rows = Graph<V, frozen, partitioned, undirected, constant_adjacency>;
     auto random = std::mt19937(5);
     const auto parts = std::vector<std::size_t> { 3, 70, 1, 66 };
     auto first_of = std::vector<std::size_t> { 0 };
@@ -610,7 +600,7 @@ TEST(Graph, IntersectNeighboursFromAgreesWithTheDefault)
 /// other; inside one part it throws.
 TEST(Graph, ConnectPartsAgreesWithAddingEachEdge)
 {
-    using matrix = Store<graph<V>, monotone, partitioned, undirected, constant_adjacency>;
+    using matrix = Graph<V, monotone, partitioned, undirected, constant_adjacency>;
     const auto parts = std::vector<std::size_t> { 2, 3, 2 };
     const auto some = std::vector<std::pair<V, V>> { { 0, 5 }, { 3, 6 } };
     auto by_rows = matrix(urd::graph_data<std::pair<V, V>> { 7, some, parts });
@@ -629,12 +619,12 @@ TEST(Graph, ConnectPartsAgreesWithAddingEachEdge)
 /// Keeping every vertex keeps the graph.
 TEST(Graph, InducedOnAllVerticesIsTheGraph)
 {
-    using matrix = Store<graph<V>, monotone, partitioned, undirected, constant_adjacency>;
-    using rows = Store<graph<V>, frozen, partitioned, undirected, constant_adjacency>;
+    using matrix = Graph<V, monotone, partitioned, undirected, constant_adjacency>;
+    using rows = Graph<V, frozen, partitioned, undirected, constant_adjacency>;
     const auto parts = std::vector<std::size_t> { 2, 3 };
     const auto some = std::vector<std::pair<V, V>> { { 0, 2 }, { 1, 4 } };
     const auto g = matrix(urd::graph_data<std::pair<V, V>> { 5, some, parts });
-    auto all = Store<urd::set<V>, urd::dense>();
+    auto all = urd::Set<V, urd::dense>();
     for (V v = 0; v < 5; ++v)
         all.insert(v);
     const auto kept = urd::induced<rows>(g, all);
@@ -647,7 +637,7 @@ TEST(Graph, InducedOnAllVerticesIsTheGraph)
 /// Every member given a vertex or edge the graph does not have throws: past the count, or removed.
 TEST(Graph, MembersCheckTheirArguments)
 {
-    auto growing = Store<graph<V>>();
+    auto growing = Graph<V>();
     const auto a = growing.add_vertex();
     const auto b = growing.add_vertex();
     const auto e = growing.add_edge(a, b);
@@ -660,11 +650,11 @@ TEST(Graph, MembersCheckTheirArguments)
     EXPECT_THROW(growing.remove_edge(e), std::out_of_range);
 
     const auto given = std::vector<std::pair<V, V>> { { 0, 1 } };
-    const auto frozen_graph = Store<graph<V>, frozen>(given.begin(), given.end());
+    const auto frozen_graph = Graph<V, frozen>(given.begin(), given.end());
     EXPECT_THROW(static_cast<void>(frozen_graph.out_degree(V { 2 })), std::out_of_range);
     EXPECT_THROW(static_cast<void>(frozen_graph.source(1)), std::out_of_range);
 
-    using rows = Store<graph<V>, frozen, constant_adjacency>;
+    using rows = Graph<V, frozen, constant_adjacency>;
     const auto bits = rows(urd::graph_data<std::pair<V, V>> { 2, given, {} });
     EXPECT_THROW(static_cast<void>(bits.adjacent(V { 0 }, V { 2 })), std::out_of_range);
     EXPECT_THROW(static_cast<void>(bits.vertex_value(V { 2 })), std::out_of_range);
@@ -672,7 +662,7 @@ TEST(Graph, MembersCheckTheirArguments)
 
 TEST(Graph, PartitionedChecks)
 {
-    using rows = Store<graph<V>, frozen, partitioned, undirected, constant_adjacency>;
+    using rows = Graph<V, frozen, partitioned, undirected, constant_adjacency>;
     const auto parts = std::vector<std::size_t> { 2, 2 };
     const auto inside = std::vector<std::pair<V, V>> { { 0, 1 } };
     EXPECT_THROW((rows(urd::graph_data<std::pair<V, V>> { 4, inside, parts })), std::invalid_argument);

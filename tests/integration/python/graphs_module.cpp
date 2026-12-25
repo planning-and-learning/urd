@@ -25,9 +25,9 @@
 namespace
 {
 using V = std::uint32_t;
-using Growing = urd::Store<urd::graph<V>>;
+using Growing = urd::Graph<V>;
 using Labeled = urd::Store<urd::graph<V, int, std::string>, urd::frozen, urd::bidirectional>;
-using Rows = urd::Store<urd::graph<V>, urd::frozen, urd::constant_adjacency>;
+using Rows = urd::Graph<V, urd::frozen, urd::constant_adjacency>;
 }  // namespace
 
 NB_MODULE(urd_graphs_test, m)

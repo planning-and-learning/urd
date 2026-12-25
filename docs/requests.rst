@@ -10,7 +10,7 @@ A Store is a request: its kind with its element types, then a list of property t
    A class template (``urd/store.hpp``) deriving from the Store resolved from the request: ``Kind`` is one of the kinds
    below with its element types, and ``Tags`` are property tags from :doc:`language/index`, at most one per category.
    Being a class template, it lets function templates deduce what it holds (``template<typename K> void f(const
-   Store<set<K>>&)``), as the standard's containers do. Equal requests, in whatever order, resolve to the same container,
+   Set<K>&)``), as the standard's containers do. Equal requests, in whatever order, resolve to the same container,
    though each spelling is its own class. ``Store<...>::representation``
    names the container chosen, for tests that pin it; code that uses a Store never needs it.
 
@@ -27,6 +27,21 @@ A Store is a request: its kind with its element types, then a list of property t
    The kinds (``urd/kinds.hpp``), each with its element types: keys ``K`` identify elements, values ``V`` are
    carried. ``K`` must be :cpp:concept:`hashable` (the default), :cpp:concept:`orderable` (with ``sorted``) or
    :cpp:concept:`indexable` (with ``dense``); see :doc:`elements/indices`. ``V`` has no requirements of its own.
+
+.. cpp:type:: template<typename K, typename... Tags> Set = Store<set<K>, Tags...>
+.. cpp:type:: template<typename K, typename V, typename... Tags> Map = Store<map<K, V>, Tags...>
+.. cpp:type:: template<typename V, typename... Tags> Multiset = Store<multiset<V>, Tags...>
+.. cpp:type:: template<typename V, typename... Tags> Sequence = Store<sequence<V>, Tags...>
+.. cpp:type:: template<typename V, typename... Tags> Queue = Store<queue<V>, Tags...>
+.. cpp:type:: template<typename V, typename... Tags> Pool = Store<pool<V>, Tags...>
+.. cpp:type:: template<typename V, typename... Tags> Slots = Store<slots<V>, Tags...>
+.. cpp:type:: template<typename K, typename... Tags> Partition = Store<partition<K>, Tags...>
+.. cpp:type:: template<typename V, typename... Tags> Graph = Store<graph<V>, Tags...>
+
+   A Store by the name of its kind, the way to write a request: ``Set<int, sorted>`` is ``Store<set<int>, sorted>``, the
+   same class. ``Store`` itself is written where a request names a kind's further types, which cannot be told from
+   properties: the positions of a sequence (``Store<sequence<V, P>>``), the handle of a pool (``Store<pool<V, H>>``), the
+   data of a graph (``Store<graph<V, E, D>>``).
 
 .. cpp:class:: template<typename Compare> order_by
 
@@ -51,11 +66,11 @@ A Store of Stores is written as one: an element, key or value can be another Sto
 
 .. code-block:: cpp
 
-   using Tags     = Store<set<std::string>, sorted>;
-   using Tagged   = Store<map<Item, Tags>>;                          // a map of sorted sets
-   using Families = Store<set<Tags>>;                                       // a set of sets (hashed by contents: Tags is sorted)
-   using Trips    = Store<map<std::string, Store<sequence<Point>>>>;    // a map of sequences
-   using Layers   = Store<sequence<Store<map<Cell, Store<sequence<Item>>>>>>;  // sequences of maps of sequences
+   using Tags     = Set<std::string, sorted>;
+   using Tagged   = Map<Item, Tags>;                      // a map of sorted sets
+   using Families = Set<Tags>;                            // a set of sets (hashed by contents: Tags is sorted)
+   using Trips    = Map<std::string, Sequence<Point>>;    // a map of sequences
+   using Layers   = Sequence<Map<Cell, Sequence<Item>>>;  // sequences of maps of sequences
 
 Most rows are held as Stores, each owning its storage. Where the outer request says how rows live (``frozen``,
 ``fixed_shape``, ``retains``, ``handles``), urd stores them together and hands out a row as a view: see
@@ -73,28 +88,28 @@ The kind of a Store is its first argument (:doc:`language/kind`):
    * - Request
      - Kind
      - Page
-   * - ``Store<set<K>, ...>``
+   * - ``Set<K, ...>``
      - a set
      - :doc:`kinds/sets`
-   * - ``Store<map<K, V>, ...>``
+   * - ``Map<K, V, ...>``
      - a map (a multimap with ``multi``)
      - :doc:`kinds/maps`
-   * - ``Store<sequence<V>, ...>``
+   * - ``Sequence<V, ...>``
      - a sequence
      - :doc:`kinds/sequences`
-   * - ``Store<multiset<V>, ...>``
+   * - ``Multiset<V, ...>``
      - a multiset: values kept by value
      - :doc:`kinds/sequences`
-   * - ``Store<queue<V>, fifo | lifo | by_priority, ...>``
+   * - ``Queue<V, fifo | lifo | by_priority, ...>``
      - a queue, by arrival or by priority
      - :doc:`kinds/queues`
-   * - ``Store<pool<V>, ...>``
+   * - ``Pool<V, ...>``
      - a pool: rows interned as rows, records and values interned whole (``flat``: records stored as bytes)
      - :doc:`kinds/pools`, :doc:`kinds/records`
-   * - ``Store<slots<V>, ...>``
+   * - ``Slots<V, ...>``
      - slots
      - :doc:`kinds/pools`
-   * - ``Store<partition<I>>``
+   * - ``Partition<I>``
      - a partition of indices
      - :doc:`kinds/partitions`
    * - ``Store<graph<I, E>, ...>``

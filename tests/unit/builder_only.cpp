@@ -57,7 +57,7 @@ template<>
 struct urd::builder<Whole, Parts>
 {
     urd::child<Part, Parts> first;
-    urd::Store<urd::sequence<urd::child<Part, Parts>>> rest;
+    urd::Sequence<urd::child<Part, Parts>> rest;
     int count {};
 
     using fields = urd::Fields<urd::field<"first", &builder::first>, urd::field<"rest", &builder::rest>, urd::field<"count", &builder::count>>;
@@ -70,7 +70,7 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] decltype(auto) weight() const { return self().template member<&urd::record_of<V>::weight>(); }
+    [[nodiscard]] decltype(auto) weight() const { return member<&record_of<V>::weight>(*this); }
 };
 
 template<typename V>
@@ -80,11 +80,11 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] decltype(auto) first() const { return self().template member<&urd::record_of<V>::first>(); }
+    [[nodiscard]] decltype(auto) first() const { return member<&record_of<V>::first>(*this); }
 
-    [[nodiscard]] decltype(auto) rest() const { return self().template member<&urd::record_of<V>::rest>(); }
+    [[nodiscard]] decltype(auto) rest() const { return member<&record_of<V>::rest>(*this); }
 
-    [[nodiscard]] decltype(auto) count() const { return self().template member<&urd::record_of<V>::count>(); }
+    [[nodiscard]] decltype(auto) count() const { return member<&record_of<V>::count>(*this); }
 };
 
 namespace

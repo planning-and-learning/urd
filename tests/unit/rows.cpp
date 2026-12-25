@@ -27,21 +27,20 @@
 namespace
 {
 
-using urd::multiset;
-using urd::sequence;
-using urd::Store;
+using urd::Multiset;
+using urd::Sequence;
 using urd::testing::Counted;
 
-using Leaf = Store<sequence<int>, urd::frozen>;
-using SortedLeaf = Store<multiset<int>, urd::sorted, urd::frozen>;
-using Middle = Store<sequence<Leaf>, urd::frozen>;
+using Leaf = Sequence<int, urd::frozen>;
+using SortedLeaf = Multiset<int, urd::sorted, urd::frozen>;
+using Middle = Sequence<Leaf, urd::frozen>;
 
-using Nested = testing::Types<Store<sequence<Leaf>>,                                              // flattened rows
-                              Store<sequence<SortedLeaf>>,                                        // flattened, each row sorted
-                              Store<sequence<Middle>>,                                            // three levels, flattened
-                              Store<sequence<Leaf>, urd::retains>,                                // flattened, storage kept
-                              Store<sequence<Store<sequence<int>, urd::retains>>, urd::retains>,  // rows kept for reuse
-                              Store<sequence<Store<sequence<int>>>>>;                             // a vector of Stores
+using Nested = testing::Types<Sequence<Leaf>,                                       // flattened rows
+                              Sequence<SortedLeaf>,                                 // flattened, each row sorted
+                              Sequence<Middle>,                                     // three levels, flattened
+                              Sequence<Leaf, urd::retains>,                         // flattened, storage kept
+                              Sequence<Sequence<int, urd::retains>, urd::retains>,  // rows kept for reuse
+                              Sequence<Sequence<int>>>;                             // a vector of Stores
 
 template<typename S>
 class Rows : public testing::Test

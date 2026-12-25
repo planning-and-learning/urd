@@ -44,7 +44,7 @@ struct urd::slot_release<Scratch>
 namespace
 {
 
-using Pool = urd::Store<urd::slots<Scratch>>;
+using Pool = urd::Slots<Scratch>;
 
 /// A buffer shaped by its key: made from the key, it keeps its shape across uses.
 struct Shaped
@@ -55,8 +55,8 @@ struct Shaped
     explicit Shaped(const urd::column_widths& key, std::size_t reserve = 0) : shape(key) { buffer.reserve(reserve); }
 };
 
-using KeyedPool = urd::Store<urd::slots<Shaped>, urd::keyed<urd::column_widths>>;
-using ConcurrentPool = urd::Store<urd::slots<Scratch>, urd::concurrent>;
+using KeyedPool = urd::Slots<Shaped, urd::keyed<urd::column_widths>>;
+using ConcurrentPool = urd::Slots<Scratch, urd::concurrent>;
 
 }  // namespace
 
@@ -297,7 +297,7 @@ struct Workspace
 // slot, an erased one too, is visited.
 TEST(Owners, HandlesOfElementsMadeFromArguments)
 {
-    auto pool = urd::Store<urd::slots<Workspace>>();
+    auto pool = urd::Slots<Workspace>();
     const Workspace* first = nullptr;
     {
         auto held = pool.make_handle(7);

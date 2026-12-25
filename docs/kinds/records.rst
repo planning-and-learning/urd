@@ -6,19 +6,19 @@ Records
 .. code-block:: cpp
 
    template<typename Record, typename... Properties>
-   using Records = Store<pool<Record>, flat, Properties...>;
+   using Records = Pool<Record, flat, Properties...>;
    template<typename T, typename... Properties>
    using Symbols = Store<pool<urd::data<T>, index<T>>, flat, Properties...>;   // records of T, handing out index<T>
 
 .. cpp:class:: Records
 
-   A pool of records stored flat: ``Store<pool<Record>, flat, Properties...>``. The name ``Records`` stands for the resolved Store type on this page.
+   A pool of records stored flat: ``Pool<Record, flat, Properties...>``. The name ``Records`` stands for the resolved Store type on this page.
 
 .. cpp:namespace:: urd::Records
 
 Records are the pool kind (:doc:`pools`) holding values that are not rows: each distinct value once, interned whole.
 Without ``flat``, any hashable value is interned as it is (``ValueInterner``, an indexed set of the values: a pool of
-strings is ``Store<pool<std::string>>``). With ``flat``, records are stored as bytes:
+strings is ``Pool<std::string>``). With ``flat``, records are stored as bytes:
 
 A pool of records stored ``flat`` interns whole records: each distinct record once, as one self-contained block of
 bytes, under the :cpp:type:`index\<Record\> <urd::index>` ``insert`` gave it (or the index the request names,
@@ -34,7 +34,7 @@ its members for cista (``cista_members()``) and holds its sequences, text and va
 
    * - Request
      - Representation
-   * - ``Store<pool<Record>, flat>``, a trivially copyable record
+   * - ``Pool<Record, flat>``, a trivially copyable record
      - ``RecordInterner``: an indexed set of the records
    * - the same, any other record
      - ``ArenaInterner``: serialized by cista into a byte arena that never moves a block
@@ -155,9 +155,9 @@ predicate the phase did not touch, and continue that pool's indices for one it d
 
 .. code-block:: cpp
 
-   using Row = Store<sequence<index<Object>>, frozen>;
-   using Rows = Store<pool<Row>, monotone, layered>;
-   using Relations = Store<map<index<Predicate>, Rows>, dense, layered>;
+   using Row = Sequence<index<Object>, frozen>;
+   using Rows = Pool<Row, monotone, layered>;
+   using Relations = Map<index<Predicate>, Rows, dense, layered>;
    auto task = Relations();
    task.layer_over(&domain);
    task[on].insert({ a, b });     // the domain's row, if it had one, else a new one after the domain's rows
@@ -170,7 +170,7 @@ reach and fill the pools at once, each own pool made and layered once (:doc:`map
 .. code-block:: cpp
 
    using BitRows = Store<pool<Row, index<Binding>>, monotone_until_clear, bit, layered, concurrent>;
-   using Relations = Store<map<index<Predicate>, BitRows>, dense, layered, concurrent>;
+   using Relations = Map<index<Predicate>, BitRows, dense, layered, concurrent>;
    task.try_emplace(on, bit_width::for_bound(num_objects));   // made once, over the domain's pool of on
    task.at(on).insert({ a, b });                              // from any thread
 

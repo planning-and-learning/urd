@@ -26,8 +26,8 @@ static_assert(std::same_as<Levels::position_type, Id>);
 template<typename S>
 concept takes_a_number = requires(const S& store) { store[std::size_t { 0 }]; };
 static_assert(!takes_a_number<Levels>, "an index-addressed sequence takes its index, not a number");
-static_assert(takes_a_number<urd::Store<urd::sequence<int>>>);
-static_assert(std::same_as<urd::Store<urd::sequence<int>>::position_type, std::size_t>);
+static_assert(takes_a_number<urd::Sequence<int>>);
+static_assert(std::same_as<urd::Sequence<int>::position_type, std::size_t>);
 
 TEST(IndexedSequence, IsAddressedByItsIndex)
 {

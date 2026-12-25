@@ -50,11 +50,11 @@ template<int I>
 using Map = DirectMap<I>;
 #else
 template<int I>
-using Set = urd::Store<urd::set<Element<I>>>;
+using Set = urd::Set<Element<I>>;
 template<int I>
-using Sequence = urd::Store<urd::sequence<Element<I>>>;
+using Sequence = urd::Sequence<Element<I>>;
 template<int I>
-using Map = urd::Store<urd::map<Element<I>, int>>;
+using Map = urd::Map<Element<I>, int>;
 #endif
 
 /// Holds, clears and sizes one container of each kind, as code that uses a Store does.

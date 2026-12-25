@@ -118,8 +118,8 @@ using maps_taking = urd::requests<urd::test::request<urd::map<E, E>, urd::sorted
                                   urd::test::request<urd::map<E, E>, urd::reclaims>,
                                   urd::test::request<urd::map<E, E>, urd::stable_refs, urd::concurrent>,
                                   urd::test::request<urd::map<E, E>, urd::sorted, urd::monotone>,
-                                  urd::test::request<urd::map<E, urd::Store<urd::sequence<E>, urd::retains>>>,
-                                  urd::test::request<urd::map<E, urd::Store<urd::sequence<E>, urd::retains>>, urd::sorted>>;
+                                  urd::test::request<urd::map<E, urd::Sequence<E, urd::retains>>>,
+                                  urd::test::request<urd::map<E, urd::Sequence<E, urd::retains>>, urd::sorted>>;
 
 /// The grid's shapes of requests that take elements whole, over element type E: each moving call accepted, each copying
 /// one accepted for a copyable E (urd::test::Id), refused for a move-only one (Moved).

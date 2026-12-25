@@ -140,16 +140,11 @@ struct urd::data<mechanism::B<I>>
 {
     urd::key<mechanism::B<I>> index;
     urd::index<mechanism::A<I>> head;
-    urd::Store<urd::sequence<urd::index<mechanism::A<I>>>> arguments;
+    urd::Sequence<urd::index<mechanism::A<I>>> arguments;
 
     data() = default;
 
-    data(urd::index<mechanism::A<I>> head_, urd::Store<urd::sequence<urd::index<mechanism::A<I>>>> arguments_) :
-        index(),
-        head(head_),
-        arguments(std::move(arguments_))
-    {
-    }
+    data(urd::index<mechanism::A<I>> head_, urd::Sequence<urd::index<mechanism::A<I>>> arguments_) : index(), head(head_), arguments(std::move(arguments_)) {}
 
     data(const data& other) = delete;
     data& operator=(const data& other) = delete;
@@ -169,7 +164,7 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] auto row() const noexcept { return self().template member<&urd::record_of<V>::row>(); }
+    [[nodiscard]] auto row() const noexcept { return member<&record_of<V>::row>(*this); }
 };
 
 template<int I, typename V>
@@ -179,9 +174,9 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] auto head() const noexcept { return self().template member<&urd::record_of<V>::head>(); }
+    [[nodiscard]] auto head() const noexcept { return member<&record_of<V>::head>(*this); }
 
-    [[nodiscard]] auto arguments() const noexcept { return self().template member<&urd::record_of<V>::arguments>(); }
+    [[nodiscard]] auto arguments() const noexcept { return member<&record_of<V>::arguments>(*this); }
 };
 
 namespace mechanism
@@ -196,20 +191,20 @@ using View = urd::index_view<T, Context<I>>;
 template<int I>
 using Requests = boost::mp11::mp_list<urd::Store<urd::pool<urd::data<A<I>>, Index<A<I>>>, urd::flat, urd::stable_refs, urd::layered, urd::concurrent>,
                                       urd::Store<urd::pool<urd::data<B<I>>, Index<B<I>>>, urd::flat, urd::stable_refs, urd::layered, urd::concurrent>,
-                                      urd::Store<urd::slots<urd::data<A<I>>>>,
-                                      urd::Store<urd::slots<urd::data<B<I>>>>,
-                                      urd::Store<urd::sequence<Index<A<I>>>>,
-                                      urd::Store<urd::sequence<Index<B<I>>>>,
-                                      urd::Store<urd::map<Index<A<I>>, Index<B<I>>>, urd::dense, urd::layered, urd::concurrent>,
-                                      urd::Store<urd::pool<urd::Store<urd::sequence<std::uint64_t>, urd::frozen>, Index<Row<I>>>,
+                                      urd::Slots<urd::data<A<I>>>,
+                                      urd::Slots<urd::data<B<I>>>,
+                                      urd::Sequence<Index<A<I>>>,
+                                      urd::Sequence<Index<B<I>>>,
+                                      urd::Map<Index<A<I>>, Index<B<I>>, urd::dense, urd::layered, urd::concurrent>,
+                                      urd::Store<urd::pool<urd::Sequence<std::uint64_t, urd::frozen>, Index<Row<I>>>,
                                                  urd::monotone_until_clear,
                                                  urd::by_column_widths,
                                                  urd::layered,
                                                  urd::concurrent>,
-                                      urd::Store<urd::map<View<A<I>, I>, urd::Store<urd::sequence<Index<B<I>>>>>>,
-                                      urd::Store<urd::set<Index<A<I>>>, urd::dense>,
-                                      urd::Store<urd::sequence<View<B<I>, I>>>,
-                                      urd::Store<urd::map<Index<B<I>>, urd::Store<urd::sequence<Index<A<I>>>>>>>;
+                                      urd::Map<View<A<I>, I>, urd::Sequence<Index<B<I>>>>,
+                                      urd::Set<Index<A<I>>, urd::dense>,
+                                      urd::Sequence<View<B<I>, I>>,
+                                      urd::Map<Index<B<I>>, urd::Sequence<Index<A<I>>>>>;
 
 }  // namespace mechanism
 

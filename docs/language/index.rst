@@ -44,7 +44,7 @@ Take ``Distance`` from the example on the :doc:`front page </index>`:
 
 .. code-block:: cpp
 
-   using Distance = Store<map<User, int>, dense, constant_clear>;
+   using Distance = Map<User, int, dense, constant_clear>;
 
 .. list-table::
    :header-rows: 1
@@ -151,7 +151,7 @@ each message (``urd_compile_fail_expects`` in ``CMakeLists.txt``).
      - Case
    * - A first argument that is no kind: ``Store<int, sorted>``
      - The kind comes first, with its element types.
-     - ``Store<set<int>, sorted>``.
+     - ``Set<int, sorted>``.
      - 8
    * - An argument after the kind that is no tag
      - Every argument after the kind is a tag, ``order_by<C>`` among them.

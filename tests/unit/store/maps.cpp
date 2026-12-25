@@ -53,17 +53,16 @@
 namespace
 {
 
-using urd::map;
-using urd::set;
-using urd::Store;
+using urd::Map;
+using urd::Set;
 template<typename K, typename V>
 using TreeMapOf = std::map<K, V, urd::Less<K>>;
 
 // A two-level dense map is two dense Stores nested: cleared at the outer level in O(1), refilled fresh.
 TEST(Nested, TwoLevelDenseMap)
 {
-    using Rows = Store<map<int, double>, urd::dense>;
-    auto relations = Store<map<int, Rows>, urd::dense, urd::constant_clear>();
+    using Rows = Map<int, double, urd::dense>;
+    auto relations = Map<int, Rows, urd::dense, urd::constant_clear>();
     relations[2][5] = 1.5;
     relations[2][7] = 2.5;
     relations[0][1] = 0.5;
@@ -94,13 +93,13 @@ class Merge : public testing::Test
 {
 };
 
-using MergeMaps = testing::Types<Store<map<int, int>>,
-                                 Store<map<int, int>, urd::sorted>,
-                                 Store<map<int, int>, urd::dense>,
-                                 Store<map<int, int>, urd::dense, urd::constant_clear>,
-                                 Store<map<int, int>, urd::insertion_ordered>,
-                                 Store<map<int, int>, urd::dense, urd::insertion_ordered>,
-                                 Store<map<int, int>, urd::scoped>>;
+using MergeMaps = testing::Types<Map<int, int>,
+                                 Map<int, int, urd::sorted>,
+                                 Map<int, int, urd::dense>,
+                                 Map<int, int, urd::dense, urd::constant_clear>,
+                                 Map<int, int, urd::insertion_ordered>,
+                                 Map<int, int, urd::dense, urd::insertion_ordered>,
+                                 Map<int, int, urd::scoped>>;
 TYPED_TEST_SUITE(Merge, MergeMaps);
 
 // update and visit: the Stores whose container has them.
@@ -109,10 +108,10 @@ class Update : public testing::Test
 {
 };
 
-using UpdateMaps = testing::Types<Store<map<int, int>, urd::dense>,
-                                  Store<map<int, int>, urd::dense, urd::constant_clear>,
-                                  Store<map<int, int>, urd::dense, urd::insertion_ordered>,
-                                  Store<map<int, int>, urd::dense, urd::scoped>>;
+using UpdateMaps = testing::Types<Map<int, int, urd::dense>,
+                                  Map<int, int, urd::dense, urd::constant_clear>,
+                                  Map<int, int, urd::dense, urd::insertion_ordered>,
+                                  Map<int, int, urd::dense, urd::scoped>>;
 TYPED_TEST_SUITE(Update, UpdateMaps);
 
 }  // namespace
@@ -141,7 +140,7 @@ TYPED_TEST(Merge, CombinesAndReportsChange)
 // An interval widened by hull only where it grows.
 TEST(Merge, HullOfIntervals)
 {
-    auto values = Store<map<int, Interval>, urd::dense, urd::insertion_ordered>();
+    auto values = Map<int, Interval, urd::dense, urd::insertion_ordered>();
     EXPECT_TRUE(values.insert_or_combine(3, Interval { 1, 2 }, hull));
     EXPECT_FALSE(values.insert_or_combine(3, Interval { 1.5, 2 }, hull));
     EXPECT_TRUE(values.insert_or_combine(3, Interval { 0, 1 }, hull));
@@ -177,7 +176,7 @@ TYPED_TEST(Update, UpdateAndRead)
 // once.
 TEST(Merge, GenerationsReuseValues)
 {
-    auto buffers = Store<map<int, std::vector<int>>, urd::dense, urd::constant_clear>();
+    auto buffers = Map<int, std::vector<int>, urd::dense, urd::constant_clear>();
     buffers.update(3, [](std::vector<int>& buffer, bool) { buffer.assign(1000, 7); });
     buffers.clear();
     EXPECT_FALSE(buffers.contains(3));
@@ -196,11 +195,11 @@ TEST(Merge, GenerationsReuseValues)
 // keys, so buckets of a cost queue, emptied and refilled, allocate nothing once warm.
 TEST(Recycling, BucketsRefillWithoutAllocating)
 {
-    using Bucket = Store<set<int>, urd::retains>;
-    using Buckets = Store<map<double, Bucket>, urd::sorted>;
+    using Bucket = Set<int, urd::retains>;
+    using Buckets = Map<double, Bucket, urd::sorted>;
     static_assert(std::same_as<Buckets::representation, urd::repr::RecyclingMap<double, Bucket>>);
     // Values that may free their memory stay in a plain tree.
-    static_assert(std::same_as<Store<map<double, Store<set<int>>>, urd::sorted>::representation, TreeMapOf<double, Store<set<int>>>>);
+    static_assert(std::same_as<Map<double, Set<int>, urd::sorted>::representation, TreeMapOf<double, Set<int>>>);
     auto buckets = Buckets();
     const auto fill = [&buckets](double cost)
     {
@@ -230,16 +229,15 @@ TEST(Recycling, BucketsRefillWithoutAllocating)
 
 // Without an order asked for, values that keep their memory get a hash map that recycles: no tree where none is needed.
 // Sets with stable references that keep their storage: the node sets, their erased nodes kept for the next elements.
-static_assert(std::same_as<Store<set<int>, urd::stable_refs, urd::retains>::representation, urd::repr::RecyclingHashSet<int>>);
-static_assert(std::same_as<Store<set<int>, urd::sorted, urd::stable_refs, urd::retains>::representation, urd::repr::RecyclingTreeSet<int>>);
+static_assert(std::same_as<Set<int, urd::stable_refs, urd::retains>::representation, urd::repr::RecyclingHashSet<int>>);
+static_assert(std::same_as<Set<int, urd::sorted, urd::stable_refs, urd::retains>::representation, urd::repr::RecyclingTreeSet<int>>);
 // Without stable_refs, retains is the flat containers' already.
-static_assert(
-    std::same_as<Store<set<int>, urd::retains>::representation, gtl::flat_hash_set<int, urd::detail::prehash_hash<int>, urd::detail::prehash_equal<int>>>);
+static_assert(std::same_as<Set<int, urd::retains>::representation, gtl::flat_hash_set<int, urd::detail::prehash_hash<int>, urd::detail::prehash_equal<int>>>);
 
 TEST(Recycling, UnorderedMapsRecycleToo)
 {
-    using Bucket = Store<set<int>, urd::retains>;
-    using Groups = Store<map<int, Bucket>>;
+    using Bucket = Set<int, urd::retains>;
+    using Groups = Map<int, Bucket>;
     static_assert(std::same_as<Groups::representation, urd::repr::RecyclingHashMap<int, Bucket>>);
     auto groups = Groups();
     for (int round = 0; round < 3; ++round)
@@ -266,13 +264,13 @@ TEST(Recycling, UnorderedMapsRecycleToo)
 // width): refilling allocates nothing. A monotone pool has no clear(): its slot is built anew.
 struct LayeredObject;
 struct LayeredPredicate;
-using LayeredRow = Store<urd::sequence<urd::index<LayeredObject>>, urd::frozen>;
-using LayeredRows = Store<urd::pool<LayeredRow>, urd::monotone_until_clear, urd::bit, urd::layered, urd::concurrent>;
-using MonotoneRows = Store<urd::pool<LayeredRow>, urd::monotone, urd::bit, urd::layered>;
+using LayeredRow = urd::Sequence<urd::index<LayeredObject>, urd::frozen>;
+using LayeredRows = urd::Pool<LayeredRow, urd::monotone_until_clear, urd::bit, urd::layered, urd::concurrent>;
+using MonotoneRows = urd::Pool<LayeredRow, urd::monotone, urd::bit, urd::layered>;
 template<typename S>
 concept clears_rows = requires(S& rows) { rows.clear(); };
 static_assert(clears_rows<LayeredRows> && !clears_rows<MonotoneRows>);
-using LayeredRelations = Store<map<urd::index<LayeredPredicate>, LayeredRows>, urd::dense, urd::layered, urd::concurrent>;
+using LayeredRelations = Map<urd::index<LayeredPredicate>, LayeredRows, urd::dense, urd::layered, urd::concurrent>;
 
 TEST(LayeredMaps, ClearedSlotsReuseTheirPools)
 {
@@ -319,7 +317,7 @@ TEST(LayeredMaps, ClearedSlotsReuseTheirPools)
 
 TEST(LayeredMaps, MonotoneSlotsAreBuiltAnew)
 {
-    using Relations = Store<map<urd::index<LayeredPredicate>, MonotoneRows>, urd::dense, urd::layered>;
+    using Relations = Map<urd::index<LayeredPredicate>, MonotoneRows, urd::dense, urd::layered>;
     const auto predicate = urd::index<LayeredPredicate>(0);
     auto domain = Relations();
     domain.try_emplace(predicate, urd::bit_width { 12 });
@@ -339,7 +337,7 @@ TEST(LayeredMaps, MonotoneSlotsAreBuiltAnew)
 // A layered map reads a key's value in one walk up the layers (visit), or its own layer's only (own_value).
 TEST(LayeredMaps, ReadsTheOwnersValueOrTheOwnLayers)
 {
-    using Layers = Store<map<urd::index<LayeredPredicate>, int>, urd::dense, urd::layered>;
+    using Layers = Map<urd::index<LayeredPredicate>, int, urd::dense, urd::layered>;
     const auto key = [](std::uint32_t at) { return urd::index<LayeredPredicate>(at); };
     auto root = Layers();
     root.insert_or_assign(key(0), 10);
@@ -366,8 +364,8 @@ TEST(LayeredMaps, ReadsTheOwnersValueOrTheOwnLayers)
 // The same with rows by column widths (urd::by_column_widths, a relation repository's rows of objects): a cleared slot made again
 // with equal widths reuses its pool, refilling allocates nothing; a row of the parent's narrower columns is found
 // through the child's wider ones, as rows hash by their values.
-using SchemaLayeredRows = Store<urd::pool<LayeredRow>, urd::monotone_until_clear, urd::by_column_widths, urd::layered, urd::concurrent>;
-using SchemaLayeredRelations = Store<map<urd::index<LayeredPredicate>, SchemaLayeredRows>, urd::dense, urd::layered, urd::concurrent>;
+using SchemaLayeredRows = urd::Pool<LayeredRow, urd::monotone_until_clear, urd::by_column_widths, urd::layered, urd::concurrent>;
+using SchemaLayeredRelations = Map<urd::index<LayeredPredicate>, SchemaLayeredRows, urd::dense, urd::layered, urd::concurrent>;
 
 TEST(LayeredMaps, ClearedSlotsReuseTheirSchemaPools)
 {

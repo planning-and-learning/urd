@@ -60,12 +60,11 @@ namespace
 {
 
 using urd::index_view;
-using urd::map;
-using urd::pool;
-using urd::sequence;
-using urd::set;
-using urd::slots;
-using urd::Store;
+using urd::Map;
+using urd::Pool;
+using urd::Sequence;
+using urd::Set;
+using urd::Slots;
 
 struct Owner
 {
@@ -84,8 +83,8 @@ struct Rec
     using identifying_members = urd::Members<&Rec::name, &Rec::parts, &Rec::owner, &Rec::alternative>;
 };
 
-using Owners = Store<set<Owner>, urd::positional, urd::monotone>;
-using Recs = Store<set<Rec>, urd::positional, urd::monotone>;
+using Owners = Set<Owner, urd::positional, urd::monotone>;
+using Recs = Set<Rec, urd::positional, urd::monotone>;
 
 }  // namespace
 
@@ -97,13 +96,13 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] std::string_view name() const { return self().template member<&Rec::name>(); }
+    [[nodiscard]] std::string_view name() const { return member<&Rec::name>(*this); }
 
     /// Its record read through its context again: declared with the view's kind and context, which a mixin names while
     /// the view, its derived class, is incomplete.
     [[nodiscard]] urd::index_view<urd::view_kind_t<V>, urd::view_context_t<V>> again(urd::index<Rec> at) const { return { at, &self().context() }; }
 
-    [[nodiscard]] std::size_t part(std::size_t at) const { return self().template member<&Rec::parts>().at(at).index().value; }
+    [[nodiscard]] std::size_t part(std::size_t at) const { return member<&Rec::parts>(*this).at(at).index().value; }
 
     static constexpr auto functions() noexcept
     { return urd::Functions<urd::function<"name", &view_mixin::name>, urd::function<"part", &view_mixin::part, urd::arg<"at">>> {}; }
@@ -154,12 +153,12 @@ static_assert(!std::same_as<urd::index<Owner>, urd::index<Rec>> && !std::convert
               && !std::convertible_to<urd::index<Owner>, std::uint32_t>);
 static_assert(urd::indexable<urd::index<Owner>> && urd::hashable<urd::index<Owner>> && urd::orderable<urd::index<Owner>>);
 static_assert(!urd::index_of<urd::index<Owner>>::is_index(urd::index<Owner>()) && urd::index_of<urd::index<Owner>>::to_index(urd::index<Owner>(3)) == 3);
-static_assert(std::same_as<Store<map<urd::index<Owner>, int>, urd::dense>::representation, urd::repr::IndexMap<urd::index<Owner>, int, false>>);
-static_assert(std::same_as<Store<set<urd::index<Owner>>, urd::dense>::representation, urd::repr::DenseSet<urd::index<Owner>>>);
+static_assert(std::same_as<Map<urd::index<Owner>, int, urd::dense>::representation, urd::repr::IndexMap<urd::index<Owner>, int, false>>);
+static_assert(std::same_as<Set<urd::index<Owner>, urd::dense>::representation, urd::repr::DenseSet<urd::index<Owner>>>);
 
 // Handles are indices: a pool's and an interner's.
-static_assert(std::same_as<Store<pool<Store<sequence<int>, urd::frozen>>>::handle_type, urd::index<Store<sequence<int>, urd::frozen>>>);
-static_assert(std::same_as<Store<slots<int>>::handle_type, urd::index<int>>);
+static_assert(std::same_as<Pool<Sequence<int, urd::frozen>>::handle_type, urd::index<Sequence<int, urd::frozen>>>);
+static_assert(std::same_as<Slots<int>::handle_type, urd::index<int>>);
 static_assert(std::same_as<Owners::index_type, urd::index<Owner>>);
 
 // Contexts: a positional set resolves its own type; Both resolves two; a hash set resolves nothing.
@@ -167,7 +166,7 @@ static_assert(urd::resolves<Owners, Owner> && !urd::resolves<Owners, Rec> && urd
 // A member read in place resolves to a reference to it; one read by value (a stored form's: urd::stored_field), to a value.
 static_assert(std::same_as<decltype(urd::resolve(std::declval<const int&>(), std::declval<const Owners&>())), const int&>);
 static_assert(std::same_as<decltype(urd::resolve(std::declval<int>(), std::declval<const Owners&>())), int>);
-static_assert(!urd::resolves<Store<set<Owner>>, Owner>);
+static_assert(!urd::resolves<Set<Owner>, Owner>);
 
 // What the members resolve to, in each context.
 static_assert(std::same_as<urd::resolved_t<urd::index<Owner>, Both>, index_view<Owner, Both>>);
@@ -230,7 +229,7 @@ TEST(Index, APositionalSetMintsIndices)
 
 TEST(Index, KeysDenseTables)
 {
-    auto counts = Store<map<urd::index<Owner>, int>, urd::dense>();
+    auto counts = Map<urd::index<Owner>, int, urd::dense>();
     counts.insert_or_assign(urd::index<Owner>(2), 5);
     EXPECT_TRUE(counts.contains(urd::index<Owner>(2)));
     EXPECT_FALSE(counts.contains(urd::index<Owner>(1)));
@@ -292,9 +291,9 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] auto weight() const noexcept { return self().template member<&urd::record_of<V>::weight>(); }
+    [[nodiscard]] auto weight() const noexcept { return member<&record_of<V>::weight>(*this); }
 
-    [[nodiscard]] auto owner() const noexcept { return self().template member<&urd::record_of<V>::owner>(); }
+    [[nodiscard]] auto owner() const noexcept { return member<&record_of<V>::owner>(*this); }
 };
 
 namespace
@@ -404,8 +403,7 @@ TEST(View, StoredInvertsResolve)
         { b, {} },
     };
     // Each part written as the member's type stores it: views as indices, ranges as lists, pairs and optionals as cista's.
-    using Groups =
-        urd::Store<urd::sequence<urd::flat_pair<urd::index<Owner>, urd::Store<urd::sequence<urd::flat_optional<urd::index<Owner>>>, urd::flat>>>, urd::flat>;
+    using Groups = urd::Sequence<urd::flat_pair<urd::index<Owner>, urd::Sequence<urd::flat_optional<urd::index<Owner>>, urd::flat>>, urd::flat>;
     const auto stored = urd::detail::as_member<Groups>(urd::resolve(groups, both));
     ASSERT_EQ(stored.size(), 2U);
     EXPECT_EQ(stored[0].first, a);
@@ -449,7 +447,7 @@ TEST(View, ClearFieldsKeepsBuffers)
 {
     struct Builder
     {
-        urd::Store<urd::sequence<int>, urd::flat> values;
+        urd::Sequence<int, urd::flat> values;
         urd::index<Owner> owner;
 
         using fields = urd::Fields<urd::field<"values", &Builder::values>, urd::field<"owner", &Builder::owner>>;
@@ -510,7 +508,7 @@ TEST(View, ComparesAndHashesByIndexAndLayer)
     EXPECT_FALSE(equal(index_view<Rec>(urd::index<Rec>(0), &other), again));  // another layer: another element
     EXPECT_TRUE(urd::Less<index_view<Rec>> {}(again, index_view<Rec>(urd::index<Rec>(1), &both)));
 
-    auto seen = Store<set<index_view<Rec>>>();
+    auto seen = Set<index_view<Rec>>();
     seen.insert(again);
     EXPECT_TRUE(seen.contains(index_view<Rec>(urd::index<Rec>(0), &both)));
     EXPECT_FALSE(seen.contains(index_view<Rec>(urd::index<Rec>(1), &both)));
@@ -758,7 +756,7 @@ struct urd::data<Shown>
     int count = 0;
     urd::flat_optional<int> limit;
     urd::flat_variant<int, bool> choice;
-    urd::Store<urd::sequence<urd::flat_variant<int, bool>>, urd::flat> choices;
+    urd::Sequence<urd::flat_variant<int, bool>, urd::flat> choices;
     urd::data<Inner> inner;
 
     data() = default;
@@ -766,7 +764,7 @@ struct urd::data<Shown>
     data(int count_,
          urd::flat_optional<int> limit_,
          urd::flat_variant<int, bool> choice_,
-         urd::Store<urd::sequence<urd::flat_variant<int, bool>>, urd::flat> choices_,
+         urd::Sequence<urd::flat_variant<int, bool>, urd::flat> choices_,
          urd::data<Inner> inner_) :
         count(count_),
         limit(limit_),
@@ -828,7 +826,7 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] auto value() const noexcept { return self().template member<&urd::record_of<V>::value>(); }
+    [[nodiscard]] auto value() const noexcept { return member<&record_of<V>::value>(*this); }
 };
 
 template<typename V>
@@ -838,15 +836,15 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] auto count() const noexcept { return self().template member<&urd::record_of<V>::count>(); }
+    [[nodiscard]] auto count() const noexcept { return member<&record_of<V>::count>(*this); }
 
-    [[nodiscard]] auto limit() const noexcept { return self().template member<&urd::record_of<V>::limit>(); }
+    [[nodiscard]] auto limit() const noexcept { return member<&record_of<V>::limit>(*this); }
 
-    [[nodiscard]] auto choice() const noexcept { return self().template member<&urd::record_of<V>::choice>(); }
+    [[nodiscard]] auto choice() const noexcept { return member<&record_of<V>::choice>(*this); }
 
-    [[nodiscard]] auto choices() const noexcept { return self().template member<&urd::record_of<V>::choices>(); }
+    [[nodiscard]] auto choices() const noexcept { return member<&record_of<V>::choices>(*this); }
 
-    [[nodiscard]] auto inner() const noexcept { return self().template member<&urd::record_of<V>::inner>(); }
+    [[nodiscard]] auto inner() const noexcept { return member<&record_of<V>::inner>(*this); }
 };
 
 template<typename V>
@@ -856,7 +854,7 @@ private:
     [[nodiscard]] const V& self() const noexcept { return static_cast<const V&>(*this); }
 
 public:
-    [[nodiscard]] auto value() const noexcept { return self().template member<&urd::record_of<V>::value>(); }
+    [[nodiscard]] auto value() const noexcept { return member<&record_of<V>::value>(*this); }
 };
 
 // A value is read as a copy where its record declares that it is copied (copyable()), else borrowed.
