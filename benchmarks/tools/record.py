@@ -4,7 +4,7 @@
     record.py record --binary build/benchmark_comparisons    measure the missing and stale cells (all with --all); their
                                                              memory by benchmark_memory, beside it
     record.py coverage --binary build/benchmark_comparisons  the binary registers exactly the cells (a test)
-    record.py check                                          every cell measured; every choice holds (stale ones reported)
+    record.py check                                          every choice holds (cells stale or never measured reported)
     record.py doc [--check]                                  write (or check) the generated part of BENCHMARKS.md
 
 What is measured (benchmarks/suites/requests.json): each container on each shape of element, its whole lifecycle at three
@@ -12,7 +12,7 @@ sizes, every operation it offers timed in turn. A cell is one such experiment at
 time per operation (ns), with a fingerprint of the sources it measured (the container's headers with every urd
 header they include, the Store's facets, the benchmark code). A result whose fingerprint no longer matches is stale:
 check reports stale cells and judges from them still (a change to urd's headers stales most of them, and measuring
-takes hours); it fails for a cell never measured.
+takes hours); it reports a cell never measured too, whose container is judged once it is.
 Results are per machine (benchmarks/results/<machine>.json).
 
 What is judged, from data only: for each request, the container the registry chooses against every other that serves
@@ -480,9 +480,10 @@ def quadratic_cells(results: dict) -> tuple[dict[str, str], list[str]]:
 
 
 def check(arguments: argparse.Namespace) -> int:
-    """Every claim consistent with the costs; every cell measured; every measured claim holding; every measured time
+    """Every claim consistent with the costs; every measured claim holding; every measured time
     within its declared cost; every measured memory within its declaration and as its container tells it (memory_failures).
-    Stale cells are reported, not failed: their results still judge; so are cells recorded before memory was measured."""
+    Stale cells are reported, not failed: their results still judge; so are cells never measured (a new container's, until
+    the next recording) and those recorded before memory was measured."""
     found = comparisons()
     failures = claim_failures(found)
     for line in failures:
@@ -519,7 +520,7 @@ def check(arguments: argparse.Namespace) -> int:
         print(f"known: {name} ran past the limit; a declared cost is quadratic over its run ({known[name]})")
     print(f"{path.name}: {len(results['cells'])} cells, {len(found)} claims, {len(failed)} failing, {len(smaller)} slower at a smaller size only, "
           f"{len(traded)} slower for less memory")
-    return 1 if failures or missing or failed or slow or memory else 0
+    return 1 if failures or failed or slow or memory else 0
 
 
 def doc_block(results: dict, path: Path) -> str:

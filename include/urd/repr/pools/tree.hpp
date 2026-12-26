@@ -219,6 +219,7 @@ public:
     {
         if (position >= handle.size)
             return std::bit_cast<T>(std::uint32_t { 0 });
+        // NOLINTNEXTLINE(bugprone-unchecked-optional-access): one value lies across no subtrees
         return std::bit_cast<T>(*subtree(handle, position, 1));
     }
 

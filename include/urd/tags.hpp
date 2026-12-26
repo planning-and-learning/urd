@@ -798,10 +798,12 @@ struct any_branching : tag_defaults
     static constexpr std::string_view question = "How many children has a tree's node?";
 };
 
-/// Rows stored as trees (structural_sharing) with N children per node, a power of two up to 256; 4 without it. A row
+inline constexpr std::size_t max_tree_arity = 256;
+
+/// Rows stored as trees (structural_sharing) with N children per node, a power of two up to max_tree_arity; 4 without it. A row
 /// changed at one value stores a node of N slots per level again: more children give fewer levels and larger nodes.
 template<std::size_t N>
-    requires(std::has_single_bit(N) && N >= 2 && N <= 256)
+    requires(std::has_single_bit(N) && N >= 2 && N <= max_tree_arity)
 struct tree_arity : any_branching
 {
     static constexpr std::size_t children = N;
@@ -822,12 +824,14 @@ struct tree_arity : any_branching
                                                                                                  "256 children" }[std::countr_zero(N)] };
 };
 
+// NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers): the powers of two up to max_tree_arity
 template<>
 struct tags_of<branching>
 {
     using type = boost::mp11::
         mp_list<any_branching, tree_arity<2>, tree_arity<4>, tree_arity<8>, tree_arity<16>, tree_arity<32>, tree_arity<64>, tree_arity<128>, tree_arity<256>>;
 };
+// NOLINTEND(cppcoreguidelines-avoid-magic-numbers,readability-magic-numbers)
 
 enum class direction : std::uint8_t
 {

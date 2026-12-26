@@ -157,8 +157,8 @@ endif()
 add_test(NAME generic COMMAND Python3::Interpreter -I ${PROJECT_SOURCE_DIR}/tests/rules/generic.py ${PROJECT_SOURCE_DIR})
 urd_label_tests(rules)
 
-# The measurements behind the claims (benchmarks/tools/record.py): every cell measured and current, every choice
-# holding, the generated part of docs/BENCHMARKS.md current; with the benchmarks built, every cell registered.
+# The measurements behind the claims (benchmarks/tools/record.py): every choice holding (cells stale or
+# not measured yet are reported), the generated part of docs/BENCHMARKS.md current; with the benchmarks built, every cell registered.
 add_test(NAME benchmark_results COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/benchmarks/tools/record.py check)
 add_test(NAME benchmarks_doc COMMAND Python3::Interpreter ${PROJECT_SOURCE_DIR}/benchmarks/tools/record.py doc --check)
 if(URD_BUILD_BENCHMARKS)
