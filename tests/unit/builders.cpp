@@ -1309,7 +1309,7 @@ TEST(Builder, ResolvesToAViewHoldingItWhereItWasJustMade)
     auto nodes = Nodes {};
     auto leaf = LeafBuilder { .index = {}, .weight = 7 };
     static_assert(std::same_as<decltype(urd::resolve(leaf, nodes)), urd::borrowed_view<Leaf, Nodes, LeafBuilder>>);
-    const auto view = urd::resolve(std::move(leaf), nodes);
+    const auto view = urd::resolve(LeafBuilder { .index = {}, .weight = 7 }, nodes);
     static_assert(std::same_as<decltype(view), const urd::owning_view<Leaf, Nodes, LeafBuilder>>);
     EXPECT_EQ(urd::record(view).weight, 7);
     EXPECT_EQ(&view.context(), &nodes);

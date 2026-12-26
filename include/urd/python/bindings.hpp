@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <fmt/format.h>
+#include <iterator>
 #include <nanobind/nanobind.h>
 #include <nanobind/operators.h>
 // A builder's fields are std's containers (the counterparts of its record's): its view's getters return them
@@ -132,7 +133,7 @@ nb::class_<V>& add_sequence(nb::class_<V>& cls)
                 const auto size = std::ranges::ssize(self);
                 if (index < -size || index >= size)
                     throw nb::index_error();
-                return std::ranges::begin(self)[index < 0 ? index + size : index];
+                return *std::ranges::next(std::ranges::begin(self), index < 0 ? index + size : index);
             },
             nb::rv_policy::reference_internal)
         // Python's own iterator over __len__ and __getitem__.
