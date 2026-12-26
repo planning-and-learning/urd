@@ -65,6 +65,16 @@ using child_views_t = std::
 template<typename R>
 concept HoldsWholeKey = HoldsIndexOf<R, key_t<kind_of_t<R>>>;
 
+/// The index of a builder that has been interned; std::invalid_argument where it has none yet. Whoever expects none reads
+/// the member itself.
+template<HoldsWholeKey R>
+[[nodiscard]] key_t<kind_of_t<R>> interned_index(const R& built)
+{
+    if (built.index.is_none())
+        throw std::invalid_argument("index(): the builder is not interned (it has no index yet)");
+    return built.index;
+}
+
 template<typename R>
 inline constexpr bool is_child_view = false;
 template<typename T, typename C, typename K>

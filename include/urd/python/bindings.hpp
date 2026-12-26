@@ -30,6 +30,7 @@
 #include <nanobind/stl/variant.h>
 #include <nanobind/stl/vector.h>
 #include <optional>
+#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <tuple>
@@ -109,12 +110,33 @@ nb::class_<V>& add_hash(nb::class_<V>& cls)
     return cls.def("__hash__", [](const V& self) { return urd::Hash<V> {}(self); });
 }
 
-/// __str__ and __repr__, each V written with fmt.
-template<typename V>
-nb::class_<V>& add_print(nb::class_<V>& cls)
+/// __str__ and __repr__, each V written with fmt; a class with a bound base is written as itself, not as its base.
+template<typename V, typename... Bases>
+nb::class_<V, Bases...>& add_print(nb::class_<V, Bases...>& cls)
 {
     static_assert(fmt::is_formattable<V>::value, "urd::python::add_print: V is written with fmt: specialize fmt::formatter for it");
     return cls.def("__str__", [](const V& self) { return fmt::format("{}", self); }).def("__repr__", [](const V& self) { return fmt::format("{}", self); });
+}
+
+/// A sequence: len(self), self[index] (from the end where negative) and iteration.
+template<typename V>
+    requires std::ranges::random_access_range<const V> && std::ranges::sized_range<const V>
+nb::class_<V>& add_sequence(nb::class_<V>& cls)
+{
+    using Element = std::remove_cvref_t<std::ranges::range_reference_t<const V>>;
+    return cls.def("__len__", [](const V& self) { return std::ranges::size(self); })
+        .def(
+            "__getitem__",
+            [](const V& self, nb::ssize_t index) -> decltype(auto)
+            {
+                const auto size = std::ranges::ssize(self);
+                if (index < -size || index >= size)
+                    throw nb::index_error();
+                return std::ranges::begin(self)[index < 0 ? index + size : index];
+            },
+            nb::rv_policy::reference_internal)
+        // Python's own iterator over __len__ and __getitem__.
+        .def("__iter__", [](nb::handle_t<V> self) { return nb::typed<nb::iterator, Element>(nb::steal<nb::iterator>(PySeqIter_New(self.ptr()))); });
 }
 
 /// An integer of its own type (a struct of one unsigned `value`): int(), index() and value give it, written as
@@ -295,9 +317,9 @@ nb::class_<builder<T, C>> bind_builder(nb::module_& m)
 /// reads a stored record (data<T>), a record a context hands out in another layout (a value with the record's fields) or a builder (builder<T, C>):
 /// <field>() for each field of its record, compared and hashed by its identity, written with fmt (a view needs its fmt::formatter). A view that names its
 /// index (index_view: index() gives its key, an urd::key<T> or a key of its own such as a row's) also gives index() and converts to that key wherever one is
-/// expected, also in lists and optionals; the key is bound first (T's index by bind_index<T>, a key that is a value by
-/// bind_data of its tag). A view that holds its record (RecordView) gives clone(), an owned view of a copy of it; an owned
-/// or a shared view converts to the borrowed view of its record wherever that is expected, as in C++.
+/// expected, also in lists and optionals; a view that is a sequence itself (a random access range) is one in Python (add_sequence); the key is bound first (T's
+/// index by bind_index<T>, a key that is a value by bind_data of its tag). A view that holds its record (RecordView) gives clone(), an owned view of a copy of
+/// it; an owned or a shared view converts to the borrowed view of its record wherever that is expected, as in C++.
 template<typename View>
     requires HasFields<record_of<View>>
 void bind_view(nb::module_& m)
@@ -317,6 +339,8 @@ void bind_view(nb::module_& m)
     add_comparison(view);
     add_hash(view);
     add_print(view);
+    if constexpr (std::ranges::random_access_range<const View> && std::ranges::sized_range<const View>)
+        add_sequence(view);
     if constexpr (RecordView<View>)
     {
         using C = view_context_t<View>;
@@ -361,6 +385,10 @@ void bind_view(nb::module_& m)
         nb::borrow<nb::class_<Handle>>(index_type).def("__init__", [](Handle* self, const View& v) { new (self) Handle(v.index()); });
         nb::implicitly_convertible<View, Handle>();
     }
+    // A child in Python is the view of the form it holds, so a builder's view gives its index as urd::child_view does (ValueError
+    // where it is not interned). In C++ it has no index(), by which an interned view is told (urd::Indexed).
+    else if constexpr (urd::Builder<record_of<View>> && urd::detail::HoldsWholeKey<record_of<View>>)
+        view.def("index", [](const View& v) { return urd::detail::interned_index(urd::detail::view_access::record(v)); });
 }
 
 /// Binds a record of T read through C, the one way a stored record is bound: its key (<Name>Index or <Name>Key:

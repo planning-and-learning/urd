@@ -113,6 +113,11 @@ struct urd::view_mixin<Term, V>
 
     [[nodiscard]] decltype(auto) weight() const { return member<&record_of<V>::weight>(*this); }
 
+    // A term is the sequence of its objects (add_sequence).
+    [[nodiscard]] auto begin() const { return objects().begin(); }
+
+    [[nodiscard]] auto end() const { return objects().end(); }
+
     // Derived: whether it has no objects; and, with an argument, whether it has more objects than a count.
     [[nodiscard]] bool is_empty() const { return objects().empty(); }
 

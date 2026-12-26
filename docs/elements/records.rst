@@ -21,7 +21,7 @@ A record is a value a Store keeps once and never changes: the stored form of a t
    - ``cista_members()``: its index, where it has one, and its fields in order, which cista serializes;
    - ``copyable()``, for a record that is trivially copyable (indices and numbers, no memory of its own): it declares
      that it is copied, and the compiler checks it; a view of it as a value is a copy (an ``owning_view``); any other
-     record is move-only, and a view of it as a value borrows it.
+     record is move-only (it derives from ``urd::move_only``), and a view of it as a value borrows it.
 
    A Store of records (:doc:`/kinds/records`) holds ``data<T>`` for an ``index<T>``; a view reads it
    (:doc:`views`); a builder has its fields in another memory organization (:doc:`builders`).

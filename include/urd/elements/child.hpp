@@ -231,8 +231,8 @@ public:
     /// The view of the form it holds.
     [[nodiscard]] const form_type& form() const noexcept { return m_form; }
 
-    /// Its key, as urd::pack reads a child: the key it holds, or its builder's own index (none where that builder is not
-    /// interned yet). Only of a kind with a key (stored_record) its store numbers (its key its own index: not
+    /// Its key: the key it holds, or its builder's own index (std::invalid_argument where that builder is not interned yet).
+    /// Only of a kind with a key (stored_record) its store numbers (its key its own index: not
     /// a row's, whose key has its relation's part too); a child view of another kind gives none.
     [[nodiscard]] key_t<T> index() const
         requires(stored_record<T> && std::same_as<key_t<T>, key<T>>)
@@ -243,7 +243,7 @@ public:
                 if constexpr (Indexed<V>)
                     return view.index();
                 else if constexpr (detail::HoldsWholeKey<record_of<V>>)
-                    return detail::view_access::record(view).index;
+                    return detail::interned_index(detail::view_access::record(view));
                 else
                     static_assert(false, "urd::child_view::index: each form of a kind with a key holds its index");
             },

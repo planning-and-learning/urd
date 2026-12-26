@@ -13,6 +13,17 @@
 namespace urd
 {
 
+/// The base of a record that is not trivially copyable: moved, never copied by accident (urd::clone copies one).
+struct move_only
+{
+    move_only() = default;
+    move_only(const move_only&) = delete;
+    move_only& operator=(const move_only&) = delete;
+    move_only(move_only&&) noexcept = default;
+    move_only& operator=(move_only&&) noexcept = default;
+    ~move_only() = default;
+};
+
 /// The members cista serializes of every record with fields (cista_members_t), found by cista's argument-dependent
 /// lookup for each data<T>: no record names them itself.
 template<Record R>

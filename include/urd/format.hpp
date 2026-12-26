@@ -163,6 +163,12 @@ std::string record_written(Read read)
 
 }  // namespace urd
 
+/// A view that is a sequence is written as its record is, not as a range.
+template<urd::View V, typename Char>
+struct fmt::range_format_kind<V, Char, void> : std::false_type
+{
+};
+
 /// A value that names its fields (fields), `Name(\n    field=value\n    ...\n)`: a record (data<T>) or a builder
 /// (builder<T, C>) under the name of its tag T, any other value under its own name (urd::name), its fields in order. A
 /// library that writes such a value otherwise specializes this for it.

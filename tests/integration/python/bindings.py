@@ -38,6 +38,16 @@ assert m.TermData(2, [4, 5], None) != m.TermData(3, [4, 5], None)
 term = m.term(0)
 assert term.index() == m.TermIndex(0)
 assert term.arity() == 2
+assert len(term) == len(term.objects())
+assert list(term) == term.objects()
+assert term[0] == term.objects()[0]
+assert term[-1] == term.objects()[-1]
+for outside in (len(term), -len(term) - 1):
+    try:
+        term[outside]
+    except IndexError:
+        continue
+    raise AssertionError(outside)
 assert term.objects() == [4, 5]
 assert term == m.term(0)
 assert hash(term) == hash(m.term(0))
@@ -52,8 +62,14 @@ assert str(term) == repr(term) == "Term(\n    arity=2\n    objects=[\n        4\
 assert str(m.TermData(1, [], 3)) == "Term(\n    arity=1\n    objects=[]\n    weight=3\n)"
 # An optional field takes None and a value alike.
 assert m.TermData(2, [], 7).weight == 7 and m.TermData(2, [], None).weight is None
-# bind_view of a builder's view: the same getters, compared and hashed by the builder, no index.
+# bind_view of a builder's view: the same getters, compared and hashed by the builder; no index until it is interned.
 builder = m.term_builder()
+try:
+    builder.index()
+except ValueError:
+    pass
+else:
+    raise AssertionError("a builder that is not interned has no index")
 assert builder.arity() == 1
 assert builder.objects() == [9]
 assert builder.weight() is None
