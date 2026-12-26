@@ -316,6 +316,8 @@
   {"request": "Store<pool<Store<set<int>, unique, dense, stable_refs, frozen>>>", "shape": "-;Store<set<int>, unique, dense, stable_refs, frozen>", "small": false, "operations": ["access", "insert_row", "find_row"], "serving": [{"container": "row_interner", "words": 4.500000, "uninvited": ["retains"]}, {"container": "tree_bitset_set", "words": 0.200000, "uninvited": ["retains", "structural_sharing"]}, {"container": "thread_safe_row_interner", "words": 4.100000, "uninvited": ["concurrent", "retains"]}, {"container": "thread_safe_tree_bitset_set", "words": 0.800000, "uninvited": ["concurrent", "retains", "structural_sharing"]}, {"container": "layered_row_interner", "part": "row_interner", "words": 4.500000, "uninvited": ["retains", "layered"]}, {"container": "layered_thread_safe_row_interner", "part": "thread_safe_row_interner", "words": 4.100000, "uninvited": ["concurrent", "retains", "layered"]}]},
   {"request": "Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, structural_sharing>", "shape": "-;Store<sequence<int>, stable_refs, frozen, positional>", "small": false, "operations": ["access", "insert_row", "find_row"], "serving": [{"container": "tree_vector_set", "words": 1.000000, "uninvited": ["retains"]}, {"container": "thread_safe_tree_vector_set", "words": 1.800000, "uninvited": ["concurrent", "retains"]}]},
   {"request": "Store<pool<Store<set<int>, unique, dense, stable_refs, frozen>>, structural_sharing>", "shape": "-;Store<set<int>, unique, dense, stable_refs, frozen>", "small": false, "operations": ["access", "insert_row", "find_row"], "serving": [{"container": "tree_bitset_set", "words": 0.200000, "uninvited": ["retains"]}, {"container": "thread_safe_tree_bitset_set", "words": 0.800000, "uninvited": ["concurrent", "retains"]}]},
+  {"request": "Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, zero_subtrees>", "shape": "-;Store<sequence<int>, stable_refs, frozen, positional>", "small": false, "operations": ["access", "insert_row", "find_row"], "serving": [{"container": "zero_subtrees_tree_vector_set", "words": 1.000000, "uninvited": ["retains"]}, {"container": "thread_safe_zero_subtrees_tree_vector_set", "words": 1.800000, "uninvited": ["concurrent", "retains"]}]},
+  {"request": "Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, zero_subtrees, concurrent>", "shape": "-;Store<sequence<int>, stable_refs, frozen, positional>", "small": false, "operations": ["access", "insert_row", "find_row"], "serving": [{"container": "thread_safe_zero_subtrees_tree_vector_set", "words": 1.800000, "uninvited": ["retains"]}]},
   {"request": "Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, concurrent>", "shape": "-;Store<sequence<int>, stable_refs, frozen, positional>", "small": false, "operations": ["access", "insert_row", "find_row"], "serving": [{"container": "thread_safe_row_interner", "words": 4.100000, "uninvited": ["retains"]}, {"container": "thread_safe_tree_vector_set", "words": 1.800000, "uninvited": ["retains", "structural_sharing"]}, {"container": "layered_thread_safe_row_interner", "part": "thread_safe_row_interner", "words": 4.100000, "uninvited": ["retains", "layered"]}]},
   {"request": "Store<pool<Store<set<int>, unique, dense, stable_refs, frozen>>, structural_sharing, concurrent>", "shape": "-;Store<set<int>, unique, dense, stable_refs, frozen>", "small": false, "operations": ["access", "insert_row", "find_row"], "serving": [{"container": "thread_safe_tree_bitset_set", "words": 0.800000, "uninvited": ["retains"]}]},
   {"request": "Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, monotone>", "shape": "-;Store<sequence<int>, stable_refs, frozen, positional>", "small": false, "operations": ["access", "insert_row", "find_row"], "serving": [{"container": "row_interner", "words": 4.500000, "uninvited": ["retains"]}, {"container": "tree_vector_set", "words": 1.000000, "uninvited": ["retains", "structural_sharing"]}, {"container": "thread_safe_row_interner", "words": 4.100000, "uninvited": ["concurrent", "retains"]}, {"container": "thread_safe_tree_vector_set", "words": 1.800000, "uninvited": ["concurrent", "retains", "structural_sharing"]}, {"container": "layered_row_interner", "part": "row_interner", "words": 4.500000, "uninvited": ["retains", "layered"]}, {"container": "layered_thread_safe_row_interner", "part": "thread_safe_row_interner", "words": 4.100000, "uninvited": ["concurrent", "retains", "layered"]}, {"container": "multi_indexed_row_interner", "part": "row_interner", "words": 4.500000, "uninvited": ["retains", "multi_indexed"]}]},
@@ -810,6 +812,7 @@
   "thread_safe_value_interner/-;Id": {"container": "thread_safe_value_interner", "request": "Store<pool<Id>>", "operations": ["access", "insert_row", "find_row"], "cheap": true, "sizes": [16, 256, 4096]},
   "thread_safe_value_interner/-;Text": {"container": "thread_safe_value_interner", "request": "Store<pool<Text>>", "operations": ["access", "insert_row", "find_row"], "cheap": false, "sizes": [16, 256, 4096]},
   "thread_safe_value_interner/-;std::string": {"container": "thread_safe_value_interner", "request": "Store<pool<std::string>>", "operations": ["access", "insert_row", "find_row"], "cheap": false, "sizes": [16, 256, 4096]},
+  "thread_safe_zero_subtrees_tree_vector_set/-;Store<sequence<int>, stable_refs, frozen, positional>": {"container": "thread_safe_zero_subtrees_tree_vector_set", "request": "Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, zero_subtrees>", "operations": ["access", "insert_row", "find_row"], "cheap": false, "sizes": [16, 256, 4096]},
   "tracked_dense_set/Id;-": {"container": "tracked_dense_set", "request": "Store<set<Id>, dense, sorted>", "operations": ["ordered_lookup", "iterate", "lookup", "insert", "erase", "clear"], "cheap": true, "sizes": [1000, 10000, 100000]},
   "tracked_dense_set/Id;-/small": {"container": "tracked_dense_set", "request": "Store<set<Id>, dense, small>", "operations": ["iterate", "lookup", "insert", "erase", "clear"], "cheap": true, "sizes": [8, 64]},
   "tracked_dense_set/index<Id>;-": {"container": "tracked_dense_set", "request": "Store<set<index<Id>>, dense>", "operations": ["iterate", "lookup", "insert", "erase", "clear"], "cheap": true, "sizes": [1000, 10000, 100000]},
@@ -886,7 +889,8 @@
   "vector/-;Store<set<int>, unique, dense, stable_refs, frozen>": {"container": "vector", "request": "Store<sequence<Store<set<int>, unique, dense, stable_refs, frozen>>>", "operations": ["access", "iterate", "insert", "erase", "clear"], "cheap": false, "sizes": [1000, 10000, 100000]},
   "vector/-;int": {"container": "vector", "request": "Store<sequence<int>>", "operations": ["access", "iterate", "insert", "erase", "clear"], "cheap": true, "sizes": [1000, 10000, 100000]},
   "vector/-;int/small": {"container": "vector", "request": "Store<sequence<int>, small>", "operations": ["access", "iterate", "insert", "erase", "clear"], "cheap": true, "sizes": [8, 64]},
-  "vector/-;std::string": {"container": "vector", "request": "Store<sequence<std::string>>", "operations": ["access", "iterate", "insert", "erase", "clear"], "cheap": false, "sizes": [1000, 10000, 100000]}
+  "vector/-;std::string": {"container": "vector", "request": "Store<sequence<std::string>>", "operations": ["access", "iterate", "insert", "erase", "clear"], "cheap": false, "sizes": [1000, 10000, 100000]},
+  "zero_subtrees_tree_vector_set/-;Store<sequence<int>, stable_refs, frozen, positional>": {"container": "zero_subtrees_tree_vector_set", "request": "Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, zero_subtrees>", "operations": ["access", "insert_row", "find_row"], "cheap": false, "sizes": [16, 256, 4096]}
 }, "containers": {
   "addressable_heap": [15, 3, 1, 14, 3, 1],
   "adjacency_lists": [20, 0, 1],
@@ -959,7 +963,7 @@
   "scoped_tree_map": [9, 14, 1, 9, 2, 1, 9, 24, 1, 9, 21, 1, 9, 25, 1, 18, 1, 1, 7, 24, 1, 7, 21, 1, 7, 25, 1, 7, 14, 1, 7, 2, 1, 8, 24, 1, 8, 21, 1, 8, 25, 1, 8, 14, 1, 8, 2, 1],
   "segmented_vector": [13, 19, 1, 13, 13, 1],
   "set": [2, 1, 1, 2, 8, 1, 18, 3, 1, 18, 2, 1, 18, 0, 1, 18, 4, 1, 6, 4, 1, 0, 1, 1, 0, 8, 1, 1, 1, 1, 1, 8, 1],
-  "slot_vector": [17, 10, 1, 17, 9, 1, 17, 7, 1],
+  "slot_vector": [17, 12, 1, 17, 11, 1, 17, 9, 1],
   "sorted_block_set": [2, 11, 1, 2, 4, 1, 18, 3, 1, 18, 2, 1, 18, 0, 1, 18, 4, 1, 6, 4, 1, 0, 11, 1, 0, 4, 1, 1, 11, 1, 1, 4, 1],
   "sparse_set": [5, 0, 1, 5, 11, 1, 6, 0, 1, 4, 0, 1, 4, 11, 1],
   "stable_dense_map": [12, 21, 1, 12, 19, 1, 12, 1, 1, 6, 1, 1, 11, 21, 1, 11, 19, 1, 11, 1, 1],
@@ -971,10 +975,11 @@
   "thread_safe_generation_map": [12, 21, 1, 12, 20, 1, 12, 19, 1, 12, 1, 1, 6, 1, 1, 11, 21, 1, 11, 20, 1, 11, 19, 1, 11, 1, 1],
   "thread_safe_record_interner": [21, 0, 1],
   "thread_safe_row_interner": [17, 0, 1, 17, 1, 1],
-  "thread_safe_slot_vector": [17, 10, 1, 17, 9, 1, 17, 7, 1],
+  "thread_safe_slot_vector": [17, 12, 1, 17, 11, 1, 17, 9, 1],
   "thread_safe_tree_bitset_set": [17, 1, 1],
   "thread_safe_tree_vector_set": [17, 0, 1],
   "thread_safe_value_interner": [21, 8, 1, 21, 9, 1, 21, 11, 1],
+  "thread_safe_zero_subtrees_tree_vector_set": [17, 4, 1],
   "tracked_dense_set": [5, 1, 1, 5, 11, 1, 6, 0, 1, 4, 1, 1, 4, 11, 1],
   "tracked_jagged": [13, 26, 1, 13, 23, 1, 13, 24, 1],
   "tree_bitset_set": [17, 1, 1],
@@ -987,7 +992,8 @@
   "unordered_multimap": [9, 5, 1, 7, 5, 1, 8, 5, 1],
   "unordered_set": [2, 0, 1, 2, 4, 1, 18, 3, 1, 18, 2, 1, 18, 0, 1, 6, 3, 1, 0, 0, 1, 0, 4, 1, 1, 0, 1, 1, 4, 1],
   "value_interner": [21, 8, 1, 21, 9, 1, 21, 11, 1],
-  "vector": [13, 20, 1, 13, 17, 1, 13, 18, 1, 13, 21, 1, 13, 0, 1, 13, 3, 1, 13, 15, 1]
+  "vector": [13, 20, 1, 13, 17, 1, 13, 18, 1, 13, 21, 1, 13, 0, 1, 13, 3, 1, 13, 15, 1],
+  "zero_subtrees_tree_vector_set": [17, 4, 1]
 }, "headers": {
   "addressable_heap": ["urd/repr/queues/addressable_heap.hpp"],
   "adjacency_lists": ["urd/repr/graphs/adjacency_lists.hpp"],
@@ -1073,13 +1079,14 @@
   "thread_safe_record_interner": ["urd/repr/records/records.hpp"],
   "thread_safe_row_interner": ["urd/repr/pools/pools.hpp", "urd/repr/sequences/sequence.hpp", "urd/repr/values/dense_set.hpp"],
   "thread_safe_slot_vector": ["urd/repr/slots/slots.hpp"],
-  "thread_safe_tree_bitset_set": ["urd/repr/pools/tree_bitset.hpp", "urd/repr/values/dense_set.hpp"],
-  "thread_safe_tree_vector_set": ["urd/repr/pools/tree_vector.hpp", "urd/repr/sequences/sequence.hpp"],
+  "thread_safe_tree_bitset_set": ["urd/repr/pools/tree.hpp", "urd/repr/values/dense_set.hpp"],
+  "thread_safe_tree_vector_set": ["urd/repr/pools/tree.hpp", "urd/repr/sequences/sequence.hpp"],
   "thread_safe_value_interner": ["urd/repr/records/records.hpp"],
+  "thread_safe_zero_subtrees_tree_vector_set": ["urd/repr/pools/tree.hpp", "urd/repr/sequences/sequence.hpp"],
   "tracked_dense_set": ["urd/repr/values/dense_set.hpp"],
   "tracked_jagged": ["urd/repr/sequences/jagged.hpp", "urd/repr/values/dense_set.hpp", "urd/repr/sequences/sequence.hpp"],
-  "tree_bitset_set": ["urd/repr/pools/tree_bitset.hpp", "urd/repr/values/dense_set.hpp"],
-  "tree_vector_set": ["urd/repr/pools/tree_vector.hpp", "urd/repr/sequences/sequence.hpp"],
+  "tree_bitset_set": ["urd/repr/pools/tree.hpp", "urd/repr/values/dense_set.hpp"],
+  "tree_vector_set": ["urd/repr/pools/tree.hpp", "urd/repr/sequences/sequence.hpp"],
   "undirected_bit_matrix": ["urd/repr/graphs/bit_matrix.hpp"],
   "undirected_bit_rows": ["urd/repr/graphs/bit_rows.hpp"],
   "unordered_flat_map": ["urd/repr/maps/unordered_flat_map.hpp", "urd/repr/sequences/sequence.hpp", "urd/repr/values/unordered_flat_set.hpp", "urd/repr/values/flat_set.hpp"],
@@ -1088,7 +1095,8 @@
   "unordered_multimap": ["urd/repr/maps/std_map.hpp"],
   "unordered_set": ["urd/repr/values/std_set.hpp", "urd/repr/sequences/sequence.hpp", "urd/repr/values/dense_set.hpp", "urd/repr/values/flat_set.hpp"],
   "value_interner": ["urd/repr/records/records.hpp"],
-  "vector": ["urd/repr/sequences/sequence.hpp", "urd/repr/sequences/jagged.hpp", "urd/repr/values/dense_set.hpp"]
+  "vector": ["urd/repr/sequences/sequence.hpp", "urd/repr/sequences/jagged.hpp", "urd/repr/values/dense_set.hpp"],
+  "zero_subtrees_tree_vector_set": ["urd/repr/pools/tree.hpp", "urd/repr/sequences/sequence.hpp"]
 }, "tested": {
   "bidirectional_csr": [11, 16],
   "chained_posting_map": [7, 5],

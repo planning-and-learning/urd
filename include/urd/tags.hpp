@@ -733,6 +733,7 @@ enum class sharing : std::uint8_t
 {
     none,
     structural_sharing,
+    zero_subtrees,
 };
 
 struct any_sharing : tag_defaults
@@ -755,10 +756,77 @@ struct structural_sharing : any_sharing
     static constexpr answer_says says { .costly = true };
 };
 
+/// Structural sharing, and a part of a row whose values are all zero takes nothing, and is skipped as the row is read:
+/// for long rows of 32-bit values, most of them zero (the blocks of a bitset).
+struct zero_subtrees : structural_sharing
+{
+    static constexpr auto value = sharing::zero_subtrees;
+    static constexpr std::string_view name = "zero_subtrees";
+    static constexpr std::string_view promise = "";
+    static constexpr std::string_view description = "Parts that are equal across rows are stored once, and all-zero parts not at all.";
+    static constexpr std::array<std::string_view, 3> phrases { "mostly zero rows", "bitset blocks as rows", "sparse blocks" };
+    static constexpr answer_says says { .costly = true };
+};
+
 template<>
 struct tags_of<sharing>
 {
-    using type = boost::mp11::mp_list<any_sharing, structural_sharing>;
+    using type = boost::mp11::mp_list<any_sharing, structural_sharing, zero_subtrees>;
+};
+
+/// The children of a tree's node, as their number's exponent of two.
+enum class branching : std::uint8_t
+{
+    none,
+    by_2,
+    by_4,
+    by_8,
+    by_16,
+    by_32,
+    by_64,
+    by_128,
+    by_256,
+};
+
+struct any_branching : tag_defaults
+{
+    using root = any_branching;
+    static constexpr bool request_only = true;  ///< no container declares it: every tree pool takes any
+    static constexpr auto value = branching::none;
+    static constexpr std::string_view name = "any_branching";
+    using group = hints_group;
+    static constexpr std::string_view question = "How many children has a tree's node?";
+};
+
+/// Rows stored as trees (structural_sharing) with N children per node, a power of two up to 256; 4 without it. A row
+/// changed at one value stores a node of N slots per level again: more children give fewer levels and larger nodes.
+template<std::size_t N>
+    requires(std::has_single_bit(N) && N >= 2 && N <= 256)
+struct tree_arity : any_branching
+{
+    static constexpr std::size_t children = N;
+    static constexpr auto value = static_cast<branching>(std::countr_zero(N));
+    static constexpr std::string_view name = std::array<std::string_view, 9> {
+        "", "tree_arity<2>", "tree_arity<4>", "tree_arity<8>", "tree_arity<16>", "tree_arity<32>", "tree_arity<64>", "tree_arity<128>", "tree_arity<256>"
+    }[std::countr_zero(N)];
+    static constexpr std::string_view promise = "";
+    static constexpr std::string_view description = "The nodes of shared trees have this many children (4 where none is given).";
+    static constexpr std::array<std::string_view, 1> phrases { std::array<std::string_view, 9> {
+        "", "binary trees", "4 children", "8 children", "16 children", "32 children", "64 children", "128 children", "256 children" }[std::countr_zero(N)] };
+};
+
+template<>
+struct tags_of<branching>
+{
+    using type = boost::mp11::mp_list<any_branching,
+                                      tree_arity<2>,
+                                      tree_arity<4>,
+                                      tree_arity<8>,
+                                      tree_arity<16>,
+                                      tree_arity<32>,
+                                      tree_arity<64>,
+                                      tree_arity<128>,
+                                      tree_arity<256>>;
 };
 
 enum class direction : std::uint8_t

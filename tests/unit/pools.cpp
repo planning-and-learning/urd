@@ -21,8 +21,7 @@
 #include "urd/repr/maps/ordered_map.hpp"
 #include "urd/repr/maps/std_map.hpp"
 #include "urd/repr/partitions/disjoint_sets.hpp"
-#include "urd/repr/pools/tree_bitset.hpp"
-#include "urd/repr/pools/tree_vector.hpp"
+#include "urd/repr/pools/tree.hpp"
 #include "urd/repr/records/arena.hpp"
 #include "urd/repr/records/records.hpp"
 #include "urd/repr/sequences/flat_sequence.hpp"
@@ -76,11 +75,13 @@ using Containers = testing::Types<urd::repr::RowInterner<std::vector<int>>,
                                   urd::repr::TreeVectorSet<std::vector<double>, 2>,
                                   Pool<Sequence<int, urd::frozen>, urd::structural_sharing>,
                                   Pool<Sequence<double, urd::frozen>, urd::structural_sharing>,
+                                  Pool<Sequence<int, urd::frozen>, urd::zero_subtrees>,
                                   urd::repr::TreeBitsetSet<urd::repr::DenseSet<int>>,
                                   urd::repr::TreeBitsetSet<urd::repr::DenseSet<int>, 2>,
                                   Pool<Set<int, urd::dense, urd::frozen>, urd::structural_sharing>,
                                   Pool<Sequence<int, urd::frozen>, urd::concurrent>,
                                   Pool<Sequence<int, urd::frozen>, urd::structural_sharing, urd::concurrent>,
+                                  Pool<Sequence<int, urd::frozen>, urd::zero_subtrees, urd::concurrent>,
                                   Pool<Set<int, urd::dense, urd::frozen>, urd::structural_sharing, urd::concurrent>,
                                   urd::repr::LayeredPool<urd::repr::RowInterner<std::vector<int>>>,
                                   Pool<Sequence<int, urd::frozen>, urd::monotone, urd::layered>,
@@ -202,6 +203,8 @@ static_assert(std::same_as<Pool<Sequence<int, urd::frozen>>::representation, urd
 // With it, sequence rows are trees whose equal subtrees are stored once.
 static_assert(std::same_as<Pool<Sequence<int, urd::frozen>, urd::structural_sharing>::representation, urd::repr::TreeVectorSet<Sequence<int, urd::frozen>>>);
 // Rows that are sets of indices are bitset trees, with zero subtrees left out.
+// Only where the request says so are all-zero subtrees left out, and rows inserted at another length by their writes.
+static_assert(std::same_as<Pool<Sequence<int, urd::frozen>, urd::zero_subtrees>::representation, urd::repr::TreeVectorSet<Sequence<int, urd::frozen>, 4, false, true>>);
 static_assert(std::same_as<Pool<Set<int, urd::dense, urd::frozen>, urd::structural_sharing>::representation,
                            urd::repr::TreeBitsetSet<Set<int, urd::dense, urd::frozen>>>);
 // Thread-safe where asked: the same pools over concurrent tables.
@@ -280,6 +283,43 @@ TEST(Pools, FindByWrites)
     expect_find_by_writes<Pool<Sequence<int, urd::frozen>, urd::concurrent>>();
     expect_find_by_writes<Pool<Sequence<int, urd::frozen>, urd::structural_sharing>>();
     expect_find_by_writes<Pool<Sequence<int, urd::frozen>, urd::structural_sharing, urd::concurrent>>();
+    expect_find_by_writes<Pool<Sequence<int, urd::frozen>, urd::zero_subtrees>>();
+    expect_find_by_writes<Pool<Sequence<int, urd::frozen>, urd::zero_subtrees, urd::concurrent>>();
+}
+
+TEST(Pools, FindByWritesAtAnotherLength)
+{
+    auto rows = Pool<Sequence<int, urd::frozen>, urd::zero_subtrees, urd::concurrent>();
+    const auto base = rows.insert({ 1, 2, 3, 4, 5 }).first;
+    const auto writes = std::vector<urd::Write<int>> { { 1, 9 }, { 8, 7 } };
+    EXPECT_TRUE(is_none(rows.find(base, writes, 9)));
+    const auto longer = rows.insert(base, writes, 9).first;
+    EXPECT_EQ(rows.find(base, writes, 9), longer);
+    EXPECT_EQ(rows.find({ 1, 9, 3, 4, 5, 0, 0, 0, 7 }), longer);
+    const auto flips = std::vector<urd::block_flip> { { 1, 0b1011 }, { 8, 7 } };
+    EXPECT_EQ(rows.find_flips(base, flips, 9), longer);
+    EXPECT_EQ(rows.insert_flips(base, flips, 9).first, longer);
+    EXPECT_EQ(rows.insert(longer, {}, 3).first, rows.insert({ 1, 9, 3 }).first);
+    EXPECT_EQ(rows.insert(longer, {}, 0).first, rows.insert(std::vector<int>()).first);
+}
+
+// The children per node a request asks for: any power of two, 4 without.
+TEST(Pools, TreesOfAnyArity)
+{
+    using Binary = Pool<Sequence<int, urd::frozen>, urd::structural_sharing, urd::tree_arity<2>>;
+    static_assert(std::same_as<Binary::representation, urd::repr::TreeVectorSet<Sequence<int, urd::frozen>, 2>>);
+    static_assert(std::same_as<Pool<Sequence<int, urd::frozen>, urd::zero_subtrees, urd::tree_arity<2>, urd::concurrent>::representation,
+                               urd::repr::TreeVectorSet<Sequence<int, urd::frozen>, 2, true, true>>);
+    static_assert(std::same_as<Pool<Set<int, urd::dense, urd::frozen>, urd::structural_sharing, urd::tree_arity<2>>::representation,
+                               urd::repr::TreeBitsetSet<Set<int, urd::dense, urd::frozen>, 2>>);
+    static_assert(std::same_as<Pool<Sequence<int, urd::frozen>, urd::structural_sharing, urd::tree_arity<256>>::representation,
+                               urd::repr::TreeVectorSet<Sequence<int, urd::frozen>, 256>>);
+    auto rows = Binary();
+    const auto base = rows.insert({ 1, 2, 3, 4 }).first;
+    EXPECT_EQ(rows.size(), 3U);  // two pairs and their root
+    const auto written = rows.insert(base, std::vector<urd::Write<int>> { { 3, 9 } }).first;
+    EXPECT_EQ(rows.size(), 5U);  // the pair written and the root
+    EXPECT_EQ(rows.find({ 1, 2, 3, 9 }), written);
 }
 
 TEST(Pools, FindByFlips)

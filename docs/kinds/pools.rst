@@ -39,6 +39,12 @@ no row to name, as a pool of records does.
      - ``RowInterner``: each distinct row once, in full; rows of dense indices as bitset words
    * - ``Pool<Row, structural_sharing>``
      - ``TreeVectorSet`` (sequence rows), ``TreeBitsetSet`` (rows of dense indices): equal subtrees stored once
+   * - ``Pool<Row, zero_subtrees>``
+     - ``TreeVectorSet`` for sequence rows of 32-bit values, many of them zero, such as the blocks of a bitset: as with
+       ``structural_sharing``, and all-zero subtrees take nothing and are skipped as a row is read. ``insert`` and
+       ``find`` by writes also take the row's new length, as do ``insert_flips`` and ``find_flips``, by flips of bits
+   * - any of these trees with ``tree_arity<N>``
+     - nodes of N children, a power of two up to 256; 4 without it
    * - ``Slots<T>``
      - ``SlotVector``: stable slots, freed ones reused
    * - any of them with ``concurrent``

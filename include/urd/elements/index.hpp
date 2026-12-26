@@ -152,6 +152,16 @@ struct Write
     T value {};
 };
 
+/// A change to a row of 32-bit values (a pool's, with zero_subtrees or of sets kept as bits): toggles the bits in `mask`
+/// of the value at `position`, whatever it is.
+struct block_flip
+{
+    std::uint32_t position = 0;
+    std::uint32_t mask = 0;
+
+    friend bool operator==(const block_flip&, const block_flip&) = default;
+};
+
 /// The Store or layer that resolves a T's indices by default: `template<> struct urd::context_of<Atom> { using
 /// type = Repository; };` once per record type, so that index_view<Atom> needs no second argument.
 template<typename T>

@@ -417,10 +417,12 @@ indexable).
 |---|---|---|---|
 | `Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>>` | unique, handles | `row_interner` | pools.hpp |
 | `Store<pool<Store<set<int>, unique, dense, stable_refs, frozen>>>` | unique, handles | `row_interner` | pools.hpp |
-| `Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, structural_sharing>` | unique, handles, structural_sharing | `tree_vector_set` | tree_vector.hpp |
-| `Store<pool<Store<set<int>, unique, dense, stable_refs, frozen>>, structural_sharing>` | unique, handles, structural_sharing | `tree_bitset_set` | tree_bitset.hpp |
+| `Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, structural_sharing>` | unique, handles, structural_sharing | `tree_vector_set` | tree.hpp |
+| `Store<pool<Store<set<int>, unique, dense, stable_refs, frozen>>, structural_sharing>` | unique, handles, structural_sharing | `tree_bitset_set` | tree.hpp |
+| `Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, zero_subtrees>` | unique, handles, zero_subtrees | `zero_subtrees_tree_vector_set` | tree.hpp |
+| `Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, zero_subtrees, concurrent>` | unique, handles, concurrent, zero_subtrees | `thread_safe_zero_subtrees_tree_vector_set` | tree.hpp |
 | `Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, concurrent>` | unique, handles, concurrent | `thread_safe_row_interner` | pools.hpp |
-| `Store<pool<Store<set<int>, unique, dense, stable_refs, frozen>>, structural_sharing, concurrent>` | unique, handles, concurrent, structural_sharing | `thread_safe_tree_bitset_set` | tree_bitset.hpp |
+| `Store<pool<Store<set<int>, unique, dense, stable_refs, frozen>>, structural_sharing, concurrent>` | unique, handles, concurrent, structural_sharing | `thread_safe_tree_bitset_set` | tree.hpp |
 | `Store<pool<Store<sequence<int>, stable_refs, frozen, positional>>, monotone>` | unique, handles, monotone | `row_interner` | pools.hpp |
 | `Store<slots<std::vector<int>>>` | handles | `slot_vector` | slots.hpp |
 | `Store<slots<std::vector<int>>, concurrent>` | handles, concurrent | `thread_safe_slot_vector` | slots.hpp |

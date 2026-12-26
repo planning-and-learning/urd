@@ -6,7 +6,7 @@
 // Pools of rows and of slots, declared with their defaults and what the registry reads of them: the row interner
 // (rows kept in full, each once), the tree pools (rows as trees whose equal subtrees are stored once; of values, or
 // of bits), and the slot vector (elements by handle in slots that never move). Defined in urd/repr/pools/pools.hpp,
-// tree_vector.hpp, tree_bitset.hpp and slots.hpp.
+// tree.hpp and slots.hpp.
 
 #include "urd/cost.hpp"
 #include "urd/elements/index.hpp"
@@ -31,8 +31,9 @@ namespace urd::repr
 template<typename Row, bool ThreadSafe = false, urd::width Width = urd::width::word, typename H = urd::index<Row>>
 class RowInterner;
 
-/// A pool of sequence rows, each a balanced tree with Arity children per node, equal subtrees stored once.
-template<typename Row, std::size_t Arity = 4, bool ThreadSafe = false>
+/// A pool of sequence rows, each a balanced tree with Arity children per node, equal subtrees stored once; with
+/// ZeroSubtrees (rows of 32-bit values), all-zero subtrees not at all.
+template<typename Row, std::size_t Arity = 4, bool ThreadSafe = false, bool ZeroSubtrees = false>
     requires(std::has_single_bit(Arity) && Arity >= 2)
 class TreeVectorSet;
 
@@ -121,13 +122,13 @@ namespace detail
 {
 
 /// A pool of rows as trees, equal subtrees stored once: of values (`Bits` false) or of index sets' bits (true),
-/// thread-safe or not.
+/// thread-safe or not. Of values, a request that states urd::zero_subtrees has a declaration of its own (below).
 template<bool Bits, bool ThreadSafe>
 struct tree_pool_decl
 {
     static constexpr std::string_view id =
         Bits ? (ThreadSafe ? "thread_safe_tree_bitset_set" : "tree_bitset_set") : (ThreadSafe ? "thread_safe_tree_vector_set" : "tree_vector_set");
-    static constexpr auto headers = header_list<1> { Bits ? "urd/repr/pools/tree_bitset.hpp" : "urd/repr/pools/tree_vector.hpp" };
+    static constexpr auto headers = header_list<1> { "urd/repr/pools/tree.hpp" };
     using kind = pool_kind;
     static constexpr property_set provides = property_set::of({ handling::handles,
                                                                 uniqueness::unique,
@@ -156,8 +157,31 @@ struct declaration_of<repr::TreeBitsetSet<Row, Arity, ThreadSafe>>
     static constexpr property_set roles = roles_of<urd::pool<Row>>();
 };
 
+/// A tree pool of values whose request states urd::zero_subtrees: all-zero subtrees take nothing.
+template<bool ThreadSafe>
+struct zero_subtrees_pool_decl : tree_pool_decl<false, ThreadSafe>
+{
+    static constexpr std::string_view id = ThreadSafe ? "thread_safe_zero_subtrees_tree_vector_set" : "zero_subtrees_tree_vector_set";
+    static constexpr property_set provides = property_set::of({ handling::handles,
+                                                                uniqueness::unique,
+                                                                sharing::zero_subtrees,
+                                                                memory::retains,
+                                                                ThreadSafe ? tag(threading::concurrent) : tag(threading::none) });
+    static constexpr property_set relies_on =
+        relies(stated({ sharing::zero_subtrees }), tags<role::row>({ position::positional }), traits<role::row_element, trait::can_hash>());
+    static constexpr std::string_view description = "tree vector set (rows as trees of 32-bit values, equal subtrees once, all-zero ones not at all)";
+    static constexpr std::string_view holds = "nodes shared across rows; all-zero subtrees take nothing";
+};
+
 template<typename Row, std::size_t Arity, bool ThreadSafe>
-struct declaration_of<repr::TreeVectorSet<Row, Arity, ThreadSafe>>
+struct declaration_of<repr::TreeVectorSet<Row, Arity, ThreadSafe, true>>
+{
+    using declaration = zero_subtrees_pool_decl<ThreadSafe>;
+    static constexpr property_set roles = roles_of<urd::pool<Row>>();
+};
+
+template<typename Row, std::size_t Arity, bool ThreadSafe>
+struct declaration_of<repr::TreeVectorSet<Row, Arity, ThreadSafe, false>>
 {
     using declaration = tree_pool_decl<false, ThreadSafe>;
     static constexpr property_set roles = roles_of<urd::pool<Row>>();

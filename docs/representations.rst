@@ -67,7 +67,7 @@ container's header is missing fails to compile naming the headers to include, a 
    * - ``flat_set.hpp``, ``flat_map.hpp``
      - Boost's flat sorted containers
      - Boost.Container
-   * - ``pools.hpp``, ``tree_vector.hpp``, ``tree_bitset.hpp``, ``slots.hpp``
+   * - ``pools.hpp``, ``tree.hpp``, ``slots.hpp``
      - the row interner, the tree pools, the slot vector
      - gtl
    * - ``records.hpp``, ``arena.hpp``

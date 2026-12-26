@@ -19,8 +19,7 @@
 #include "urd/repr/maps/unordered_flat_map.hpp"
 #include "urd/repr/partitions/disjoint_sets.hpp"
 #include "urd/repr/pools/pools.hpp"
-#include "urd/repr/pools/tree_bitset.hpp"
-#include "urd/repr/pools/tree_vector.hpp"
+#include "urd/repr/pools/tree.hpp"
 #include "urd/repr/records/arena.hpp"
 #include "urd/repr/records/records.hpp"
 #include "urd/repr/sequences/jagged.hpp"
@@ -280,6 +279,7 @@ class ConcurrentRowPools : public testing::Test
 
 using RowPools = testing::Types<Pool<Sequence<int, urd::frozen>, urd::concurrent>,
                                 Pool<Sequence<int, urd::frozen>, urd::structural_sharing, urd::concurrent>,
+                                Pool<Sequence<int, urd::frozen>, urd::zero_subtrees, urd::concurrent>,
                                 Pool<Set<int, urd::dense, urd::frozen>, urd::structural_sharing, urd::concurrent>>;
 TYPED_TEST_SUITE(ConcurrentRowPools, RowPools, urd::test::Names);
 

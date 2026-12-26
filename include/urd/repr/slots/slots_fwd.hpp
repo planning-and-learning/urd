@@ -6,7 +6,7 @@
 // Pools of rows and of slots, declared with their defaults and what the registry reads of them: the row interner
 // (rows kept in full, each once), the tree pools (rows as trees whose equal subtrees are stored once; of values, or
 // of bits), and the slot vector (elements by handle in slots that never move). Defined in urd/repr/pools/pools.hpp,
-// tree_vector.hpp, tree_bitset.hpp and slots.hpp.
+// tree.hpp and slots.hpp.
 
 #include "urd/cost.hpp"
 #include "urd/elements/requirements.hpp"

@@ -1,10 +1,12 @@
 // Copyright (C) 2026 Dominik Drexler
 // SPDX-License-Identifier: AGPL-3.0-only
 
-#include "urd/repr/pools/tree_vector.hpp"
+#include "urd/repr/pools/tree.hpp"
 
+#include "urd/repr/values/dense_set.hpp"
 #include "urd/testing/inspect.hpp"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -14,6 +16,7 @@
 #include <random>
 #include <span>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace urd::repr::tests
@@ -239,8 +242,165 @@ TEST(CommonTreeVectorSetTest, SupportsArities)
     expect_arity_vectors<std::uint32_t, 2>();
     expect_arity_vectors<std::uint32_t, 4>();
     expect_arity_vectors<std::uint32_t, 8>();
+    expect_arity_vectors<std::uint32_t, 16>();
+    expect_arity_vectors<std::uint32_t, 256>();
     expect_arity_vectors<double, 4>();  // Leaf table leaves.
     expect_arity_vectors<double, 8>();
+}
+
+/// A row's blocks, `size` of them, each zero with probability `zeros` out of 8.
+std::vector<std::uint32_t> random_blocks(std::mt19937_64& rng, std::size_t size, std::uint64_t zeros)
+{
+    auto blocks = std::vector<std::uint32_t>(size);
+    for (auto& block : blocks)
+        block = rng() % 8 < zeros ? 0 : static_cast<std::uint32_t>(rng() % 3 == 0 ? std::numeric_limits<std::uint32_t>::max() : 1 + rng() % 3);
+    return blocks;
+}
+
+/// The writes that make `to` of `from` resized to its length.
+std::vector<urd::Write<std::uint32_t>> writes_between(const std::vector<std::uint32_t>& from, const std::vector<std::uint32_t>& to)
+{
+    auto writes = std::vector<urd::Write<std::uint32_t>> {};
+    for (std::uint32_t position = 0; position < to.size(); ++position)
+        if (to[position] != (position < from.size() ? from[position] : 0))
+            writes.push_back({ position, to[position] });
+    return writes;
+}
+
+template<std::size_t Arity>
+void expect_zero_subtrees()
+{
+    SCOPED_TRACE(::testing::Message() << "Arity " << Arity);
+    using Row = std::vector<std::uint32_t>;
+    auto rng = std::mt19937_64 { 7 * Arity };
+    auto set = TreeVectorSet<Row, Arity, false, true> {};
+    auto plain = TreeVectorSet<Row, Arity> {};
+    auto rows = std::vector<Row> { {} };
+    auto handles = std::vector<urd::data<TreeHandle>> { set.insert(rows.front()).first };
+
+    for (int step = 0; step < 1500; ++step)
+    {
+        const auto from = rng() % rows.size();
+        auto row = Row {};
+        if (step % 3 == 0)
+            row = random_blocks(rng, rng() % 90, rng() % 9);
+        else
+        {
+            // A few blocks of a former row changed, at its length or another, shorter or longer.
+            row = rows[from];
+            if (step % 3 == 1)
+                row.resize(rng() % 90);
+            for (auto changes = rng() % 4; changes > 0 && !row.empty(); --changes)
+                row[rng() % row.size()] = static_cast<std::uint32_t>(rng() % 2);
+        }
+        plain.insert(row);
+
+        // By its changes: looked up first, which stores nothing, then stored, and the same as inserted whole.
+        const auto writes = writes_between(rows[from], row);
+        const auto nodes = set.size();
+        const auto found = set.find(handles[from], std::span(writes), row.size());
+        EXPECT_EQ(set.find(row), found);
+        EXPECT_EQ(set.size(), nodes);
+        const auto [handle, stored] = set.insert(handles[from], std::span(writes), row.size());
+        EXPECT_EQ(stored, is_none(found));
+        EXPECT_EQ(stored, set.size() > nodes);
+        if (!stored)
+        {
+            EXPECT_EQ(handle, found);
+        }
+        EXPECT_EQ(set.insert(row), std::pair(handle, false));
+        EXPECT_EQ(set.find(handles[from], std::span(writes), row.size()), handle);
+        auto flips = std::vector<urd::block_flip> {};
+        for (const auto& [position, value] : writes)
+            flips.push_back({ static_cast<std::uint32_t>(position), value ^ (position < rows[from].size() ? rows[from][position] : 0) });
+        EXPECT_EQ(set.find_flips(handles[from], flips, row.size()), handle);
+        EXPECT_EQ(set.insert_flips(handles[from], flips, row.size()), std::pair(handle, false));
+        if (row.size() == rows[from].size())
+        {
+            EXPECT_EQ(set.insert(handles[from], std::span(writes)), std::pair(handle, false));
+            EXPECT_EQ(set.find(handles[from], std::span(writes)), handle);
+        }
+
+        rows.push_back(row);
+        handles.push_back(handle);
+    }
+
+    // Every row reads back, whatever the output held before, and handles are equal exactly where rows are.
+    for (std::size_t each = 0; each < rows.size(); ++each)
+    {
+        auto output = Row(rows[each].size(), 77);
+        set.copy(handles[each], output);
+        EXPECT_EQ(output, rows[each]);
+        const auto other = rng() % rows.size();
+        EXPECT_EQ(rows[each] == rows[other], handles[each] == handles[other]);
+    }
+    EXPECT_LT(set.size(), plain.size());
+}
+
+TEST(CommonTreeVectorSetTest, ZeroSubtreesMatchFullInsertAtAnyLength)
+{
+    expect_zero_subtrees<2>();
+    expect_zero_subtrees<4>();
+    expect_zero_subtrees<8>();
+    expect_zero_subtrees<16>();
+    expect_zero_subtrees<256>();
+}
+
+TEST(CommonTreeVectorSetTest, ZeroSubtreesTakeNothing)
+{
+    auto set = TreeVectorSet<std::vector<std::uint32_t>, 4, false, true> {};
+    const auto zeros = set.insert(std::vector<std::uint32_t>(1000)).first;
+    EXPECT_TRUE(set.empty());
+    EXPECT_FALSE(is_none(zeros));
+    EXPECT_NE(zeros, set.insert(std::vector<std::uint32_t>(999)).first);
+
+    // One nonzero value: a node per level, and none for the zeros beside them.
+    auto row = std::vector<std::uint32_t>(1000);
+    row[500] = 1;
+    set.insert(row);
+    EXPECT_EQ(set.size(), 5U);
+    // Extended by zeros, the old root becomes a child of the new one.
+    const auto extended = set.insert(set.insert(row).first, {}, 2000).first;
+    EXPECT_EQ(set.size(), 6U);
+    row.resize(2000);
+    EXPECT_EQ(set.find(row), extended);
+}
+
+// As the blocks of a bitset, cut after the last nonzero one, rows are the trees TreeBitsetSet makes of them.
+TEST(CommonTreeVectorSetTest, ZeroSubtreesHoldBitsetsAsTreeBitsetSetDoes)
+{
+    auto rng = std::mt19937_64 { 3 };
+    auto values = TreeVectorSet<std::vector<std::uint32_t>, 4, false, true> {};
+    auto bits = TreeBitsetSet<DenseSet<std::uint32_t>, 4> {};
+    auto row = std::vector<std::uint32_t> {};
+    auto value_handle = values.insert(row).first;
+    auto bits_handle = bits.insert_blocks(row).first;
+    for (int step = 0; step < 3000; ++step)
+    {
+        auto next = step % 50 == 0 ? random_blocks(rng, rng() % 200, 6) : row;
+        next.resize(std::max<std::size_t>(next.size(), rng() % 20 == 0 ? rng() % 200 : 1));
+        for (auto changes = 1 + rng() % 3; changes > 0; --changes)
+            next[rng() % next.size()] = static_cast<std::uint32_t>(rng() % 3);
+        while (!next.empty() && next.back() == 0)
+            next.pop_back();
+
+        auto flips = std::vector<urd::block_flip> {};
+        for (std::uint32_t position = 0; position < std::max(row.size(), next.size()); ++position)
+            if (const auto mask = (position < row.size() ? row[position] : 0) ^ (position < next.size() ? next[position] : 0); mask != 0)
+                flips.push_back({ position, mask });
+        const auto writes = writes_between(row, next);
+
+        const auto by_values = values.insert(value_handle, std::span(writes), next.size());
+        const auto by_bits = bits.insert_flips(bits_handle, flips);
+        EXPECT_EQ(by_values, by_bits);
+        EXPECT_EQ(values.size(), bits.size());
+        auto output = std::vector<std::uint32_t>(next.size());
+        values.copy(by_values.first, output);
+        EXPECT_EQ(output, next);
+        row = std::move(next);
+        value_handle = by_values.first;
+        bits_handle = by_bits.first;
+    }
 }
 
 }  // namespace

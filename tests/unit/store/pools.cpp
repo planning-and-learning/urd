@@ -15,7 +15,7 @@
 #include "urd/repr/maps/postings.hpp"
 #include "urd/repr/maps/unordered_flat_map.hpp"
 #include "urd/repr/partitions/disjoint_sets.hpp"
-#include "urd/repr/pools/tree_bitset.hpp"
+#include "urd/repr/pools/tree.hpp"
 #include "urd/repr/records/arena.hpp"
 #include "urd/repr/records/records.hpp"
 #include "urd/repr/sequences/flat_sequence.hpp"

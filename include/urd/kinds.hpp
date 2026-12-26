@@ -78,8 +78,12 @@ struct pool_kind : detail::any_kind
     /// Records stored flat have a page of their own.
     static constexpr std::string_view page(const property_set& stated) { return stated.has(packing::flat) ? "records" : "pools"; }
 
-    using format = detail::request_format<order, uniqueness, keys, handling, packing, indexing>;
+    using format = detail::request_format<order, uniqueness, keys, handling, packing, indexing, branching>;
     using facets = detail::facet_list<detail::facet::records, detail::facet::pool, detail::facet::indexes>;
+
+    /// Only rows stored as trees have nodes to branch.
+    static constexpr bool well_formed(const property_set& stated)
+    { return any_kind::well_formed(stated) && (stated.get<branching>() == branching::none || stated.has(sharing::structural_sharing)); }
 
     /// Each distinct value once, by handle.
     static constexpr property_set meaning(property_set stated) { return any_kind::meaning(stated.put(handling::handles).put(uniqueness::unique)); }

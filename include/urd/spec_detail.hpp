@@ -146,7 +146,7 @@ struct to_spec
                   "urd::Store: the request contradicts itself, by its kind's rules (urd/kinds.hpp, well_formed): a "
                   "queue reached neither by fifo, lifo nor by_priority, monotone_priority without by_priority, a "
                   "positional map without multi, or order_by<C> where its kind orders by nothing asked for (a set "
-                  "without sorted)");
+                  "without sorted, or tree_arity where no rows are stored as trees)");
 
     static constexpr property_set meant = kind::meaning(stated);
     /// Its keyed<K>'s K, or void.

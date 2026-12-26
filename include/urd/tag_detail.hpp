@@ -30,7 +30,7 @@ namespace urd::detail
 {
 
 /// The most answers a category has, its none included.
-inline constexpr std::size_t most_answers = 4;
+inline constexpr std::size_t most_answers = 9;
 
 /// The tags a tag type lists (implies, kept_by_store, promises, later), as tags: a view of a static array of them.
 struct tag_list

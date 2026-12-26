@@ -144,6 +144,29 @@ public:
         return representation().find(base, writes);
     }
 
+    /// The row `base` cut or, with zeros, extended to `size` values, and then with `writes` applied, sorted by position,
+    /// each position once and below `size`. Only the paths to the written positions, and those along the changed end,
+    /// are rebuilt.
+    std::pair<handle_type, bool> insert(handle_type base, std::span<const Write<row_element>> writes, std::size_t size)
+        requires sequence_rows && has<R, urd::zero_subtrees>
+    { return representation().insert(base, writes, size); }
+
+    /// The handle insert(base, writes, size) would give, where it would store nothing; else none.
+    [[nodiscard]] handle_type find(handle_type base, std::span<const Write<row_element>> writes, std::size_t size) const
+        requires sequence_rows && has<R, urd::zero_subtrees>
+    { return representation().find(base, writes, size); }
+
+    /// As insert(base, writes, size), its changes flips of the values' bits (sorted by position, each position once and
+    /// below `size`): the values of `base` need not be known.
+    std::pair<handle_type, bool> insert_flips(handle_type base, std::span<const block_flip> flips, std::size_t size)
+        requires sequence_rows && has<R, urd::zero_subtrees>
+    { return representation().insert_flips(base, flips, size); }
+
+    /// The handle insert_flips(base, flips, size) would give, where it would store nothing; else none.
+    [[nodiscard]] handle_type find_flips(handle_type base, std::span<const block_flip> flips, std::size_t size) const
+        requires sequence_rows && has<R, urd::zero_subtrees>
+    { return representation().find_flips(base, flips, size); }
+
     /// The row `base` with `added` put in and then `removed` taken out (rows that are sets). A pool that shares
     /// structure stores only what changed.
     std::pair<handle_type, bool> insert(handle_type base, std::span<const row_element> added, std::span<const row_element> removed)
