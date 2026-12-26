@@ -34,9 +34,9 @@ namespace urd::detail
 
 /// The children per node of the trees a request asks for (urd::tree_arity<N>), else 4.
 template<typename S>
-inline constexpr std::size_t arity_of = S::urd_properties.template get<branching>() == branching::none ?
-                                            4 :
-                                            std::size_t { 1 } << static_cast<unsigned>(S::urd_properties.template get<branching>());
+inline constexpr std::size_t arity_of =
+    S::urd_properties.template get<branching>() == branching::none ? 4 :
+                                                                     std::size_t { 1 } << static_cast<unsigned>(S::urd_properties.template get<branching>());
 
 template<bool ThreadSafe, typename S>
 struct representation_of<tree_pool_decl<false, ThreadSafe>, S>

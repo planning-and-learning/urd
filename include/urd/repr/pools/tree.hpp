@@ -291,8 +291,7 @@ private:
     static constexpr std::uint32_t zero(std::uint32_t size) { return size == 1 ? 0 : zero_subtree; }
 
     /// The number of values the k-th child of a subtree covering `size` values covers.
-    static constexpr std::uint32_t child_size(std::uint32_t size, std::uint32_t k)
-    { return std::min(chunk<Arity>(size), size - k * chunk<Arity>(size)); }
+    static constexpr std::uint32_t child_size(std::uint32_t size, std::uint32_t k) { return std::min(chunk<Arity>(size), size - k * chunk<Arity>(size)); }
 
     static constexpr bool all_zero(const Children& children, std::uint32_t size)
     {
@@ -751,17 +750,15 @@ public:
     void copy(handle_type handle, Row& out) const
         requires FilledByWords<Row, word_t>
     {
-        out.assign_words(bit::ceil_div<std::size_t>(handle.size, blocks_per_word),
-                         [this, handle](std::span<word_t> words)
-                         {
-                             m_trees.for_each_nonzero(handle,
-                                                      [&words](std::uint32_t position, Block block) {
-                                                          bit::write_int<word_t>(words.subspan(position / blocks_per_word),
-                                                                                 block,
-                                                                                 Bits::Digits * (position % blocks_per_word),
-                                                                                 Bits::Digits);
-                                                      });
-                         });
+        out.assign_words(
+            bit::ceil_div<std::size_t>(handle.size, blocks_per_word),
+            [this, handle](std::span<word_t> words)
+            {
+                m_trees.for_each_nonzero(
+                    handle,
+                    [&words](std::uint32_t position, Block block)
+                    { bit::write_int<word_t>(words.subspan(position / blocks_per_word), block, Bits::Digits * (position % blocks_per_word), Bits::Digits); });
+            });
     }
 
     // The rows, as their blocks, as yggdrasil's TreeBitsetSet offers them.

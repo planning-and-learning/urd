@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "urd/repr/pools/tree.hpp"
-
 #include "urd/repr/values/dense_set.hpp"
 #include "urd/testing/inspect.hpp"
 

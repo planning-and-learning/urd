@@ -811,22 +811,22 @@ struct tree_arity : any_branching
     }[std::countr_zero(N)];
     static constexpr std::string_view promise = "";
     static constexpr std::string_view description = "The nodes of shared trees have this many children (4 where none is given).";
-    static constexpr std::array<std::string_view, 1> phrases { std::array<std::string_view, 9> {
-        "", "binary trees", "4 children", "8 children", "16 children", "32 children", "64 children", "128 children", "256 children" }[std::countr_zero(N)] };
+    static constexpr std::array<std::string_view, 1> phrases { std::array<std::string_view, 9> { "",
+                                                                                                 "binary trees",
+                                                                                                 "4 children",
+                                                                                                 "8 children",
+                                                                                                 "16 children",
+                                                                                                 "32 children",
+                                                                                                 "64 children",
+                                                                                                 "128 children",
+                                                                                                 "256 children" }[std::countr_zero(N)] };
 };
 
 template<>
 struct tags_of<branching>
 {
-    using type = boost::mp11::mp_list<any_branching,
-                                      tree_arity<2>,
-                                      tree_arity<4>,
-                                      tree_arity<8>,
-                                      tree_arity<16>,
-                                      tree_arity<32>,
-                                      tree_arity<64>,
-                                      tree_arity<128>,
-                                      tree_arity<256>>;
+    using type = boost::mp11::
+        mp_list<any_branching, tree_arity<2>, tree_arity<4>, tree_arity<8>, tree_arity<16>, tree_arity<32>, tree_arity<64>, tree_arity<128>, tree_arity<256>>;
 };
 
 enum class direction : std::uint8_t

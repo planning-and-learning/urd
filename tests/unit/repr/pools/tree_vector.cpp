@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "urd/repr/pools/tree.hpp"
-
 #include "urd/repr/values/dense_set.hpp"
 #include "urd/testing/inspect.hpp"
 
@@ -181,7 +180,9 @@ void expect_arity_vectors()
     static_assert(decltype(set)::arity == Arity);
 
     auto sizes = std::vector<std::uint32_t> { 1, 2 };
-    for (std::uint32_t power = Arity; power <= Arity * Arity * Arity; power *= Arity)
+    // Up to three full levels, two of the widest nodes: a third would take millions of values.
+    constexpr auto largest = Arity <= 16 ? Arity * Arity * Arity : Arity * Arity;
+    for (std::uint32_t power = Arity; power <= largest; power *= Arity)
         for (const auto size : { power - 1, power, power + 1 })
             sizes.push_back(size);
 

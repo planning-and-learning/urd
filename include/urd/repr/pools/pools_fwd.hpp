@@ -162,11 +162,8 @@ template<bool ThreadSafe>
 struct zero_subtrees_pool_decl : tree_pool_decl<false, ThreadSafe>
 {
     static constexpr std::string_view id = ThreadSafe ? "thread_safe_zero_subtrees_tree_vector_set" : "zero_subtrees_tree_vector_set";
-    static constexpr property_set provides = property_set::of({ handling::handles,
-                                                                uniqueness::unique,
-                                                                sharing::zero_subtrees,
-                                                                memory::retains,
-                                                                ThreadSafe ? tag(threading::concurrent) : tag(threading::none) });
+    static constexpr property_set provides = property_set::of(
+        { handling::handles, uniqueness::unique, sharing::zero_subtrees, memory::retains, ThreadSafe ? tag(threading::concurrent) : tag(threading::none) });
     static constexpr property_set relies_on =
         relies(stated({ sharing::zero_subtrees }), tags<role::row>({ position::positional }), traits<role::row_element, trait::can_hash>());
     static constexpr std::string_view description = "tree vector set (rows as trees of 32-bit values, equal subtrees once, all-zero ones not at all)";

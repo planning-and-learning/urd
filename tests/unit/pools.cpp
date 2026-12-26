@@ -204,7 +204,8 @@ static_assert(std::same_as<Pool<Sequence<int, urd::frozen>>::representation, urd
 static_assert(std::same_as<Pool<Sequence<int, urd::frozen>, urd::structural_sharing>::representation, urd::repr::TreeVectorSet<Sequence<int, urd::frozen>>>);
 // Rows that are sets of indices are bitset trees, with zero subtrees left out.
 // Only where the request says so are all-zero subtrees left out, and rows inserted at another length by their writes.
-static_assert(std::same_as<Pool<Sequence<int, urd::frozen>, urd::zero_subtrees>::representation, urd::repr::TreeVectorSet<Sequence<int, urd::frozen>, 4, false, true>>);
+static_assert(
+    std::same_as<Pool<Sequence<int, urd::frozen>, urd::zero_subtrees>::representation, urd::repr::TreeVectorSet<Sequence<int, urd::frozen>, 4, false, true>>);
 static_assert(std::same_as<Pool<Set<int, urd::dense, urd::frozen>, urd::structural_sharing>::representation,
                            urd::repr::TreeBitsetSet<Set<int, urd::dense, urd::frozen>>>);
 // Thread-safe where asked: the same pools over concurrent tables.
