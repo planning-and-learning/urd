@@ -44,7 +44,7 @@ def served_requests() -> list[tuple[str, set[str]]]:
     for line in (ROOT / "docs/RESOLUTION.md").read_text().splitlines():
         if line.startswith("| `Store<") and "| `none`" not in line:
             request = line.split("`")[1]
-            rows.append((request, set(re.findall(r"\b[a-z_]+\b", request)) & TAGS.keys()))
+            rows.append((request, set(re.findall(r"\b[a-z_]+(?:<\d+>)?", request)) & TAGS.keys()))
     return rows
 
 
@@ -75,8 +75,14 @@ def code(names: list[str]) -> str:
     return ", ".join(f"``{n}``" for n in names)
 
 
+def tag_label(tag: str) -> str:
+    """A tag's label: a link's target may hold no angle brackets, as tree_arity<4> does."""
+    return "tag-" + re.sub(r"<(\w+)>", r"-\1", tag)
+
+
 def tag_link(tag: str) -> str:
-    return f":ref:`{tag} <tag-{tag}>`"
+    title = tag.replace("<", "\\<")
+    return f":ref:`{title} <{tag_label(tag)}>`"
 
 
 def category_link(root: str) -> str:
@@ -157,7 +163,7 @@ class Category(Generated):
                f'      {root} [shape=plaintext, fontcolor=gray40, label="{root}\\n(promises nothing)"];']
         for tag in category["tags"]:
             parents = [p for p in TAGS[tag]["implies"] if p in category["tags"]] or [root]
-            out += [f"      {p} -> {tag};" for p in parents]
+            out += [f'      "{p}" -> "{tag}";' for p in parents]
         out += ["   }", "", *self.content, ""]
         for tag in category["tags"]:
             out += self.card(TAGS[tag])
@@ -167,7 +173,7 @@ class Category(Generated):
     def card(tag: dict) -> list[str]:
         name = tag["tag"]
         example = shortest_request(name)
-        out = [f".. _tag-{name}:", "", f"``{name}``", "~" * (len(name) + 4), "", tag["description"], "",
+        out = [f".. _{tag_label(name)}:", "", f"``{name}``", "~" * (len(name) + 4), "", tag["description"], "",
                f"- **Role:** {ROLES[tag['role']]}.", f"- **In plain words:** {', '.join(tag['phrases'])}."]
         if "promise" in tag:
             out.append("- **Kept by:** " + ("you, about your data." if tag["promise"] == "caller" else "the container."))
