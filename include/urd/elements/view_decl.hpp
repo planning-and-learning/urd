@@ -725,7 +725,8 @@ struct resolution<data<T>>
 
 /// A builder read through a context: its borrowed_view through its own context C, where the context is one; else
 /// the view the context makes of it (context.view(builder): a child read through a context of its own, reached from
-/// the context of its parent). Never a temporary.
+/// the context of its parent). A builder just made (a temporary) as the owning_view that holds it, through its own
+/// context only.
 template<typename T, typename C>
 struct resolution<builder<T, C>>
 {
@@ -737,6 +738,10 @@ struct resolution<builder<T, C>>
         else
             return context.view(member);
     }
+
+    template<std::derived_from<C> P>
+    static owning_view<T, C, builder<T, C>> of(builder<T, C>&& member, const P& context)
+    { return { std::move(member), &context }; }
 
     template<typename P>
     static void of(const builder<T, C>&& member, const P& context) = delete;

@@ -25,7 +25,7 @@ of records resolve their own type; any type that gives the record, its number an
 
    Points at a record ``R`` (``data<T>``, a ``builder<T>``, or another form of ``T``) held outside the context, which
    must outlive the view; read and identified by the record. What :cpp:func:`resolve` makes of a record or builder
-   held in place (never of a temporary).
+   held in place; of one just made (a temporary), it makes an :cpp:class:`owning_view`.
 
    .. cpp:function:: borrowed_view(const R* record, const C* context)
 
@@ -74,8 +74,8 @@ What all four give:
 
 .. cpp:function:: template<typename M, typename C> decltype(auto) resolve(M&& member, const C& context)
 
-   A record's member as a view sees it: ``resolution<M>::of(member, context)``, the member passed on as given (so
-   that a record or builder, which its resolution borrows, is refused as a temporary); see :cpp:func:`index_view::get`.
+   A record's member as a view sees it: ``resolution<M>::of(member, context)``, the member passed on as given: a
+   record or builder held in place is borrowed, one just made is held by the view; see :cpp:func:`index_view::get`.
 
 .. cpp:concept:: template<typename V> View
 

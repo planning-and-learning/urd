@@ -57,7 +57,7 @@ struct data<List<K>>
 
     using fields = Fields<field<"elements", &data::elements, sorted, unique>>;
 
-    [[nodiscard]] key<List<K>> key() const noexcept { return urd::key<List<K>>(index); }
+    [[nodiscard]] urd::key<List<K>> key() const noexcept { return urd::key<List<K>>(index); }
 };
 
 /// The builder of a list: its elements, a sequence.
