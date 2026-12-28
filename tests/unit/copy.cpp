@@ -316,8 +316,8 @@ TEST(Copy, ARecordOfALayerItSeesIsItsOwn)
 
     EXPECT_TRUE(layer.sees(root));
     EXPECT_FALSE(root.sees(layer));
-    EXPECT_EQ(urd::copy(root.view(node), layer, storage), node);
-    EXPECT_EQ(urd::copy(layer.view(node), root, storage), node);  // a view of a record is its owner's
+    EXPECT_EQ(urd::copy(root.view(node), layer, storage).index(), node);
+    EXPECT_EQ(urd::copy(layer.view(node), root, storage).index(), node);  // a view of a record is its owner's
     EXPECT_EQ(layer.num_nodes(), 0U);
 }
 
@@ -337,10 +337,11 @@ TEST(Copy, ARecordOfASiblingIsCopiedChildrenFirst)
     const auto copied = urd::copy(source.view(node), target, storage);
     EXPECT_EQ(target.num_nodes(), 1U);
     EXPECT_EQ(target.num_leaves(), 1U);  // its own leaf copied, the shared one seen
-    EXPECT_EQ(target[copied].rest[0], shared);
-    EXPECT_EQ(target.view(target[copied].first).weight(), 7);
-    EXPECT_EQ(target[copied].depth, 2);
-    EXPECT_EQ(target[copied].mark, urd::index<Mark>(5));  // a label's key, as it is
+    EXPECT_EQ(&copied.context(), &target);
+    EXPECT_EQ(target[copied.index()].rest[0], shared);
+    EXPECT_EQ(target.view(target[copied.index()].first).weight(), 7);
+    EXPECT_EQ(target[copied.index()].depth, 2);
+    EXPECT_EQ(target[copied.index()].mark, urd::index<Mark>(5));  // a label's key, as it is
 }
 
 TEST(Copy, ChildrenAreBuiltFromTheirRecordsAndInternedBack)

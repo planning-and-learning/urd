@@ -4,8 +4,9 @@
 #pragma once
 // urd::copy: a record of one context written into another of its kinds (a repository layer into a sibling, say), as
 // urd::clone copies a builder: where the target sees the record's context (to.sees(source): a key there names the same
-// record), its key as it is; otherwise each child copied first (through the fields, as build_from builds them), the
-// values as they are, and the record interned into the target. Included only by the sources that copy.
+// record), the record itself; otherwise each child copied first (through the fields, as build_from builds them), the
+// values as they are, and the record interned into the target. It returns the record's view through the target. Included
+// only by the sources that copy.
 #include "urd/elements/children.hpp"
 #include "urd/elements/index.hpp"
 #include "urd/elements/pack.hpp"
@@ -13,6 +14,7 @@
 
 #include <concepts>
 #include <stdexcept>
+#include <utility>
 
 namespace urd
 {
@@ -42,18 +44,18 @@ concept ResolvesThrough = requires(const To& to) {
 template<typename T>
 struct copying;
 
-/// The key in `to` of the record a stored view reads: its own where `to` sees its context, else its copy's, its children
-/// copied first and its builder drawn from `storage` (checkout<T>()) and interned into `to` (insert(builder, storage)). The
+/// The view through `to` of the record a stored view reads: under its own key where `to` sees its context, else of its
+/// copy, its children copied first and its builder drawn from `storage` (checkout<T>()) and interned into `to` (insert(builder, storage)). The
 /// caller answers for `to` fitting the record (a value that names a record further down, a row's objects say, is copied
-/// as it is). A record whose key `to` resolves through a context it nests (ResolvesThrough) is not copied: its key where
-/// that context sees the record's, else std::invalid_argument.
+/// as it is). A record whose key `to` resolves through a context it nests (ResolvesThrough) is not copied: its view through
+/// that context where it sees the record's, else std::invalid_argument.
 template<typename T, typename C, typename K, Sees To, typename Storage>
-K copy(const index_view<T, C, K>& view, To& to, Storage& storage);
+auto copy(const index_view<T, C, K>& view, To& to, Storage& storage);
 
-/// The key in `to` of a copy of a record held outside a repository (a builder's, a record not interned yet): never seen,
-/// so always copied.
+/// The view through `to` of a copy of a record held outside a repository (a builder's, a record not interned yet): never
+/// seen, so always copied.
 template<RecordView V, Sees To, typename Storage>
-typename copying<view_kind_t<V>>::key_type copy(const V& view, To& to, Storage& storage);
+auto copy(const V& view, To& to, Storage& storage);
 
 /// How a record of kind T is copied into a context that does not see it: through its fields (in whatever form its store
 /// keeps it: urd::stored_field), each child copied first (urd::copy; an element of a member whose elements are children
@@ -73,26 +75,27 @@ struct copying
 };
 
 template<typename T, typename C, typename K, Sees To, typename Storage>
-K copy(const index_view<T, C, K>& view, To& to, Storage& storage)
+auto copy(const index_view<T, C, K>& view, To& to, Storage& storage)
 {
     if constexpr (std::same_as<C, To>)
     {
         if (to.sees(view.context()))
-            return view.index();
-        return copying<T>::into(view, to, storage);
+            return urd::resolve(view.index(), std::as_const(to));
+        return urd::resolve(copying<T>::into(view, to, storage), std::as_const(to));
     }
     else if constexpr (ResolvesThrough<To, K, C>)
     {
-        if (to.template resolving<K>().sees(view.context()))
-            return view.index();
+        const C& nested = to.template resolving<K>();
+        if (nested.sees(view.context()))
+            return urd::resolve(view.index(), nested);
         throw std::invalid_argument("urd::copy: a record of a context its target nests but does not see");
     }
     else
-        return copying<T>::into(view, to, storage);
+        return urd::resolve(copying<T>::into(view, to, storage), std::as_const(to));
 }
 
 template<RecordView V, Sees To, typename Storage>
-typename copying<view_kind_t<V>>::key_type copy(const V& view, To& to, Storage& storage)
-{ return copying<view_kind_t<V>>::into(view, to, storage); }
+auto copy(const V& view, To& to, Storage& storage)
+{ return urd::resolve(copying<view_kind_t<V>>::into(view, to, storage), std::as_const(to)); }
 
 }  // namespace urd
